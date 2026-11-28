@@ -31,6 +31,10 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → heal-start · heal-end            phone ← heal-start { fixed } · heal-ok { bug, ms, rank } · heal-miss { reason }
                                              · heal-fix { bug, by } (every phone) · heal-done   phone → heal-circle { pts }
             deck ← heal-try { p, pts, ok, bug, reason, ms, rank, tries } (every circle, hit or miss)
+    deck  → react-start { id, from, title, text, buttons: [{ k, label }] } · react-end
+                                             a one-tap reaction: every phone gets the message and its buttons
+            phone ← react-start { …, mine } · react-end      phone → react { b }
+            deck ← react-vote { id, p, b, prev } (every tap; a changed mind sends prev)
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }
@@ -254,7 +258,7 @@ export class Room {
       this.eachPhone((ws, v) => ws.send(JSON.stringify({ type: 'light', mode: m.mode || 'wave', start, now: Date.now(), dur: Math.min(Number(m.dur) || 14000, 600000), n: this.people[v]?.n || 1, total, theme: this.theme })));
     }
     if (m.type === 'light-off') this.send('cust', { type: 'light-off' });
-    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end'].includes(m.type)) await this.deckGame(m);
+    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end'].includes(m.type)) await this.deckGame(m);
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
     // the tip list on the phones: the talk starts (title's first click), then each tip slide adds one
     if (m.type === 'talk') {
@@ -351,7 +355,7 @@ export class Room {
       ws.send(JSON.stringify({ type: 'me', me: this.person(a.voter), total: Object.keys(this.people).length }));
       return;
     }
-    if (['price', 'heal-circle', 'clicker-next'].includes(m.type) && a.voter) return this.phoneGame(ws, a.voter, m);
+    if (['price', 'heal-circle', 'clicker-next', 'react'].includes(m.type) && a.voter) return this.phoneGame(ws, a.voter, m);
     if (['apos', 'afire', 'acheer'].includes(m.type) && a.voter && this.g?.kind === 'arena') return this.arenaPhone(ws, a, m);
     if (m.type === 'watch-ack' && this.alert && !this.alert.acked && m.k === this.alert.k && this.people[a.voter]?.watch === m.k) {
       this.alert.acked = true;
@@ -432,6 +436,7 @@ export class Room {
     if (g.kind === 'price') return { type: 'price-open', mine: g.votes[v] ?? null, price: this.price };
     if (g.kind === 'heal') return Date.now() - g.t < 4 * 60000 ? { type: 'heal-start', fixed: Object.keys(g.fixed) } : null; // a round left open is over after 4 min
     if (g.kind === 'clicker' && g.holder === v) return { type: 'clicker' };
+    if (g.kind === 'react') return Date.now() - g.t < 10 * 60000 ? { type: 'react-start', ...g.card, mine: g.votes[v] ?? null } : null;
     if (g.kind === 'arena') return { type: 'arena', phase: g.phase, R: g.R, at: g.at, now: Date.now(), out: g.out?.[v.slice(0, 6)] || null };
     return null;
   }
@@ -459,6 +464,16 @@ export class Room {
       this.healLast = new Map();
       await this.saveGame();
       this.send('cust', { type: 'heal-start', fixed: [] });
+    }
+    if (m.type === 'react-start') {
+      const str = (x, n) => String(x ?? '').slice(0, n);
+      const buttons = (Array.isArray(m.buttons) ? m.buttons : []).slice(0, 3)
+        .map((b) => ({ k: str(b?.k, 10), label: str(b?.label, 16) })).filter((b) => b.k && b.label);
+      const card = { id: str(m.id, 24), from: str(m.from, 30), title: str(m.title, 40), text: str(m.text, 320), buttons };
+      if (!buttons.length) return;
+      this.g = { kind: 'react', t: Date.now(), card, votes: {} };
+      await this.saveGame();
+      this.send('cust', { type: 'react-start', ...card, mine: null });
     }
     if (m.type === 'clicker-start') {
       const phones = this.connected();
@@ -515,6 +530,15 @@ export class Room {
       // all five found: the round is over, so a phone that reloads goes back to the talk
       if (rank >= HEAL_BUGS.length) { this.g = null; await this.saveGame(); this.send('cust', { type: 'heal-done' }); }
       return;
+    }
+    if (m.type === 'react' && g.kind === 'react') {
+      const b = String(m.b ?? '');
+      if (!g.card.buttons.some((x) => x.k === b)) return;
+      const prev = g.votes[v] ?? null;
+      if (prev === b) return;
+      g.votes[v] = b;
+      this.send('deck', { type: 'react-vote', id: g.card.id, p: this.who(v), b, prev });
+      if (!this.reactTimer) this.reactTimer = setTimeout(async () => { this.reactTimer = null; await this.saveGame(); }, 400);
     }
     if (m.type === 'clicker-next' && g.kind === 'clicker' && g.holder === v) {
       this.g = null; await this.saveGame();

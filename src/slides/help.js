@@ -26,7 +26,7 @@ export const HELP = {
     'Ett krav om gangen: hver løsning bygger på den forrige.',
     'Nye krav lappes på det som allerede står.',
     'AI-en bygger videre på det som står, også når det ikke passer.',
-    'Til slutt kaller den noe som ikke henger sammen for ferdig.',
+    'Til slutt kaller den et rot for ferdig.',
     'Alle krav i én prompt: kjernen designes for hele omfanget.',
     'Samme krav, én ren konstruksjon, og færre tokens.',
     'Endres omfanget sent, er det kjernen som sprekker.',

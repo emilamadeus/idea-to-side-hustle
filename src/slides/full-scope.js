@@ -1,10 +1,13 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { lineModel } from '../engine/lines3d.js';
-import { chatPhone, attempt, tokenMeter } from '../engine/props.js';
+import { chatPhone, attempt, tokenMeter, reactions } from '../engine/props.js';
+import { relaySend, onRelay } from '../engine/relay.js';
 
 /*
   Tip: give the full scope before starting.
+  Live, step 3: Claude's confident report goes to every phone with 👍 / 🤨; the room's verdict
+  piles up over the chat while the stair ends in mid-air (react-start on the relay, js/play.js).
   A house is specified one prompt at a time and grows patches, braces and a
   staircase to nowhere. Then the same requirements arrive as one prompt and
   the house is drawn clean, then lifts into 3D.
@@ -47,6 +50,7 @@ function house3d() {
 
 export default {
   id: 'full-scope',
+  room: true, // step 3: Claude's «Alt fungerer.» lands on every phone; the room answers 👍 or 🤨
   pocket: true, // its tip goes to the phones' list (see deck.js)
   title: 'Hele omfanget først',
   steps: 7,
@@ -54,7 +58,7 @@ export default {
     'Én prompt om gangen. Først en hytte.',
     'Så garasje. Den blir boltet på, i en annen høyde.',
     'Andre etasje. Ingen planla for den, så den balanserer på mønet.',
-    'Takterrasse med basseng. Ingen trapp opp, så den boltes på utenpå. Og AI-en melder at alt fungerer.',
+    'Takterrasse med basseng. Ingen trapp opp, så den boltes på utenpå. Og AI-en melder at alt fungerer. Dere har fått meldingen: tommel opp, eller 🤨?',
     'Spol tilbake. Samme krav, men alt i én prompt. Ett hus.',
     'Og siden hele omfanget var kjent, kunne det bygges ordentlig.',
     'Så kommer kunden med REV 1.',
@@ -322,7 +326,7 @@ export default {
         parts.tok = tokenMeter(svg, 1180, 150, 280, { max: 40 });
         tl.fromTo(parts.tok.grp, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.5);
       }
-      if (i === 4) { parts.att.show(tl, 'FORSØK 2 · NY SESSION', 0.1); parts.tok.reset(tl, 0.2); }
+      if (i === 4) { parts.att.show(tl, 'FORSØK 2 · NY SESSION', 0.1); parts.tok.reset(tl, 0.2); relaySend({ type: 'react-end' }, !instant && !ctx.deck?.instant); }
       const c = CHAT[i];
       let at = 0;
       if (c) {
@@ -341,11 +345,29 @@ export default {
       tl.add(drawStep(i, instant), offset);
       // focus: the patch this revision added; the house it was bolted onto steps back
       const FOC = { 1: () => [parts.garage], 2: () => [parts.floor2.grp], 3: () => [parts.terrace, parts.stairs, parts.note] };
-      if (FOC[i]) ctx.focus(tl, [...FOC[i](), parts.chat.root, parts.tok.grp], offset);
+      if (i === 3) {
+        // live: the report lands on every phone; the room's verdict piles up over the chat
+        const label = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'text'));
+        label.setAttribute('x', 80); label.setAttribute('y', 300); label.textContent = 'SALEN';
+        label.setAttribute('style', 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)');
+        parts.reacts = reactions(svg, 160, 276, [{ k: 'up', label: '👍' }, { k: 'hm', label: '🤨' }], { size: 22 });
+        const both = [label, parts.reacts.g];
+        gsap.set(both, { opacity: 0 });
+        parts.reactsShow = () => gsap.to(both, { opacity: 1, duration: 0.3 });
+        parts.reactsLabel = label;
+        tl.call(() => relaySend({ type: 'react-start', id: 'fs-works', from: 'Claude', title: 'Claude er ferdig',
+          text: CHAT[3].reply, buttons: [{ k: 'up', label: '👍' }, { k: 'hm', label: '🤨' }] }, !instant && !ctx.deck?.instant), null, at + 0.4);
+      }
+      if (FOC[i]) ctx.focus(tl, [...FOC[i](), parts.chat.root, parts.tok.grp, parts.reacts?.g, parts.reactsLabel].filter(Boolean), offset);
       return tl;
     };
 
     const s = D.stepper(ctx, { reset, play });
-    return { ...s, leave() { wobble?.kill(); }, dispose() { dropModel(); } };
+    const offRelay = onRelay((m) => {
+      if (m.type !== 'react-vote' || m.id !== 'fs-works' || !parts.reacts) return;
+      parts.reactsShow?.();
+      parts.reacts.vote(m.b, m.prev);
+    });
+    return { ...s, leave() { wobble?.kill(); }, dispose() { dropModel(); offRelay(); relaySend({ type: 'react-end' }); } };
   },
 };

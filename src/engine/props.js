@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { el, g as group, p as path, text, inkFor } from './draw.js';
 
 /*
@@ -301,4 +302,39 @@ export function vedTruck(parent, attrs = {}, { load = 5 } = {}) {
   el('rect', { x: 0, y: -12, width: 78, height: 6, rx: 2, ...f('#3a2a1e') }, g);
   [14, 62].forEach((x) => { el('circle', { cx: x, cy: -4, r: 7, ...f('#2a1d14') }, g); el('circle', { cx: x, cy: -4, r: 2.5, style: 'fill: #9b8f83' }, g); });
   return g;
+}
+
+/*
+  The room's reactions to a message (react-start on the relay): one chip per button with its
+  count, side by side from (x, y); every tap pops the chip and floats its emoji up. Live only:
+  the chips update straight from relay messages, not from a timeline.
+    const r = reactions(svg, x, y, [{ k: 'up', label: '👍' }]);
+    r.vote('up', prev)    one tap (prev: the voter's earlier choice, if they changed their mind)
+    r.g                   the group (fade it in with the step)
+*/
+export function reactions(parent, x, y, buttons, { size = 26 } = {}) {
+  const g = group(parent, { 'data-unit': '' });
+  const W = size * 3.4, H = size * 1.7, GAP = 12;
+  const chips = {};
+  buttons.forEach((b, k) => {
+    const cx = x + k * (W + GAP);
+    const c = group(g);
+    el('rect', { x: cx, y, width: W, height: H, rx: H / 2, style: 'fill: #2c2119; stroke: var(--deco)', 'stroke-width': 2 }, c);
+    text(c, cx + size * 0.9, y + H * 0.7, b.label, 're', { 'text-anchor': 'middle', style: `font-size: ${size}px` });
+    const n = text(c, cx + W - size * 0.55, y + H * 0.7, '0', 'rn', { 'text-anchor': 'end', style: `font: 800 ${size}px var(--font-display); fill: var(--fg)` });
+    chips[b.k] = { c, n, v: 0, cx, label: b.label };
+  });
+  const fly = group(parent, { 'data-bg': '' });
+  return {
+    g,
+    vote(b, prev) {
+      const ch = chips[b];
+      if (!ch) return;
+      ch.v += 1; ch.n.textContent = String(ch.v);
+      if (prev && chips[prev]) { chips[prev].v = Math.max(0, chips[prev].v - 1); chips[prev].n.textContent = String(chips[prev].v); }
+      gsap.fromTo(ch.c, { scale: 1.18, svgOrigin: `${ch.cx + W / 2} ${y + H / 2}` }, { scale: 1, duration: 0.35, ease: 'back.out(3)' });
+      const e = text(fly, ch.cx + size * 0.9 + (Math.random() - 0.5) * W * 0.6, y, ch.label, 'rf', { 'text-anchor': 'middle', style: `font-size: ${size * 1.1}px` });
+      gsap.fromTo(e, { opacity: 1, y: 0 }, { opacity: 0, y: -110 - Math.random() * 60, x: (Math.random() - 0.5) * 50, duration: 1.6, ease: 'power1.out', onComplete: () => e.remove() });
+    },
+  };
 }

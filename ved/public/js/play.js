@@ -2,6 +2,7 @@
 //   price   a slider: what would you pay for a sack, delivered? (the median becomes the price)
 //   heal    ring rundt feilen: the order page with five bugs; a ring round one heals it on every phone
 //   clicker you hold the deck's next button, for one click
+//   react   a message from the slide (a colleague's status, Claude's report) and one tap to react
 // Messages come through window.vedHook (chained after vote.js, lobby.js and room.js).
 import { pageSVG, BUGS, W as PW, H as PH } from './healpage.js';
 const $ = (s, r = document) => r.querySelector(s);
@@ -68,10 +69,10 @@ document.head.append(css);
 
 let card = null, kind = null;
 const WAKE = { price: 'Sett prisen', heal: 'Ring rundt feilen', clicker: 'Fjernkontrollen' };
-function open(k, html) {
+function open(k, html, label = WAKE[k]) {
   const again = kind === k;
   close(true);
-  if (!again && WAKE[k]) window.vedWake?.(WAKE[k]); // the phone lights up: your turn
+  if (!again && label) window.vedWake?.(label); // the phone lights up: your turn
   kind = k;
   card = document.createElement('div');
   card.className = 'pl';
@@ -215,6 +216,39 @@ function clicker() {
   $('.pl-remote', c).addEventListener('click', (e) => { e.currentTarget.disabled = true; send({ type: 'clicker-next' }); buzz(30); }, { once: true });
 }
 
+// ---------- react ----------
+// A message as it would land on your phone (from a colleague, from Claude), and one tap to react.
+// The taps pile up on the TV. You can change your mind; the last tap counts.
+const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function reactOpen(m) {
+  const c = open('react', `<p class="pl-eye">Ny melding</p>
+    <div class="pl-from"><i>${esc((m.from || '?').trim()[0] || '?')}</i><b>${esc(m.from)}</b></div>
+    <div class="pl-bubble">${esc(m.text)}</div>
+    <div class="pl-reacts">${(m.buttons || []).map((b) => `<button type="button" data-k="${esc(b.k)}"${m.mine === b.k ? ' class="on"' : ''}>${esc(b.label)}</button>`).join('')}</div>
+    <p class="pl-msg">${m.mine ? 'Sendt. Se opp på skjermen.' : 'Reager med ett trykk.'}</p>`, m.title || 'Ny melding');
+  c.querySelectorAll('.pl-reacts button').forEach((btn) => btn.addEventListener('click', () => {
+    c.querySelectorAll('.pl-reacts button').forEach((x) => x.classList.toggle('on', x === btn));
+    send({ type: 'react', b: btn.dataset.k });
+    $('.pl-msg', c).textContent = 'Sendt. Se opp på skjermen.';
+    buzz(25);
+  }));
+}
+const css3 = document.createElement('style');
+css3.textContent = `
+  .pl-from { display: flex; align-items: center; gap: 12px; }
+  .pl-from i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 18px 'Bricolage Grotesque', sans-serif;
+    font-style: normal; color: #1a0d07; background: linear-gradient(180deg, #ffd23f, #ff9a3d); }
+  .pl-from b { font: 800 19px 'Bricolage Grotesque', sans-serif; }
+  .pl-bubble { white-space: pre-line; padding: 16px 18px; border-radius: 6px 20px 20px 20px; background: #2a1f17; border: 1.5px solid rgba(255,190,120,.25);
+    font: 600 18px/1.4 'Bricolage Grotesque', sans-serif; color: #fff3e3; }
+  .pl-reacts { display: flex; gap: 14px; justify-content: center; margin-top: 6px; }
+  .pl-reacts button { width: 86px; height: 86px; border-radius: 50%; border: 2px solid rgba(255,190,120,.3); background: #241a13; font-size: 40px; cursor: pointer;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s, box-shadow .2s, border-color .2s; }
+  .pl-reacts button:active { transform: scale(.92); }
+  .pl-reacts button.on { border-color: #ffd23f; box-shadow: 0 0 0 6px rgba(255,210,63,.18), 0 0 40px rgba(255,210,63,.35); }
+`;
+document.head.append(css3);
+
 // ---------- the launch stack ----------
 // A quiet card from the ship slide: the three services the talk recommends, with links. No wake-up:
 // it is something to keep, not something to do now.
@@ -268,6 +302,8 @@ const handle = (m) => {
   if (m.type === 'heal-end' && kind === 'heal') { H = null; close(); }
   if (m.type === 'stack') stackCard();
   if (m.type === 'clicker') clicker();
+  if (m.type === 'react-start') reactOpen(m);
+  if (m.type === 'react-end' && kind === 'react') close();
   if (m.type === 'clicker-done') finish('<p class="pl-eye">Fjernkontrollen</p><h2>Takk!</h2><p>Se opp på skjermen.</p>', 2400);
   if (m.type === 'clicker-end' && kind === 'clicker') close();
   if (m.type === 'room-reset' || m.type === 'reset') close(true);

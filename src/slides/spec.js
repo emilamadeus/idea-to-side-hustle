@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { chatPhone, FILL } from '../engine/props.js';
+import { chatPhone, FILL, reactions } from '../engine/props.js';
+import { relaySend, onRelay } from '../engine/relay.js';
 
 /*
   Tip: let the AI keep a living HTML spec.
@@ -8,6 +9,8 @@ import { chatPhone, FILL } from '../engine/props.js';
     1. A blocked task opens: why it is blocked, and the line to what it waits for lights up.
     2. X-ray: a scan bar sweeps down and shows the layer only agents read.
     3. A colleague asks for status; "Kopier status" drops a short summary into the reply. 👍
+       Live: the same status lands on every phone as a message, with a 👍 button; the room's
+       thumbs pile up on the message (react-start / react-vote on the relay, js/play.js).
     4. They ask about one task; that row's own copy button drops all of it: status, why, what
        it waits for, the plan.
     5. Each task also has "✻ prompt": a one-line prompt with the task's id (check its status in
@@ -40,6 +43,7 @@ const HIDDEN = [
 
 export default {
   id: 'spec',
+  room: true, // step 3: the status lands on every phone; the room's thumbs pile up
   pocket: true, // its tip goes to the phones' list (see deck.js)
   title: 'Levende spec',
   steps: 7,
@@ -47,7 +51,7 @@ export default {
     'En spec i HTML. AI-en oppdaterer den mens den jobber.',
     'Åpne en oppgave: hvorfor den er blokkert, og hva den venter på.',
     'Røntgen: det skjulte laget som bare agentene leser.',
-    'Kollega spør om status. Kopier, lim inn.',
+    'Kollega spør om status. Kopier, lim inn. Nå har dere fått den på telefonen: gi en tommel.',
     'Spør de om én oppgave, kopierer du den: status, hvorfor, hva den venter på, planen.',
     'Hver oppgave har også en prompt-knapp: «Sjekk status på V3 og fortsett derfra.» Claude leser specen selv.',
     'Og dette er specen for denne presentasjonen.',
@@ -201,11 +205,19 @@ export default {
         D.el('circle', { cx: bb.x - 4, cy: bb.y + bb.height - 4, r: 19, style: 'fill: #2c2119; stroke: var(--deco)', 'stroke-width': 2 }, thumb);
         D.text(thumb, bb.x - 4, bb.y + bb.height + 3, '👍', 'th', { 'text-anchor': 'middle', style: 'font-size: 20px' });
         tl.fromTo(thumb, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(3)' }, 4.3);
+        // live: the room is the colleague. The status goes to every phone; their thumbs pile up
+        // here, in a chip under the message that shows from the first tap
+        P.reacts = reactions(msg, bb.x + 24, bb.y + bb.height + 8, [{ k: 'up', label: '👍' }], { size: 22 });
+        gsap.set(P.reacts.g, { opacity: 0 });
+        const live = !instant && !ctx.deck?.instant;
+        tl.call(() => relaySend({ type: 'react-start', id: 'spec-status', from: 'Vedabonnement · status', title: 'Status fra prosjektet',
+          text: 'Bestillingsside: ferdig.\nSommerpause: i arbeid.\nSMS før levering: venter på ruteplanen.', buttons: [{ k: 'up', label: '👍' }] }, live), null, 3.4);
         ctx.focus(tl, [chat.root, P.copy, cur, fly], 1.4);
         P.chat = chat;
       }
 
       if (i === 4) {
+        relaySend({ type: 'react-end' }, !instant && !ctx.deck?.instant);
         // one task in depth: that row's own copy button
         const chat = P.chat;
         chat.reply(tl, 'Hva venter SMS-en på?', 0.3);
@@ -258,6 +270,11 @@ export default {
     };
 
     const s = D.stepper(ctx, { reset, play });
-    return { ...s, dispose() { frame.removeAttribute('src'); } };
+    const offRelay = onRelay((m) => {
+      if (m.type !== 'react-vote' || m.id !== 'spec-status' || !P.reacts) return;
+      gsap.to(P.reacts.g, { opacity: 1, duration: 0.3 });
+      P.reacts.vote(m.b, m.prev);
+    });
+    return { ...s, dispose() { frame.removeAttribute('src'); offRelay(); relaySend({ type: 'react-end' }); } };
   },
 };
