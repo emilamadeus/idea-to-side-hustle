@@ -24,7 +24,7 @@ import { wrap, rr } from './props.js';
 const C = { fg: '#f3e9da', muted: '#9a8a78', ok: '#8fe3a2', warn: '#ffd23f', pink: '#ff6f9c', orange: '#ff7a2f', user: '#3a2d22' };
 export const STATE = {
   work: [C.orange, 'jobber', '✻'], wait: [C.warn, 'venter på deg', '!'], block: [C.warn, 'venter', '…'],
-  done: [C.ok, 'ferdig', '✓'], idle: [C.muted, 'inaktiv', '·'],
+  done: [C.ok, 'ferdig', '✓'], idle: [C.muted, 'inaktiv', '·'], fail: [C.pink, 'feil', '✗'],
 };
 
 export function codeApp(parent, x, y, w, h, { sidebar = 250, size = 18, title = 'Claude Code', panel = 0 } = {}) {
