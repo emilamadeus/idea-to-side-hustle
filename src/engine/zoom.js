@@ -645,10 +645,24 @@ export function createZoom(deck, stage) {
     tip.style.left = '50%'; tip.style.top = '88%';
   }
 
+  // the finale (html-deck's last step) zooms out on its own; from there "next" carries on to the
+  // next slide instead of moving between panels
+  let finale = false;
   return {
     get level() { return level; },
     get view() { return view && { ...view }; },
-    out() { if (!level) enter(2); },
+    out({ finale: f = false } = {}) {
+      finale = f;
+      if (!level) enter(2);
+      // the finale lands on its own slide like any zoom-out, then keeps pulling back, slowly,
+      // until the whole talk is in view
+      if (f) gsap.delayedCall(1.8, () => {
+        if (!level || !layout) return;
+        const L = layout;
+        view = { cx: L.cam.look[0], cy: L.cam.look[1], zP: L.cam.look[2], d: L.cam.pos[2] - L.cam.look[2], f: 1 };
+        stage.fly({ pos: [view.cx, view.cy, view.zP + view.d], look: [view.cx, view.cy, view.zP], duration: 4.5, ease: 'power2.inOut' });
+      });
+    },
     in() { if (level) close(); },
     toggle(n = 2) { if (level === n) close(); else enter(n); },
     close: () => close(),
@@ -657,6 +671,8 @@ export function createZoom(deck, stage) {
     /** Handle a key while zoomed out; returns true when it was used. */
     key(e) {
       if (!level) return false;
+      if (finale && ['ArrowRight', ' ', 'PageDown'].includes(e.key)) { finale = false; close(Math.min(deck.defs.length - 1, deck.index + 1), 0); return true; }
+      if (finale && e.key === 'Escape') finale = false;
       switch (e.key) {
         case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown': move(1); return true;
         case 'ArrowLeft': case 'ArrowUp': case 'PageUp': move(-1); return true;

@@ -1,30 +1,34 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { chatPhone } from '../engine/props.js';
+import { chatPhone, FILL } from '../engine/props.js';
 
 /*
   Tip: commit after every finished step. Each one is a save point; when the AI takes a wrong
-  turn you go one step back instead of untangling it. The firewood subscription.
-    0. "Commit etter hvert ferdige steg." Bydeler, Kunder, Abonnement become save points on a
-       line; HEAD follows; the tests are green.
-    1. "Lag pause-funksjonen." Done, committed, but two tests turn red: pause changed how the
-       delivery days are worked out.
-    2. "Gå tilbake ett steg." The bad commit leaves, HEAD is back on Abonnement, all green.
-       Then pause again, without touching the delivery days: committed, green.
+  turn you go one step back instead of untangling it. The firewood subscription, drawn as a
+  game: the truck drives a road that is built one piece per feature, and every commit is a
+  checkpoint banner over the road.
+    0. "Commit etter hvert ferdige steg." Bydeler, Kunder, Abonnement: a piece of road each, a
+       checkpoint each; the truck drives on. The tests are green.
+    1. "Lag pause-funksjonen." Done, committed, a new checkpoint, but the road cracks backwards
+       into Abonnement and the truck sinks: two tests red.
+    2. "Gå tilbake ett steg." The truck respawns at the Abonnement checkpoint (a cut, not a
+       drive), the cracked piece is gone, all green. Then pause again without touching the
+       delivery days: a solid piece, a green checkpoint, the truck drives on.
 
   Layout zones (svg units):
-    tip        x 80–540, y 110–240
-    chat       x 80–520, y 262–782
-    history    x 600–1480: HEAD tag y 252–284, line and nodes y 330, hash y 378, message y 404
-    tests      x 600–1060, y 470–720
+    tip          x 80–540, y 110–240
+    chat         x 80–520, y 262–782
+    checkpoints  banners x 600–1480, y 330–410 (the truck passes under them)
+    road         y 520 (truck y 447–520), names y 566, hashes y 592
+    tests        x 600–1080, y 636–770
 */
 
-const NX = [680, 860, 1040, 1220]; // commit slots
-const NY = 330;
+const CX = [700, 880, 1060, 1240]; // checkpoints
+const SEG = [[600, 790], [790, 970], [970, 1150], [1150, 1330]]; // road pieces, one per feature
+const ROAD = 520;
 const COMMITS = [['a3f9c12', 'Bydeler'], ['7d21e04', 'Kunder'], ['1c88b9a', 'Abonnement']];
 const TESTS = ['Bestilling', 'Abonnement', 'Leveringsdager'];
 const OK = '#8fe3a2', BAD = '#ff6f9c';
-
 export default {
   id: 'commits',
   title: 'Commit etter hvert steg',
@@ -46,37 +50,53 @@ export default {
 
     const reset = () => { svg.innerHTML = ''; P = {}; };
 
-    // a commit: a node on the line, its hash and message underneath
-    function node(k, hash, msg, color = 'var(--accent)') {
-      const g = D.g(svg, { 'data-unit': '' });
-      D.el('circle', { cx: NX[k], cy: NY, r: 20, style: `fill: #1d1510; stroke: ${color}`, 'stroke-width': 5 }, g);
-      D.el('circle', { cx: NX[k], cy: NY, r: 8, style: `fill: ${color}` }, g);
-      D.text(g, NX[k], NY + 48, hash, 'ch', { 'text-anchor': 'middle', style: 'font: 700 15px var(--font-mono); fill: var(--muted)' });
-      D.text(g, NX[k], NY + 76, msg, 'cm', { 'text-anchor': 'middle', style: 'font: 700 20px var(--font-display); fill: var(--fg)' });
+    // the delivery truck; its front bumper and wheel bottoms sit at (0, 0)
+    function truck() {
+      const o = D.g(svg, { 'data-unit': '' });
+      const t = D.g(o, { transform: 'translate(-634.8 -373.2) scale(0.6)' });
+      D.el('rect', { x: 808, y: 578, width: 182, height: 20, rx: 3, ...FILL('#6b4a30', 4) }, t);
+      [812, 976].forEach((x) => D.el('rect', { x, y: 500, width: 10, height: 80, rx: 2, ...FILL('#4a3020', 3.5) }, t));
+      D.p(t, 'M992 598 V538 H1030 L1058 566 V598 Z', '', FILL('#ff5a1f', 4));
+      D.el('rect', { x: 1000, y: 546, width: 26, height: 20, rx: 3, style: 'fill: #a9c6d6; stroke: #1a120c', 'stroke-width': 3.5 }, t);
+      [[862, 514], [890, 514], [918, 514], [848, 539], [876, 539], [904, 539], [932, 539], [834, 564], [862, 564], [890, 564], [918, 564], [946, 564]]
+        .forEach(([cx, cy]) => D.el('circle', { cx, cy, r: 13, ...FILL('#c9935a', 3.5) }, t));
+      [850, 1020].forEach((cx) => D.el('circle', { cx, cy: 606, r: 16, ...FILL('#2a1d14', 4) }, t));
+      gsap.set(o, { x: 700, y: ROAD });
+      return o;
+    }
+    // a piece of road: asphalt and a dashed centre line
+    function piece(k, color = '#4a3a2c') {
+      const [x0, x1] = SEG[k];
+      const g = D.g(svg, { 'data-bg': '' });
+      D.el('rect', { x: x0, y: ROAD, width: x1 - x0, height: 16, style: `fill: ${color}` }, g);
+      D.p(g, `M${x0 + 10} ${ROAD + 8} H${x1 - 10}`, '', { style: 'fill: none; stroke: #8a7660', 'stroke-width': 2.5, 'stroke-dasharray': '14 12' });
       return g;
     }
-    function edge(k, color = '#6b5a48') {
-      return D.p(svg, `M${NX[k] + 24} ${NY} H${NX[k + 1] - 24}`, '', { style: `fill: none; stroke: ${color}`, 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' });
+    // a checkpoint: a banner over the road with a dashed line down to it; name and hash underneath
+    function checkpoint(k, hash, msg, color = 'var(--accent)') {
+      const x = CX[k];
+      const g = D.g(svg);
+      const pole = D.p(g, `M${x} 410 V${ROAD}`, '', { style: `fill: none; stroke: ${color}`, 'stroke-width': 2.5, 'stroke-dasharray': '6 8', 'data-bg': '' });
+      const ban = D.g(g, { 'data-unit': '' });
+      const flag = D.p(ban, `M${x - 62} 340 H${x + 62} V400 H${x + 10} L${x} 410 L${x - 10} 400 H${x - 62} Z`, '', { style: `fill: #1d1510; stroke: ${color}`, 'stroke-width': 3 });
+      D.text(ban, x, 377, '✓ LAGRET', 'cl', { 'text-anchor': 'middle', style: `font: 700 15px var(--font-mono); letter-spacing: .12em; fill: ${color}` });
+      const lab = D.g(g, { 'data-unit': '' });
+      D.text(lab, x, 566, msg, 'cm', { 'text-anchor': 'middle', style: 'font: 700 20px var(--font-display); fill: var(--fg)' });
+      D.text(lab, x, 592, hash, 'ch', { 'text-anchor': 'middle', style: 'font: 700 15px var(--font-mono); fill: var(--muted)' });
+      return { g, ban, flag, pole };
     }
-    const pop = (tl, g, at) => tl.fromTo(g, { opacity: 0, scale: 0.4, transformOrigin: '50% 30%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.5)' }, at);
-    // HEAD: where you are
-    function head() {
-      const g = D.g(svg, { 'data-unit': '' });
-      D.el('rect', { x: -38, y: 252, width: 76, height: 30, rx: 15, style: 'fill: var(--accent)' }, g);
-      D.text(g, 0, 273, 'HEAD', 'hd', { 'text-anchor': 'middle', style: 'font: 700 15px var(--font-mono); letter-spacing: .1em; fill: #1a120c' });
-      D.p(g, 'M0 284 V302', '', { style: 'fill: none; stroke: var(--accent)', 'stroke-width': 3 });
-      return g;
-    }
-    // the tests: one row per feature, ✓ or ✗
+    const pop = (tl, g, at) => tl.fromTo(g, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2.5)' }, at);
+    const drive = (tl, k, at, d = 0.7) => tl.to(P.truck, { x: CX[k] + 70, duration: d, ease: 'power1.inOut' }, at);
+    // the tests: two columns, ✓ or ✗
     function tests() {
       const g = D.g(svg, { 'data-unit': '' });
-      D.el('rect', { x: 600, y: 470, width: 460, height: 60 + TESTS.length * 50 + 50, rx: 12, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2.5 }, g);
-      D.text(g, 624, 506, 'TESTER', 'tt', { style: 'font: 700 15px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+      D.el('rect', { x: 600, y: 636, width: 480, height: 134, rx: 12, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2.5 }, g);
+      D.text(g, 624, 664, 'TESTER', 'tt', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
       const rows = [...TESTS, 'Pause'].map((name, k) => {
-        const y = 552 + k * 50;
+        const x = 628 + (k % 2) * 230, y = 704 + Math.floor(k / 2) * 44;
         const r = D.g(g, { opacity: k < TESTS.length ? 1 : 0 });
-        const mark = D.text(r, 630, y, '✓', 'tm', { style: `font: 700 22px var(--font-mono); fill: ${OK}` });
-        D.text(r, 666, y, name, 'tn', { style: 'font: 700 20px var(--font-display); fill: var(--fg)' });
+        const mark = D.text(r, x, y, '✓', 'tm', { style: `font: 700 22px var(--font-mono); fill: ${OK}` });
+        D.text(r, x + 32, y, name, 'tn', { style: 'font: 700 20px var(--font-display); fill: var(--fg)' });
         return { r, mark };
       });
       return { g, rows };
@@ -98,58 +118,76 @@ export default {
         P.chat.user(tl, 'Commit etter hvert ferdige steg.', 0.8);
         const t = P.chat.think(tl, 1.3, 0.8);
         P.chat.reply(tl, 'Ok.', t);
-        // the save points, one per finished step; HEAD follows the latest
-        P.head = head();
-        gsap.set(P.head, { x: NX[0] });
-        P.nodes = COMMITS.map(([h, m], k) => node(k, h, m));
-        P.edges = [edge(0), edge(1)];
+        // one piece of road and one checkpoint per finished feature; the truck drives on
+        P.pieces = COMMITS.map((c, k) => piece(k));
+        P.cps = COMMITS.map(([h, m], k) => checkpoint(k, h, m));
+        P.truck = truck();
+        tl.fromTo(P.truck, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
         COMMITS.forEach((c, k) => {
-          const at = t + 0.5 + k * 0.8;
-          if (k) tl.add(D.drawOn(P.edges[k - 1], { duration: 0.3 }), at - 0.3);
-          pop(tl, P.nodes[k], at);
-          if (k === 0) tl.fromTo(P.head, { opacity: 0 }, { opacity: 1, duration: 0.3 }, at + 0.1);
-          else tl.to(P.head, { x: NX[k], duration: 0.4, ease: 'power2.inOut' }, at + 0.1);
+          const at = t + 0.4 + k * 0.9;
+          tl.fromTo(P.pieces[k], { opacity: 0 }, { opacity: 1, duration: 0.25 }, at);
+          drive(tl, k, at + 0.1);
+          tl.fromTo(P.cps[k].pole, { opacity: 0 }, { opacity: 1, duration: 0.2 }, at + 0.5);
+          pop(tl, P.cps[k].ban, at + 0.5);
+          tl.fromTo(P.cps[k].g.lastChild, { opacity: 0 }, { opacity: 1, duration: 0.3 }, at + 0.6);
         });
         P.tests = tests();
-        tl.fromTo(P.tests.g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4 }, t + 2.8);
+        tl.fromTo(P.tests.g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4 }, t + 3.2);
       }
 
       if (i === 1) {
-        // a wrong turn: done and committed, but it broke what worked
+        // a wrong turn: done and committed, but the road cracks back into what worked
         P.chat.user(tl, 'Lag pause-funksjonen.', 0.2);
         const t = P.chat.think(tl, 0.7, 1.2);
         P.chat.reply(tl, 'Ferdig. Committet.', t);
-        P.badEdge = edge(2);
-        P.bad = node(3, '4e07f3d', 'Pause');
-        tl.add(D.drawOn(P.badEdge, { duration: 0.3 }), t + 0.2);
-        pop(tl, P.bad, t + 0.4);
-        tl.to(P.head, { x: NX[3], duration: 0.4, ease: 'power2.inOut' }, t + 0.5);
-        // the tests run: two go red
-        setTest(tl, 1, false, t + 1.4);
-        setTest(tl, 2, false, t + 1.7);
-        tl.fromTo([P.tests.rows[1].r, P.tests.rows[2].r], { x: 0 }, { x: 4, duration: 0.05, repeat: 5, yoyo: true, immediateRender: false }, t + 1.8);
+        P.badPiece = piece(3);
+        P.bad = checkpoint(3, '4e07f3d', 'Pause');
+        tl.fromTo(P.badPiece, { opacity: 0 }, { opacity: 1, duration: 0.25 }, t + 0.1);
+        drive(tl, 3, t + 0.2);
+        tl.fromTo(P.bad.pole, { opacity: 0 }, { opacity: 1, duration: 0.2 }, t + 0.7);
+        pop(tl, P.bad.ban, t + 0.7);
+        tl.fromTo(P.bad.g.lastChild, { opacity: 0 }, { opacity: 1, duration: 0.3 }, t + 0.8);
+        // the crack runs backwards from the new piece into Abonnement; the truck sinks
+        const crack = D.p(svg, `M1300 ${ROAD + 2} l-22 10 l-20 -8 l-26 12 l-24 -10 l-30 12 l-28 -11 l-26 10 l-30 -9 l-24 11 l-30 -10 l-26 9`, '', { style: `fill: none; stroke: ${BAD}`, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-bg': '' });
+        tl.add(D.drawOn(crack, { duration: 0.6 }), t + 1.3);
+        tl.to([P.badPiece.firstChild, P.pieces[2].firstChild], { attr: { style: 'fill: #5a2a32' }, duration: 0.4 }, t + 1.5);
+        tl.to(P.truck, { y: ROAD + 12, rotation: 6, transformOrigin: '50% 100%', duration: 0.4, ease: 'power2.in' }, t + 1.7);
         tl.call(() => {
-          P.bad.querySelectorAll('circle').forEach((c, j) => c.setAttribute('style', j ? `fill: ${BAD}` : `fill: #1d1510; stroke: ${BAD}`));
-        }, null, t + 1.8);
-        ctx.focus(tl, [P.bad, P.tests.g, P.chat.root, P.head], t + 1.3);
+          [P.cps[2], P.bad].forEach((c) => c.flag.setAttribute('style', `fill: #1d1510; stroke: ${BAD}`));
+        }, null, t + 1.7);
+        setTest(tl, 1, false, t + 1.8);
+        setTest(tl, 2, false, t + 2.0);
+        tl.fromTo([P.tests.rows[1].r, P.tests.rows[2].r], { x: 0 }, { x: 4, duration: 0.05, repeat: 5, yoyo: true, immediateRender: false }, t + 2.1);
+        P.crack = crack;
+        ctx.focus(tl, [P.bad.g, P.cps[2].g, P.tests.g, P.chat.root, P.truck, crack, P.badPiece, P.pieces[2]], t + 1.3);
       }
 
       if (i === 2) {
-        // one step back, then the same feature again, done differently
+        // one step back: the truck respawns at the last good checkpoint; then pause again, done right
         P.chat.user(tl, 'Gå tilbake ett steg.', 0.2);
         let t = P.chat.think(tl, 0.6, 0.8);
         P.chat.reply(tl, 'Tilbake på «Abonnement». Alt er grønt.', t);
-        tl.to([P.bad, P.badEdge], { opacity: 0, duration: 0.4 }, t);
-        tl.to(P.head, { x: NX[2], duration: 0.4, ease: 'power2.inOut' }, t + 0.3);
-        setTest(tl, 1, true, t + 0.6);
-        setTest(tl, 2, true, t + 0.8);
+        tl.to(P.truck, { opacity: 0, duration: 0.25 }, t);
+        tl.to([P.bad.g, P.badPiece, P.crack], { opacity: 0, duration: 0.4 }, t + 0.1);
+        tl.to(P.pieces[2].firstChild, { attr: { style: 'fill: #4a3a2c' }, duration: 0.3 }, t + 0.3);
+        tl.call(() => P.cps[2].flag.setAttribute('style', 'fill: #1d1510; stroke: var(--accent)'), null, t + 0.3);
+        tl.set(P.truck, { x: CX[2] + 70, y: ROAD, rotation: 0 }, t + 0.3);
+        tl.to(P.truck, { opacity: 1, duration: 0.3 }, t + 0.45);
+        // respawn ring
+        const ring = D.el('circle', { cx: CX[2], cy: ROAD - 36, r: 50, style: 'fill: none; stroke: #ffd23f', 'stroke-width': 3, 'data-bg': '' }, svg);
+        tl.fromTo(ring, { opacity: 0.9, scale: 0.4, svgOrigin: `${CX[2]} ${ROAD - 36}` }, { opacity: 0, scale: 1.6, duration: 0.6, ease: 'power2.out' }, t + 0.45);
+        setTest(tl, 1, true, t + 0.7);
+        setTest(tl, 2, true, t + 0.9);
         P.chat.user(tl, 'Prøv pause igjen, uten å røre leveringsdagene.', t + 1.6);
         t = P.chat.think(tl, t + 2.2, 1.2);
         P.chat.reply(tl, 'Ferdig. Committet.', t);
-        const e = edge(2), n = node(3, '9b2c4a0', 'Pause', OK);
-        tl.add(D.drawOn(e, { duration: 0.3 }), t + 0.2);
-        pop(tl, n, t + 0.4);
-        tl.to(P.head, { x: NX[3], duration: 0.4, ease: 'power2.inOut' }, t + 0.5);
+        const good = piece(3);
+        const cp = checkpoint(3, '9b2c4a0', 'Pause', OK);
+        tl.fromTo(good, { opacity: 0 }, { opacity: 1, duration: 0.25 }, t + 0.1);
+        drive(tl, 3, t + 0.2);
+        tl.fromTo(cp.pole, { opacity: 0 }, { opacity: 1, duration: 0.2 }, t + 0.7);
+        pop(tl, cp.ban, t + 0.7);
+        tl.fromTo(cp.g.lastChild, { opacity: 0 }, { opacity: 1, duration: 0.3 }, t + 0.8);
         tl.to(P.tests.rows[3].r, { opacity: 1, duration: 0.3 }, t + 1.0);
       }
       return tl;

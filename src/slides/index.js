@@ -4,7 +4,6 @@ import { chapter, part } from './chapter.js';
 import takeaways from './takeaways.js';
 import readyToBuild from './ready-to-build.js';
 import opening from './opening.js';
-import launch from './launch.js';
 import validate from './validate.js';
 import price from './price.js';
 import title from './00-title.js';
@@ -46,7 +45,7 @@ import awards from './awards.js';
 //   3. Bak kulissene: side effects.
 //   4. Ekte prosjekter: the speaker's live sites, the Fab pack that sold, and the meta finale.
 // Slides in parts 2–4 get `part`, which the corner marker shows instead of the journey.
-// Callbacks that depend on order: full-scope "Alt fungerer." → fails "Fikset!"; helpers → watchdog;
+// Callbacks that depend on order: full-scope "Alt fungerer." → fails "Fikset!"; helpers (research only) → watchdog (catches a helper that never reported back);
 //   watchdog 03:12 → always-working; side-quest's 80 % → asset-loop (right after it).
 const STAGED = [
   [validate, price],                            // Idé (the room sets the price)
@@ -58,7 +57,7 @@ const STAGED = [
 const PARTS = [
   { name: 'Arbeidsflyt', slides: [kitchen, helpers, watchdog, remote, effort, skills, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
-  { name: 'Ekte prosjekter', slides: [projects, knowAGuy, launch, htmlDeck] },
+  { name: 'Ekte prosjekter', slides: [projects, knowAGuy, htmlDeck] }, // launch.js (the Fab shop page) folded into asset-loop's last step
 ];
 export const slides = [
   title,

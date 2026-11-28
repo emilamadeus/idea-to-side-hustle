@@ -3,7 +3,8 @@ import * as D from '../engine/draw.js';
 import { chatPhone, paperCard, FILL } from '../engine/props.js';
 
 /*
-  Tip: let the AI follow what another team ships. A station with a departure board.
+  Tip: let the AI follow what another team ships. A station with a split-flap departure board:
+  every status is a row of flap tiles that cascade through letters when it changes.
     0. Board of backend features, all BLOKKERT AV GATEWAY. You ask Claude to keep watch.
     1. Build 410 arrives: privacy mode and snapshots unload; two rows flip to KAN BYGGES.
     2. Build 411 arrives with nothing for cameras and rolls straight through. Nothing flips.
@@ -51,24 +52,47 @@ export default {
 
     const reset = () => { svg.innerHTML = ''; P = {}; };
 
+    // split-flap tiles: one per character; a change cascades through random letters, tile by tile
+    const GLYPHS = 'ABCDEFGHIJKLMNOPRSTUVWXYZÆØÅ0123456789';
+    function flaps(parent, x, y, n, str, color) {
+      const g = D.g(parent);
+      const tiles = [];
+      for (let k = 0; k < n; k++) {
+        const tx = x + k * 17;
+        D.el('rect', { x: tx, y: y - 23, width: 15, height: 30, rx: 2, style: 'fill: #241a13', 'data-bg': '' }, g);
+        D.p(g, `M${tx} ${y - 8} h15`, '', { style: 'fill: none; stroke: #0e0a07', 'stroke-width': 2, 'data-bg': '' });
+        tiles.push(D.text(g, tx + 7.5, y, ' ', 'fl', { 'text-anchor': 'middle', style: `font: 700 18px var(--font-mono); fill: ${color}` }));
+      }
+      const put = (txt, c) => tiles.forEach((t, k) => { t.textContent = txt[k] || ' '; if (c) t.setAttribute('style', `font: 700 18px var(--font-mono); fill: ${c}`); });
+      put(str.padEnd(n));
+      return {
+        g,
+        set(tl, txt, at, c) {
+          const goal = txt.padEnd(n);
+          tiles.forEach((t, k) => {
+            const t0 = at + k * 0.035;
+            for (let j = 0; j < 4; j++) {
+              tl.call(() => { t.textContent = goal[k] === ' ' && j === 3 ? ' ' : GLYPHS[(k * 7 + j * 11 + Math.floor(t0 * 13)) % GLYPHS.length]; }, null, t0 + j * 0.06);
+            }
+            tl.call(() => { t.textContent = goal[k]; if (c) t.setAttribute('style', `font: 700 18px var(--font-mono); fill: ${c}`); }, null, t0 + 0.26);
+          });
+        },
+      };
+    }
     function board(g) {
       const b = D.g(g, { 'data-unit': '' });
       D.el('rect', { x: 600, y: 150, width: 880, height: 250, rx: 10, style: 'fill: #0e0a07; stroke: var(--deco)', 'stroke-width': 2.5, 'data-bg': '' }, b);
       D.text(b, 624, 186, 'BACKEND · KAMERA', 'bh', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+      D.text(b, 1328, 186, 'SISTE BUILD', 'lb', { 'text-anchor': 'end', style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+      P.last = flaps(b, 1344, 190, 3, '---', '#ffd23f');
       return FEATS.map((f, k) => {
-        const y = 236 + k * 46;
+        const y = 240 + k * 42;
         D.text(b, 624, y, f, 'bf', { style: 'font: 700 22px var(--font-mono); fill: var(--fg)' });
-        const flap = D.g(b);
-        D.el('rect', { x: 1190, y: y - 26, width: 270, height: 36, rx: 4, style: 'fill: #1d1510', 'data-bg': '' }, flap);
-        const t = D.text(flap, 1325, y, 'BLOKKERT AV GATEWAY', 'bs', { 'text-anchor': 'middle', style: 'font: 700 16px var(--font-mono); fill: #ff6f9c' });
-        return { flap, t, y };
+        const flap = flaps(b, 1132, y, 19, 'BLOKKERT AV GATEWAY', '#ff6f9c');
+        return { flap, y };
       });
     }
-    const flip = (tl, row, at) => {
-      tl.to(row.flap, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.12, ease: 'power1.in' }, at);
-      tl.call(() => { row.t.textContent = 'KAN BYGGES'; row.t.setAttribute('style', 'font: 700 18px var(--font-mono); fill: #8fe3a2'); }, null, at + 0.12);
-      tl.to(row.flap, { scaleY: 1, duration: 0.12, ease: 'power1.out' }, at + 0.12);
-    };
+    const flip = (tl, row, at) => row.flap.set(tl, 'KAN BYGGES', at, '#8fe3a2');
     function train(g, n, cargo) {
       const t = D.g(g);
       D.el('rect', { x: 0, y: RAIL - 96, width: 170, height: 82, rx: 10, ...FILL('#c4562a') }, t);
@@ -128,6 +152,7 @@ export default {
         const empty = !b.cargo.length;
         gsap.set(tr.t, { x: 1500 });
         tl.to(tr.t, { x: 720, duration: 1.2, ease: empty ? 'none' : 'power2.out' }, 0);
+        P.last.set(tl, String(b.n), 0.6, '#ffd23f');
         // a changelog lands on your pile every time
         const c = changelog(P.logs, P.nlogs++);
         tl.fromTo(c, { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.4, ease: 'bounce.out' }, 0.4);
@@ -147,7 +172,7 @@ export default {
             gsap.set(tw, { x: 720, opacity: 0 });
             tl.set(c2.cr, { opacity: 0 }, 1.4 + k * 0.3);
             tl.set(tw, { opacity: 1 }, 1.4 + k * 0.3);
-            tl.to(tw, { x: 720 + 1325 - cx, y: row.y - 10 - cy, scale: 0.3, transformOrigin: '50% 50%', duration: 0.6, ease: 'power2.in' }, 1.4 + k * 0.3);
+            tl.to(tw, { x: 720 + 1290 - cx, y: row.y - 10 - cy, scale: 0.3, transformOrigin: '50% 50%', duration: 0.6, ease: 'power2.in' }, 1.4 + k * 0.3);
             tl.to(tw, { opacity: 0, duration: 0.15 }, 1.95 + k * 0.3);
             flip(tl, row, 2.0 + k * 0.3);
           });
@@ -157,7 +182,7 @@ export default {
         }
         P.chat.reply(tl, b.reply, t);
         // focus: the arriving build, the board and the answer; the changelog pile joins on the last one
-        ctx.focus(tl, [P.rows[0].flap.parentNode, P.tracks, P.chat.root, svg.lastChild, i === 3 ? P.logs : null], 0);
+        ctx.focus(tl, [P.rows[0].flap.g.parentNode, P.tracks, P.chat.root, svg.lastChild, i === 3 ? P.logs : null], 0);
       }
       if (i === 4) {
         // the design asks for something the gateway doesn't have; checked before anyone builds it

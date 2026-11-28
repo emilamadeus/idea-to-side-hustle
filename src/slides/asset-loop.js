@@ -32,7 +32,7 @@ export default {
     'Claude bygger 3D. Den skriver en bestilling i en delt fil.',
     'ChatGPT sjekker fila, lager akkurat det, legger det der Claude sa, merker ferdig.',
     'Claude bygger, bestiller neste. Sånn går det i loop til alt er ferdig.',
-    'Atladeus Studio på Fab. Og spillet de var til? 80 %.',
+    'Atladeus Studio på Fab. AI-en skrev butikksiden, laget bildene og satte prisen ut fra lignende pakker. Og spillet de var til? 80 %.',
   ],
 
   create(ctx) {
@@ -68,9 +68,9 @@ export default {
       const c = D.g(g, { 'data-unit': '' });
       const y = 262 + k * 62;
       D.el('rect', { x: 916, y, width: 228, height: 52, rx: 4, style: 'fill: #fff3e3' }, c);
-      D.text(c, 928, y + 22, `#${k + 1}`, 'cn', { style: 'font: 700 13px var(--font-mono); fill: #7a5a3a' });
-      D.text(c, 928, y + 42, label, 'cl', { style: 'font: 700 15px var(--font-mono); fill: #1a120c' });
-      const st = D.text(c, 1132, y + 22, 'bestilt', 'cs', { 'text-anchor': 'end', style: 'font: 700 13px var(--font-mono); fill: #c4562a' });
+      D.text(c, 928, y + 19, `#${k + 1}`, 'cn', { style: 'font: 700 13px var(--font-mono); fill: #7a5a3a' });
+      D.text(c, 928, y + 44, label, 'cl', { style: 'font: 700 15px var(--font-mono); fill: #1a120c' });
+      const st = D.text(c, 1132, y + 19, 'bestilt', 'cs', { 'text-anchor': 'end', style: 'font: 700 13px var(--font-mono); fill: #c4562a' });
       c.done = (tl, at) => tl.call(() => { st.textContent = 'levert'; st.setAttribute('style', 'font: 700 13px var(--font-mono); fill: #1f9d63'); }, null, at);
       return c;
     };
@@ -191,6 +191,8 @@ export default {
         D.text(fab, 104, 332, 'FAB · ATLADEUS STUDIO', 'fb', { style: 'font: 700 15px var(--font-mono); letter-spacing: .12em; fill: var(--muted)' });
         D.text(fab, 104, 374, 'Destructible Medieval', 'f1', { style: 'font: 800 28px var(--font-display); fill: var(--fg)' });
         D.text(fab, 104, 408, 'Cart and Wagon Props', 'f2', { style: 'font: 800 28px var(--font-display); fill: var(--fg)' });
+        // the shop page too (this replaces the old launch slide): text, pictures and price by the AI
+        D.text(fab, 104, 528, 'Butikkside, bilder og pris: AI-en', 'f3', { style: 'font: 700 16px var(--font-mono); fill: var(--muted)' });
         tl.fromTo(fab, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0);
         const st = D.stamp(D.g(svg, { 'data-unit': '' }), 300, 480, 'PUBLISERT', { size: 30, rotate: -6 });
         tl.add(D.slam(st), 0.6);

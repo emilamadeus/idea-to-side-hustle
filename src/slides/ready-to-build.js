@@ -10,10 +10,13 @@ import { relayState } from '../engine/relay.js';
     0. The sheet fills: one row per result, each with its own small drawing and the real value
        (the customer from validate, the room's price, the spec, the instruction files, the
        build order from planning), each ticked. The build order is drawn at the bottom.
+       A callback: as each row ticks, the slide it came from shows on the left (its zoom-out
+       picture; the room's price drawn live), one at a time.
     1. Stamped GODKJENT FOR BYGGING. Then the first build prompt: "Start."
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
+    sources    x 100–500, y 300–552 (step 0: one earlier slide at a time, label under it)
     chat       x 80–520, y 262–782 (step 1)
     sheet      x 640–1440, y 150–740 (header y 206, rows y 236–520, build order y 556–600, sheet no. y 700)
     stamp      centred x 980, y 655 (lower part of the sheet, beside the sheet number)
@@ -30,6 +33,9 @@ const ROWS = [
 ];
 const ORDER = [['Bydeler', '#7e2f45'], ['Kunder', '#55603a'], ['Abonnement', '#2f5b5a'], ['Pause', '#3c4a5c'], ['Bestilling', '#c4562a'], ['Varsler', '#9a4a22']];
 const INK = '#1a120c';
+// where each row came from: [slide id, title, picture?] (no picture: drawn live, the room's price)
+const FROM = [['validate', 'Sjekk ideen', true], ['validate', 'Sjekk ideen', true], ['price', 'Salen setter prisen', false], ['spec', 'Levende spec', true], ['md-files', 'Instruksjonsfiler', true]];
+const PLAN_FROM = ['planning', 'Planlegg først', true];
 
 export default {
   id: 'ready-to-build',
@@ -59,6 +65,27 @@ export default {
       if (kind === 'drawers') { D.el('rect', { x: x - 15, y: y - 16, width: 30, height: 32, rx: 2, ...FILL('#b07a4a', 2.5) }, g); [-5, 5].forEach((d) => D.p(g, `M${x - 15} ${y + d} H${x + 15}`, '', ln)); [-10, 0, 10].forEach((d) => D.p(g, `M${x - 3} ${y + d} H${x + 3}`, '', ln)); }
     };
 
+    // an earlier slide, small, on the left: its picture in a frame and its sheet number
+    const source = ([id, title, pic]) => {
+      const n = (ctx.deck?.defs?.findIndex((d) => d.id === id) ?? -1) + 1;
+      const g = D.g(svg, { 'data-unit': '' });
+      D.el('rect', { x: 100, y: 300, width: 400, height: 225, rx: 6, style: 'fill: #120c08; stroke: var(--deco)', 'stroke-width': 2.5 }, g);
+      if (pic) D.el('image', { href: `/thumbs/${id}.jpg`, x: 103, y: 303, width: 394, height: 219, preserveAspectRatio: 'xMidYMid slice' }, g);
+      else {
+        D.text(g, 130, 352, 'EN SEKK VED, LEVERT', 'pl', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
+        D.text(g, 130, 448, String(relayState.price || 129), 'pv', { style: 'font: 700 92px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
+        D.text(g, 130, 490, 'kr · satt av salen', 'pk', { style: 'font: 700 18px var(--font-mono); fill: var(--fg)' });
+      }
+      D.text(g, 100, 552, `${n ? `ARK ${String(n).padStart(2, '0')} · ` : ''}${title.toUpperCase()}`, 'sl', { style: 'font: 700 14px var(--font-mono); letter-spacing: .12em; fill: var(--muted)' });
+      return g;
+    };
+    const show = (tl, from, at, hold) => {
+      const g = source(from);
+      tl.fromTo(g, { opacity: 0, scale: 0.96, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.3 }, at);
+      tl.to(g, { opacity: 0, duration: 0.25 }, at + hold);
+      return g;
+    };
+
     const reset = () => { svg.innerHTML = ''; P = {}; };
 
     const play = (i) => {
@@ -86,8 +113,12 @@ export default {
           D.p(row, `M${SX + 40} ${y + 56} H${SX + SW - 40}`, '', { style: 'fill: none; stroke: #e6d8c4', 'stroke-width': 2, 'data-bg': '' });
           D.el('circle', { cx: SX + SW - 70, cy: y + 26, r: 15, style: 'fill: none; stroke: #2f8a4a', 'stroke-width': 2.5 }, row);
           const tick = D.p(row, `M${SX + SW - 78} ${y + 26} l6 7 l11 -13`, '', { style: 'fill: none; stroke: #2f8a4a', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-          tl.fromTo(row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35 }, 0.7 + k * 0.15);
-          tl.add(D.drawOn(tick, { duration: 0.25 }), 1.6 + k * 0.3);
+          const at = 0.8 + k * 0.85;
+          tl.fromTo(row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35 }, at);
+          tl.add(D.drawOn(tick, { duration: 0.25 }), at + 0.4);
+          // the same slide again for the customer row: keep the picture up instead of blinking it
+          if (k === 1) return;
+          show(tl, FROM[k], at, k === 0 ? 1.45 : 0.6);
         });
         // the build order from planning, drawn as blocks in a row
         const order = D.g(sheet);
@@ -99,8 +130,9 @@ export default {
           D.el('rect', { x, y, width: BW, height: 40, rx: 4, ...FILL(c, 2.5) }, b);
           D.text(b, x + BW / 2, y + 26, n, 'bn', { 'text-anchor': 'middle', style: 'font: 700 14px var(--font-display); fill: #fff3e3' });
           if (k) D.p(order, `M${x - GAPX + 4} ${y + 20} H${x - 4}`, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 2.5, 'data-bg': '' });
-          tl.fromTo(b, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, 3.2 + k * 0.1);
+          tl.fromTo(b, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, 5.2 + k * 0.1);
         });
+        P.last = show(tl, PLAN_FROM, 5.1, 1.6);
         P.sheet = sheet;
       }
 

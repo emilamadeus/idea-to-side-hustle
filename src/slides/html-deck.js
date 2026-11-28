@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { paperCard, FILL } from '../engine/props.js';
+import { FILL } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
 import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
 
@@ -11,8 +11,11 @@ import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
     1. Pull back: this deck, live, in a browser window (an iframe of itself). The room lights up:
        every joined phone goes full-screen colour and pulses in sync, a wave in join order,
        until step 2 or leaving the slide sends light-off.
-    2. Its source scrolls past: it is text, so the AI can write and change all of it.
-    3. The other side, on a card: it takes some imagination, and others can't edit it as easily.
+    2. Its source scrolls past: it is text, so the AI can write and change all of it. The honest
+       other side is said here too (the help line): everything has to be built.
+    3. The finale: the deck zooms out on its own to the whole talk, every slide a panel in the
+       particle space with everyone who joined drifting between them by name. Next (→, the
+       clicker or the console) flies on to the next slide; Esc goes back into this one.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -20,7 +23,6 @@ import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
     disco      x 90–530, y 262–770 (step 1 only): mirror ball (cx 310, cy 400, r 78) on a string
                from y 262, light spots drifting over y 280–520, DJ table x 95–525, y 575–761
     code       x 80–540, y 300–760 (step 2)
-    card       x 80–540, y 300–600 (step 3, replaces code)
 */
 
 const WX = 600, WY = 150, WW = 880, WH = 520;
@@ -35,7 +37,7 @@ export default {
     'Et vanlig lysbilde prøver det denne har gjort.',
     'Denne presentasjonen er en nettside. Her er den, inni seg selv. Og telefonene deres lyser nå.',
     'Og den er tekst. Claude Code skriver og endrer alt.',
-    'Ulempene: alt må bygges, PowerPoint-folk kan ikke redigere, og den trenger GPU.',
+    'Og alt dette er én nettside. Her er hele foredraget. Navnene deres er med. Klikk videre for prisene.',
   ],
 
   create(ctx) {
@@ -155,11 +157,11 @@ export default {
       }
 
       if (i === 3) {
-        // the other side
+        // the finale: pull all the way back to the whole talk (live only; replays stay on the slide)
         tl.to(code, { opacity: 0, duration: 0.3 }, 0);
         tl.to(P.codeBox, { opacity: 0, duration: 0.3 }, 0);
-        const card = paperCard(svg, 80, 300, 460, 'ULEMPER', ['Krever litt fantasi', 'Kan ikke redigeres like', 'lett av andre'], { size: 22, lineGap: 16 });
-        tl.fromTo(card, { opacity: 0, y: 20, rotation: -2, transformOrigin: '50% 0%' }, { opacity: 1, y: 0, rotation: 0, duration: 0.5 }, 0.3);
+        const live = !instant && !ctx.deck?.instant && !ctx.preview;
+        tl.call(() => { if (live) ctx.deck?.zoom?.out({ finale: true }); }, null, 0.6);
       }
       return tl;
     };

@@ -94,7 +94,7 @@ export default {
       ws.onopen = () => { live = true; status(); };
       ws.onmessage = (e) => {
         const m = JSON.parse(e.data);
-        if (m.type === 'snapshot') { orders.length = 0; m.orders.filter((o) => Number.isFinite(o.lat)).forEach((o) => orders.push(o)); if (step >= 2) redrawOrders(); }
+        if (m.type === 'snapshot') { orders.length = 0; m.orders.filter((o) => Number.isFinite(o.lat)).forEach((o) => orders.push(o)); if (step >= 2) redrawOrders(); if (step >= 4) revenue(false); }
         if (m.type === 'order') {
           add(m.order);
           // the SMS from the bug hunt (Kvalitet), now on the right day: the order's own phone gets it
@@ -119,6 +119,24 @@ export default {
       if (orders.some((x) => x.id === o.id) || !Number.isFinite(o.lat)) return;
       orders.push(o);
       if (step >= 2) { P.lm?.add(o, { fresh: true }); feed(o, true); reframe(); }
+      if (step >= 4) revenue(false);
+    }
+    // the income box: what the room has bought so far; counts up when the step plays, and
+    // follows along when orders (or the relay's snapshot) arrive after it is on screen
+    const revenueOf = () => ({
+      total: orders.reduce((n, o) => n + o.sekker * (relayState.price || PRICE), 0),
+      bags: orders.reduce((n, o) => n + o.sekker, 0),
+    });
+    function revenue(animate, tl) {
+      const { total, bags } = revenueOf();
+      const num = revEl.querySelector('.rev-n');
+      revEl.querySelector('.rev-sub').textContent = orders.length
+        ? `${orders.length} ${orders.length === 1 ? 'bestilling' : 'bestillinger'} · ${sacks(bags)} ved · fra dere, i dag`
+        : 'Ingen bestillinger ennå';
+      if (!animate) { num.textContent = kr(total); return; }
+      const c = { v: 0 };
+      num.textContent = kr(0);
+      tl.to(c, { v: total, duration: 2.4, ease: 'power3.out', onUpdate: () => { num.textContent = kr(c.v); } }, 0.5);
     }
 
     // the live map lives in the DOM, over the frame's middle; made once, kept across steps
@@ -375,16 +393,9 @@ export default {
 
       if (i === 4) {
         // the income: what the room just bought, counted up
-        const total = orders.reduce((n, o) => n + o.sekker * (relayState.price || PRICE), 0);
-        const bags = orders.reduce((n, o) => n + o.sekker, 0);
         const num = revEl.querySelector('.rev-n');
-        revEl.querySelector('.rev-sub').textContent = orders.length
-          ? `${orders.length} ${orders.length === 1 ? 'bestilling' : 'bestillinger'} · ${sacks(bags)} ved · fra dere, i dag`
-          : 'Ingen bestillinger ennå';
-        const c = { v: 0 };
-        num.textContent = kr(0);
         tl.to(revEl, { opacity: 1, duration: 0.6 }, 0.1);
-        tl.to(c, { v: total, duration: 2.4, ease: 'power3.out', onUpdate: () => { num.textContent = kr(c.v); } }, 0.5);
+        revenue(true, tl);
         tl.fromTo(num, { scale: 0.9 }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, 2.6);
       }
       return tl;

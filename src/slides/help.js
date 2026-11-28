@@ -68,8 +68,6 @@ export const HELP = {
   helpers: [
     'Den har hele konteksten. Det har ikke en hjelper.',
     'Hjelpere passer til research: kort oppdrag, raskt svar.',
-    'Hjelpere kan bli ferdige uten å si fra.',
-    'Leaden venter unødvendig til du spør om hjelperen.',
   ],
   watchdog: [
     'Sjekk hvert 10. minutt holder sessionene i gang over natta.',
@@ -114,13 +112,13 @@ export const HELP = {
   ],
   effort: [
     'Medium: rask, stødig, ferdig.',
-    'Mer effort tviler på det som var bra, og bruker mer tokens.',
+    'Mer effort tviler på det som var bra. Og koster mer.',
   ],
   gateway: [
     'AI-en følger gateway-teamets builds for deg.',
     'AI-en leser hver build og sier hva som kan bygges nå.',
     'Ingenting relevant? Da slipper du å lese den.',
-    'Funnene går rett inn i spec-filen din.',
+    'Changelogene kan bli liggende. Tavla er oppdatert.',
     'Svar på hva som finnes, uten å spørre teamet.',
   ],
   'know-a-guy': [
@@ -148,7 +146,7 @@ export const HELP = {
     'Claude skriver bestillinger i en delt fil.',
     'ChatGPT lager det som står, og legger det der Claude sa.',
     'Ingen kopiering mellom vinduer: fila er grensesnittet.',
-    'Resultatet ligger ute på Fab.',
+    'AI-en laget butikksiden også. Pakken selger.',
   ],
   prototypes: [
     'Fire ekte versjoner koster mindre enn ett møte om én.',
@@ -159,8 +157,8 @@ export const HELP = {
   'html-deck': [
     'Et vanlig lysbilde kan vise bilder av ting.',
     'En nettside kan styre alt, også telefonene deres.',
-    'Alt er tekst, så AI-en kan skrive og endre alt.',
-    'Prisen: alt må bygges selv.',
+    'Alt er tekst: AI-en skriver alt. Men alt må bygges selv.',
+    'Hele foredraget, og alle dere som var med.',
   ],
   awards: [
     'Prisene kommer fra det dere gjorde på telefonen i dag.',
