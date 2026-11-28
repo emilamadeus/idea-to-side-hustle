@@ -2,7 +2,6 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { figure, PALETTE } from '../engine/characters.js';
 import { chatPhone, FILL } from '../engine/props.js';
-import { codeApp } from '../engine/console.js';
 
 /*
   Tip: split the instructions. The same task ("add a new district") in three setups, then what
@@ -34,11 +33,6 @@ import { codeApp } from '../engine/console.js';
     file tree    x 1020–1480, y 150–770 (header, then one row per file)
 */
 
-// Variant for comparing (?md=app): the Claude Code window instead of Claude at a desk. Its
-// sidebar holds one session per case (✗ / ✓ instead of the case list), every file read is a Read
-// row, and the context meter in the header is the tokens. The file tree on the right is the same.
-const MDAPP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('md') === 'app';
-const SESS = ['0 filer', '1 fil', 'Flere filer', 'Ny session', 'Ny session'];
 const AGENT = { hair: 'short', hairColor: PALETTE.hair.dark, skin: PALETTE.skin[0], outfit: 'hoodie', color: '#c4562a' };
 const WOOD = '#4a3020';
 const CASES = [{ label: '0 FILER' }, { label: '1 FIL', sub: 'CLAUDE.md / AGENTS.md' }, { label: 'FLERE FILER' }];
@@ -118,7 +112,6 @@ export default {
       tl.to(t.label, { attr: { style: `font: 700 24px var(--font-mono); letter-spacing: .06em; fill: ${j === k ? 'var(--accent-2)' : 'var(--muted)'}` }, duration: 0.2 }, at);
     });
     const verdict = (tl, k, ok, at) => {
-      if (MDAPP && P.cur) P.cur.state(tl, ok ? 'done' : 'fail', at);
       const t = P.tabs[k];
       tl.to(ok ? t.bad : t.good, { opacity: 0, duration: 0.15 }, at);
       tl.fromTo(ok ? t.good : t.bad, { opacity: 0, scale: 0.4, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(3)' }, at);
@@ -181,7 +174,16 @@ export default {
     const read = (tl, id, at, kind = 'read', k = P.case, d = 0.25) => {
       const r = P.rows[id];
       const c = LIT[kind];
-      if (kind === 'read' || kind === 'mem') status(tl, `${id === 'nested' ? 'Laster' : 'Leser'} ${r.path}…`, at);
+      if (kind === 'read' || kind === 'mem') {
+        status(tl, `${id === 'nested' ? 'Laster' : 'Leser'} ${r.path}…`, at);
+        // a pulse runs from the status pill to the row being read, so the eye joins the two
+        tl.call(() => {
+          if (ctx.deck?.instant || !P.desk?.st) return;
+          const dot = D.el('circle', { cx: 950, cy: 314, r: 6, style: `fill: ${c.row}`, 'data-bg': '' }, svg);
+          const ty = r.y + 10 + (Number(gsap.getProperty(r.g, 'y')) || 0);
+          gsap.to(dot, { attr: { cx: TX - 4, cy: ty }, duration: 0.32, ease: 'power2.in', onComplete: () => gsap.to(dot, { opacity: 0, duration: 0.2, onComplete: () => dot.remove() }) });
+        }, null, at);
+      }
       tl.to(r.hl, { opacity: 0.22, attr: { style: `fill: ${c.row}` }, duration: 0.2 }, at);
       tl.to(r.name, { attr: { style: `font: 700 16px var(--font-mono); fill: ${r.folder ? 'var(--fg)' : c.row}` }, duration: 0.2 }, at);
       if (r.fill) tl.to(r.fill, { attr: { width: Math.min(r.size, 8) * KPX, style: `fill: ${c.row}` }, duration: d }, at);
@@ -190,10 +192,6 @@ export default {
         const n = lit.size;
         tl.call(() => { P.count.textContent = `LEST: ${n} ${n === 1 ? 'FIL' : 'FILER'}`; }, null, at);
         if (k != null) setTokens(tl, k, spent, at, d);
-        if (MDAPP && P.cur && (kind === 'read' || kind === 'mem')) {
-          P.cur.tool(tl, id === 'nested' ? 'Load' : 'Read', r.path, `${r.size}k tokens`, at);
-          P.cur.ctx(tl, spent, at, d);
-        }
       }
     };
     // a new session: every light goes out
@@ -212,8 +210,12 @@ export default {
     // Claude's asterisk on the hoodie, so the figure reads as Claude (on the figure, so it moves with it)
     const logo = (fig) => {
       const L = D.g(fig.inner);
-      const d = [0, 1, 2, 3, 4, 5].map((k) => { const a = (k * Math.PI) / 6; return `M${-Math.cos(a) * 13} ${32 - Math.sin(a) * 13} L${Math.cos(a) * 13} ${32 + Math.sin(a) * 13}`; }).join(' ');
-      D.p(L, d, '', { style: 'fill: none; stroke: #fff3e3', 'stroke-width': 4.5, 'stroke-linecap': 'round' });
+      // Claude's starburst: uneven rays from a small hub, high on the chest
+      const d = Array.from({ length: 11 }, (_, k) => {
+        const a = (k / 11) * Math.PI * 2 + 0.2, r1 = [14, 10, 13, 9, 12][k % 5];
+        return `M${Math.cos(a) * 3} ${20 + Math.sin(a) * 3} L${Math.cos(a) * r1} ${20 + Math.sin(a) * r1}`;
+      }).join(' ');
+      D.p(L, d, '', { style: 'fill: none; stroke: #ffe4c8', 'stroke-width': 3.6, 'stroke-linecap': 'round' });
       return L;
     };
     const buildDesk = () => {
@@ -228,11 +230,13 @@ export default {
       D.p(plate, 'M616 598 L624 566 H716 L724 598 Z', '', FILL('#2a1f17'));
       const plateT = D.text(plate, 670, 588, 'SESSION 1', 'pt', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); letter-spacing: .08em; fill: #ffd23f' });
       // the status line over the head, as Claude Code shows it while it works
+      // a pill like Claude Code's status bar, just over the head
       const st = D.g(svg, { 'data-unit': '' });
-      const spin = D.text(st, 652, 332, '✻', 'ss', { 'text-anchor': 'middle', style: 'font: 700 22px var(--font-mono); fill: var(--accent)' });
-      const label = D.text(st, 672, 331, '', 'sl', { style: 'font: 700 17px var(--font-mono); fill: var(--fg)' });
+      D.el('rect', { x: 610, y: 292, width: 340, height: 44, rx: 22, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5 }, st);
+      const spin = D.text(st, 638, 322, '✻', 'ss', { 'text-anchor': 'middle', style: 'font: 700 22px var(--font-mono); fill: var(--accent)' });
+      const label = D.text(st, 660, 320, '', 'sl', { style: 'font: 700 17px var(--font-mono); fill: var(--fg)' });
       gsap.set(st, { opacity: 0 });
-      ctx.track(gsap.to(spin, { rotation: 360, svgOrigin: '652 325', duration: 2.4, ease: 'none', repeat: -1 }));
+      ctx.track(gsap.to(spin, { rotation: 360, svgOrigin: '638 314', duration: 2.4, ease: 'none', repeat: -1 }));
       return { g, agent, plate, plateT, st, spin, label, n: 1 };
     };
     // the status line: working (spinner), done (✓, green) or wrong (✗, pink)
@@ -247,7 +251,7 @@ export default {
         d.spin.textContent = mode === 'ok' ? '✓' : mode === 'bad' ? '✗' : '✻';
         d.spin.setAttribute('style', `font: 700 22px var(--font-mono); fill: ${mode === 'ok' ? '#8fe3a2' : mode === 'bad' ? '#ff6f9c' : 'var(--accent)'}`);
         gsap.set(d.spin, { rotation: 0 });
-        if (mode === 'work') ctx.track(gsap.to(d.spin, { rotation: 360, svgOrigin: '652 325', duration: 2.4, ease: 'none', repeat: -1 }));
+        if (mode === 'work') ctx.track(gsap.to(d.spin, { rotation: 360, svgOrigin: '638 314', duration: 2.4, ease: 'none', repeat: -1 }));
         else gsap.killTweensOf(d.spin);
       }, null, at);
     };
@@ -285,32 +289,8 @@ export default {
         stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
-        let chat;
-        if (MDAPP) {
-          // the Claude Code window: every case, and every new session, is a session in the sidebar
-          const app = codeApp(svg, 80, 262, 910, 508, { sidebar: 220, size: 16 });
-          let n = 0;
-          const open = (tl2, at) => {
-            const key = `s${n}`;
-            const s = app.session(key, SESS[Math.min(n, SESS.length - 1)], 'work');
-            n += 1;
-            tl2.fromTo(s.row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.3 }, at);
-            app.show(tl2, key, at);
-            P.cur = s;
-          };
-          chat = {
-            root: app.root,
-            user: (tl2, str, at) => P.cur.user(tl2, Array.isArray(str) ? str.join(' ') : str, at),
-            reply: (tl2, str, at) => P.cur.say(tl2, str, at),
-            think: (tl2, at, dur = 1) => at + dur,
-            clear: (tl2, at) => open(tl2, at),
-          };
-          tl.fromTo(app.root, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.3);
-          open(tl, 0.5);
-        } else {
-          chat = chatPhone(svg, 80, 262, 440, 306, { app: 'Claude', compact: true, size: 18 });
-          tl.fromTo(chat.root, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, 0.3);
-        }
+        const chat = chatPhone(svg, 80, 262, 440, 306, { app: 'Claude', compact: true, size: 18 });
+        tl.fromTo(chat.root, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, 0.3);
         chat.user(tl, 'Legg til en ny bydel.', 0.7);
         P.chat = chat;
         P.tabs = CASES.map((c, k) => {
@@ -329,16 +309,14 @@ export default {
           D.el('rect', { x: 300, y: y - 24, width: 120, height: 16, rx: 5, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2 }, tb);
           const tf = D.el('rect', { x: 302, y: y - 22, width: 0, height: 12, rx: 3, style: 'fill: #ffd23f', 'data-bg': '' }, tb);
           const tv = D.text(tb, 466, y - 10, '', 'tv', { 'text-anchor': 'end', style: 'font: 800 20px var(--font-display); fill: var(--fg)' });
-          if (MDAPP) gsap.set(g, { opacity: 0 }); // the sidebar's sessions take its place
-          else tl.fromTo(g, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.5 + k * 0.12);
+          tl.fromTo(g, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.5 + k * 0.12);
           return { g, bar, label, bad, good, tf, tv, tok: { v: 0 } };
         });
         P.tokHead = D.text(svg, 300, 600, 'TOKENS', 'th', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
-        if (MDAPP) gsap.set(P.tokHead, { opacity: 0 });
-        else tl.fromTo(P.tokHead, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
-        P.desk = MDAPP ? { agent: { expr() {} } } : buildDesk();
+        tl.fromTo(P.tokHead, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
+        P.desk = buildDesk();
         P.tree = buildTree();
-        if (!MDAPP) tl.fromTo([P.desk.g, P.desk.plate], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
+        tl.fromTo([P.desk.g, P.desk.plate], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
         tl.fromTo(P.tree, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.8);
         activate(tl, 0, 0.6);
         P.case = 0;
@@ -355,11 +333,6 @@ export default {
         const t = 0.6 + search.length * 0.3;
         c.reply(tl, 'Fant src/zones.ts. Installerer først.', t + 0.2);
         // nobody told it about pnpm: the terminal on the desk, wrong command, crossed out
-        if (MDAPP) {
-          P.cur.tool(tl, 'Bash', 'npm install', 'Feil verktøy: prosjektet bruker pnpm', t + 0.6, { tone: '#ff6f9c' });
-          verdict(tl, 0, false, t + 1.6);
-          return tl;
-        }
         const term = D.g(svg, { 'data-unit': '' });
         D.el('rect', { x: 846, y: 532, width: 128, height: 60, rx: 6, ...FILL('#120c08') }, term);
         D.text(term, 858, 569, '$ npm i', 'tm', { style: 'font: 700 18px var(--font-mono); fill: #8fe3a2' });
@@ -429,8 +402,8 @@ export default {
         // the session ends: Claude remembers nothing. A new one (teal) reads the memory files.
         lightsOut(tl, 0);
         tl.to(P.auto, { attr: { style: 'font: 700 14px var(--font-mono); letter-spacing: .1em; fill: var(--muted)' }, duration: 0.35 }, 0);
-        let s1 = { expr() {} };
-        if (!MDAPP) {
+        let s1;
+        {
           const { g, agent } = P.desk;
           tl.to([agent.root, P.ok].filter(Boolean), { opacity: 0, duration: 0.4 }, 0.3);
           status(tl, '', 0);
@@ -486,7 +459,14 @@ export default {
         verdict(tl, 2, true, t + 0.7);
       }
       // focus: the scene, the chat and the active case; the other cases step back
-      if (i >= 1) ctx.focus(tl, [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, MDAPP ? null : P.tabs[Math.min(2, i - 1)].g, P.term, P.ok].filter(Boolean), 0.3);
+      const all = [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[Math.max(0, Math.min(2, i - 1))].g, P.term, P.ok].filter(Boolean);
+      if (i >= 1) ctx.focus(tl, all, 0.3);
+      // while Claude reads, the reading is the step: the chat steps back until the answer comes
+      const READING = { 1: [0.55, 3.8], 2: [1.1, 4.1], 3: [1.6, 3.7] };
+      if (READING[i]) {
+        ctx.focus(tl, all.filter((n) => n !== P.chat.root), READING[i][0]);
+        ctx.focus(tl, all, READING[i][1]);
+      }
       return tl;
     };
 
