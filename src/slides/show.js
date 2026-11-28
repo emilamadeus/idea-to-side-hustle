@@ -26,7 +26,7 @@ export default {
   notes: [
     'Beskrevet med ord. Den flytter feil knapp, og sier fikset.',
     'Ny session, med skjermbilde og en sirkel. Riktig knapp.',
-    'Når du ikke klarer å forklare: skjermbilde til en fersk agent. Den lister problemene som prompts du kan lime inn.',
+    'Når du ikke klarer å forklare: skjermbilde til en ny session. Den lister problemene som prompts du kan lime inn.',
   ],
 
   create(ctx) {
@@ -151,7 +151,7 @@ export default {
 
       if (i === 2) {
         // when it is hard to explain: a fresh agent turns the screenshot into prompts
-        P.att.show(tl, 'VANSKELIG Å FORKLARE · FERSK AGENT', 0);
+        P.att.show(tl, 'VANSKELIG Å FORKLARE · NY SESSION', 0);
         tl.to([P.ui2.w, P.ok], { opacity: 0, duration: 0.3 }, 0);
         P.chat.clear(tl, 0.1);
         // the landing page, three quiet problems: the headline runs off the screen, the second

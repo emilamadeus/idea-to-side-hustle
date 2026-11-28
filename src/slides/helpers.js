@@ -36,7 +36,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Sessions</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Gjør jobben<br>i sessionen selv.<br><em>Hjelpere</em> til research.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Leaden gjør<br><em>jobben</em> selv.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};

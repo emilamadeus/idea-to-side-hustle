@@ -7,7 +7,7 @@ export const HELP = {
   'md-files': [
     'Det som lyser, er det Claude leser. Det koster tokens.',
     '0 filer: uten kart leter den gjennom hele koden.',
-    '1 fil: bedre, men dyrt: alt leses hver gang og bruker kontekst.',
+    '1 fil: den virker, men alt leses hver gang.',
     'Flere filer: den går rett til det oppgaven trenger.',
     'Ny session husker ingenting. Filene er hukommelsen.',
     'Utdatert STATUS sender sessionen tilbake til ferdig arbeid.',
@@ -25,7 +25,7 @@ export const HELP = {
   'full-scope': [
     'Ett krav om gangen: hver løsning bygger på den forrige.',
     'Nye krav lappes på det som allerede står.',
-    'AI-en vil forsøke å tilpasse seg det du allerede har.',
+    'AI-en bygger videre på det som står, også når det ikke passer.',
     'Til slutt kaller den noe som ikke henger sammen for ferdig.',
     'Alle krav i én prompt: kjernen designes for hele omfanget.',
     'Samme krav, én ren konstruksjon, og færre tokens.',
@@ -38,8 +38,8 @@ export const HELP = {
   ],
   goal: [
     'Du dikterer hver tekniske beslutning.',
-    'AI følger instruksene dine, også når de er feil eller suboptimale.',
-    'Beskriv kravet: AI finner løsninger du ikke kjente til, eller tenkte på.',
+    'AI-en gjør som du sier, også når veien er dårlig.',
+    'Beskriv målet, så finner AI-en veier du ikke kjente.',
   ],
   'visual-ref': [
     'Selv en god beskrivelse tar ikke med bildet i hodet ditt.',
@@ -58,7 +58,7 @@ export const HELP = {
   show: [
     'Ord blir tolket. Den fikser noe, bare ikke det du mente.',
     'Et skjermbilde med en sirkel er entydig.',
-    'Vanskelig å forklare? En fersk agent gjør bildet om til prompts.',
+    'Vanskelig å forklare? En ny session gjør bildet om til prompts.',
   ],
   kitchen: [
     'Én session gjør alt i rekkefølge. Køen vokser.',
@@ -66,7 +66,7 @@ export const HELP = {
     'Du svarer der det trengs. Resten jobber parallelt.',
   ],
   helpers: [
-    'Leaden gjør jobben selv. Den har hele konteksten.',
+    'Den har hele konteksten. Det har ikke en hjelper.',
     'Hjelpere passer til research: kort oppdrag, raskt svar.',
     'Hjelpere kan bli ferdige uten å si fra.',
     'Leaden venter unødvendig til du spør om hjelperen.',
@@ -78,12 +78,12 @@ export const HELP = {
     'RAM-lås: testene venter, ferdige sessions holder minnet.',
     'Auto-compact ved 400k i stedet for en ny session.',
     'Hjelperen er ferdig, men har ikke meldt fra.',
-    'Resultatet blir at jobb aldri står stille i mer enn 10 minutter.',
+    'Ingen jobb står stille mer enn ti minutter.',
   ],
   remote: [
     'Uten varsel står jobben stille til du tilfeldigvis sjekker.',
     'Med varsel tar en beslutning sekunder, uansett hvor du er.',
-    'Claude tilbyr cloud-jobbing direkte fra telefonen.',
+    'Cloud sessions jobber videre når maskinen er av.',
     'Fjernstyring virker begge veier. Nå er det salen som klikker.',
   ],
   'always-working': [
@@ -117,10 +117,10 @@ export const HELP = {
     'Mer effort tviler på det som var bra, og bruker mer tokens.',
   ],
   gateway: [
-    'Pro-tip: Oppdater din live spec-fil med det den finner',
-    'AI-en leser nåværende status og sier hva som kan bygges nå',
+    'AI-en følger gateway-teamets builds for deg.',
+    'AI-en leser hver build og sier hva som kan bygges nå.',
     'Ingenting relevant? Da slipper du å lese den.',
-    'Du leser din egen spec-fil for status',
+    'Funnene går rett inn i spec-filen din.',
     'Svar på hva som finnes, uten å spørre teamet.',
   ],
   'know-a-guy': [
@@ -158,12 +158,12 @@ export const HELP = {
   ],
   'html-deck': [
     'Et vanlig lysbilde kan vise bilder av ting.',
-    'En nettside er bare begrenset av fantasien',
+    'En nettside kan styre alt, også telefonene deres.',
     'Alt er tekst, så AI-en kan skrive og endre alt.',
     'Prisen: alt må bygges selv.',
   ],
   awards: [
-    'Prisene kommer fra det dere gjorde på telefonen i kveld.',
+    'Prisene kommer fra det dere gjorde på telefonen i dag.',
     'Vinnerne får beskjed på telefonen.',
   ],
   takeaways: [null],

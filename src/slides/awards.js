@@ -35,10 +35,10 @@ const INK = '#1a120c';
 export default {
   id: 'awards',
   room: true, // the room takes part from their phones (a badge in the zoom-out)
-  title: 'Kveldens priser',
+  title: 'Dagens priser',
   steps: 2,
   notes: [
-    'Prisene kommer fra det salen faktisk gjorde i kveld.',
+    'Prisene kommer fra det salen faktisk gjorde i dag.',
     'Medaljene snus. Vinnerne får det på telefonen.',
   ],
 
@@ -46,7 +46,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Salen</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Kveldens <em>priser</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Dagens <em>priser</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};

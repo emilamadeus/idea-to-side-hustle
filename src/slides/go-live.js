@@ -70,7 +70,7 @@ export default {
     'Live. Ta frem telefonen og bestill ved.',
     'Bestillingene kommer inn. Ekte, fra dere. (R spiller av opptak hvis nettet svikter.)',
     'Bilen kjører. Følg med på telefonen.',
-    'Kveldens omsetning, fra dere. Fra idé til inntekt.',
+    'Dagens omsetning, fra dere. Fra idé til inntekt.',
   ],
 
   create(ctx) {
@@ -135,7 +135,7 @@ export default {
     const revEl = document.createElement('div');
     revEl.style.cssText = 'position:absolute;left:calc(var(--u)*36.25);top:calc(var(--u)*8.75);width:calc(var(--u)*58.75);height:calc(var(--u)*40);border-radius:calc(var(--u)*1);display:grid;place-content:center;text-align:center;gap:calc(var(--u)*0.8);background:rgba(18,9,5,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;';
     revEl.innerHTML = `
-      <div style="font:700 calc(var(--u)*1.1)/1 var(--font-mono);letter-spacing:.2em;color:var(--accent)">KVELDENS OMSETNING</div>
+      <div style="font:700 calc(var(--u)*1.1)/1 var(--font-mono);letter-spacing:.2em;color:var(--accent)">DAGENS OMSETNING</div>
       <div class="rev-n" style="font:800 calc(var(--u)*9)/1 var(--font-display);letter-spacing:-.04em;color:var(--fg)">0 kr</div>
       <div class="rev-sub" style="font:600 calc(var(--u)*1.6)/1.2 var(--font-display);color:#b8a48e"></div>`;
     el.append(revEl);
@@ -379,7 +379,7 @@ export default {
         const bags = orders.reduce((n, o) => n + o.sekker, 0);
         const num = revEl.querySelector('.rev-n');
         revEl.querySelector('.rev-sub').textContent = orders.length
-          ? `${orders.length} ${orders.length === 1 ? 'bestilling' : 'bestillinger'} · ${sacks(bags)} ved · fra dere, i kveld`
+          ? `${orders.length} ${orders.length === 1 ? 'bestilling' : 'bestillinger'} · ${sacks(bags)} ved · fra dere, i dag`
           : 'Ingen bestillinger ennå';
         const c = { v: 0 };
         num.textContent = kr(0);
