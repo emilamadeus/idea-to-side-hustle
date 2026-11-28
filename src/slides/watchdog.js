@@ -199,6 +199,10 @@ export default {
         S.master.state(tl, 'done', 2.4);
         tl.call(() => relaySend({ type: 'watch-end' }, live), null, 2.4);
       }
+      // focus: the session this round is about stays lit in the sidebar; the others step back
+      // (master stays lit while it speaks; in step 4 Varsler is open, so master steps back too)
+      const HOT = { 1: ['varsler', 'kamera'], 2: ['tester'], 3: ['kamera'], 4: ['varsler'], 5: ['kamera'] };
+      if (HOT[i]) ctx.dim(tl, () => ['master', 'varsler', 'kamera', 'tester'].filter((k) => !HOT[i].includes(k) && (k !== 'master' || i === 4)).map((k) => P.app.sessions[k].row), 0.7);
       return tl;
     };
 

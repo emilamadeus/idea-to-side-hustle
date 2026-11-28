@@ -208,6 +208,10 @@ export default {
         P.run.end(tl, 5.7, '✓ Migrert', 'ok');
         P.L.k.tool(tl, 'Bash', 'npm test', 'Kjører …', 6.0);
         P.n = n;
+        // focus: while the phone buzzes and you answer, the phone is the step; the laptop steps
+        // back until the answer reaches it
+        ctx.focus(tl, [P.ph.g, P.att.g], 2.2);
+        ctx.focus(tl, [P.ph.g, P.att.g, P.L.app.root], 4.3);
       }
 
       if (i === 2) {

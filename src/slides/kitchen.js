@@ -82,6 +82,8 @@ export default {
         m.ctx(tl, 60, 0.9, 0.5);
         loops.push(gsap.to(k.blinkRow(), { opacity: 0.3, duration: 0.45, repeat: -1, yoyo: true, delay: instant ? 0 : 3.2 }));
         P.app = app; P.m = m; P.k = k;
+        // focus: once Kamera-API waits, it and the master are the step; the working rows step back
+        ctx.dim(tl, () => ['innlogging', 'varsler', 'tester'].map((key) => app.sessions[key].row), 2.6);
       }
 
       if (i === 2) {
@@ -97,6 +99,9 @@ export default {
         ['varsler', 'tester', 'kamera'].forEach((key, n) => app.sessions[key].state(tl, 'done', 2.7 + n * 0.4));
         app.show(tl, 'master', 3.9);
         m.say(tl, 'Alle fire ferdige.', 4.3, { color: '#8fe3a2' });
+        // focus: you are in Kamera-API; the other rows step back until everything finishes
+        ctx.dim(tl, () => ['master', 'innlogging', 'varsler', 'tester'].map((key) => app.sessions[key].row), 0.2);
+        ctx.dim(tl, [], 2.7);
       }
       return tl;
     };

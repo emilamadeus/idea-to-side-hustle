@@ -144,6 +144,8 @@ export default {
         });
         tl.fromTo(c, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
         P.card = c;
+        // focus: this step is Claude's recipe; the ChatGPT chat from before steps back
+        ctx.focus(tl, [c, P.att.g], 0.4);
       }
 
       if (i === 2) {
