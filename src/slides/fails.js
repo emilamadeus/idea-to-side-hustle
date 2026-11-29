@@ -30,17 +30,17 @@ export default {
   steps: 5,
   notes: [
     'Grünerløkka får veden torsdag, men SMS-en kommer tirsdag.',
-    'Lapp 1: send SMS-ene på nytt. Fikset. Ikke fikset.',
-    'Lapp 2: bygg SMS-køen på nytt. Fikset. Ikke fikset.',
-    'Lapp 3: send alt én dag senere. Grünerløkka stemmer. Nå er Frogner feil. Fikset.',
-    'Ny session: finn årsaken. Et postnummer under feil bydel. Én linje. Alle lappene ut.',
+    'Fiks 1: send SMS-ene på nytt. Fikset. Ikke fikset.',
+    'Fiks 2: bygg SMS-køen på nytt. Fikset. Ikke fikset.',
+    'Fiks 3: send alt én dag senere. Grünerløkka stemmer. Nå er Frogner feil. Fikset.',
+    'Ny session: finn årsaken. Et postnummer under feil bydel. Én linje. Alle fiksene ut.',
   ],
 
   create(ctx) {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Kvalitet</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Lapper fikser<br>ikke <em>årsaken</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*2.7)">Ny session når den<br>bare fikser <em>symptomer</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
@@ -151,7 +151,7 @@ export default {
         P.att.show(tl, 'FORSØK 2 · NY SESSION', 0);
         P.tok.reset(tl, 0.1);
         P.chat.clear(tl, 0.1);
-        P.chat.user(tl, 'Finn årsaken. Ikke lapp symptomet.', 0.5);
+        P.chat.user(tl, 'Finn årsaken. Ikke fiks symptomet.', 0.5);
         const t = P.chat.think(tl, 1.1, 1.4);
         P.chat.reply(tl, 'Postnummer 0552 ligger under Frogner i bydeler.json. Én linje.', t);
         P.tok.set(tl, 7, 1.1, t - 1.1);

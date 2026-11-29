@@ -24,7 +24,7 @@ export const HELP = {
   ],
   'full-scope': [
     'Ett krav om gangen: hver løsning bygger på den forrige.',
-    'Nye krav lappes på det som allerede står.',
+    'Nye krav festes på det som allerede står.',
     'AI-en bygger videre på det som står, også når det ikke passer.',
     'Til slutt kaller den et rot for ferdig.',
     'Alle krav i én prompt: kjernen designes for hele omfanget.',
@@ -109,11 +109,11 @@ export const HELP = {
     'Alle forsøkene, og de fem som traff.',
   ],
   fails: [
-    'Lange sessions lapper gjerne symptomer.',
+    'Lange sessions fikser gjerne symptomet, ikke feilen.',
     '«Fikset!» uten at den har sjekket.',
-    'Hver lapp gjør sessionen lengre og konteksten tyngre.',
-    'Lappene skaper nye feil andre steder.',
-    'Ny session, spør om årsaken: én linje, lappene kan fjernes.',
+    'Hver ny fiks gjør sessionen lengre og konteksten tyngre.',
+    'Fiksene skaper nye feil andre steder.',
+    'Ny session, spør om årsaken: én linje, fiksene kan fjernes.',
   ],
   effort: [
     'Medium: rask, stødig, ferdig.',
