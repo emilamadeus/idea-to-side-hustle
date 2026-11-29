@@ -35,6 +35,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
                                              a one-tap reaction: every phone gets the message and its buttons
             phone ← react-start { …, mine } · react-end      phone → react { b }
             deck ← react-vote { id, p, b, prev } (every tap; a changed mind sends prev)
+    deck  → frame { url, title } · frame-end  a live site on every phone (only *.atladeus.com), until frame-end
+            phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }
@@ -258,7 +260,7 @@ export class Room {
       this.eachPhone((ws, v) => ws.send(JSON.stringify({ type: 'light', mode: m.mode || 'wave', start, now: Date.now(), dur: Math.min(Number(m.dur) || 14000, 600000), n: this.people[v]?.n || 1, total, theme: this.theme })));
     }
     if (m.type === 'light-off') this.send('cust', { type: 'light-off' });
-    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end'].includes(m.type)) await this.deckGame(m);
+    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'frame', 'frame-end'].includes(m.type)) await this.deckGame(m);
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
     // the tip list on the phones: the talk starts (title's first click), then each tip slide adds one
     if (m.type === 'talk') {
@@ -436,6 +438,7 @@ export class Room {
     if (g.kind === 'price') return { type: 'price-open', mine: g.votes[v] ?? null, price: this.price };
     if (g.kind === 'heal') return Date.now() - g.t < 4 * 60000 ? { type: 'heal-start', fixed: Object.keys(g.fixed) } : null; // a round left open is over after 4 min
     if (g.kind === 'clicker' && g.holder === v) return { type: 'clicker' };
+    if (g.kind === 'frame') return Date.now() - g.t < 15 * 60000 ? { type: 'frame', url: g.url, title: g.title } : null;
     if (g.kind === 'react') return Date.now() - g.t < 10 * 60000 ? { type: 'react-start', ...g.card, mine: g.votes[v] ?? null } : null;
     if (g.kind === 'arena') return { type: 'arena', phase: g.phase, R: g.R, at: g.at, now: Date.now(), out: g.out?.[v.slice(0, 6)] || null };
     return null;
@@ -464,6 +467,15 @@ export class Room {
       this.healLast = new Map();
       await this.saveGame();
       this.send('cust', { type: 'heal-start', fixed: [] });
+    }
+    if (m.type === 'frame') {
+      // only the speaker's own sites, and only over https
+      let url = '';
+      try { const u = new URL(String(m.url || '')); if (u.protocol === 'https:' && /(^|\.)atladeus\.com$/.test(u.hostname)) url = u.href; } catch {}
+      if (!url) return;
+      this.g = { kind: 'frame', t: Date.now(), url, title: String(m.title || '').slice(0, 40) };
+      await this.saveGame();
+      this.send('cust', { type: 'frame', url, title: this.g.title });
     }
     if (m.type === 'react-start') {
       const str = (x, n) => String(x ?? '').slice(0, n);

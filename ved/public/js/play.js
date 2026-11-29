@@ -3,6 +3,7 @@
 //   heal    ring rundt feilen: the order page with five bugs; a ring round one heals it on every phone
 //   clicker you hold the deck's next button, for one click
 //   react   a message from the slide (a colleague's status, Claude's report) and one tap to react
+//   frame   one of the speaker's live sites, full screen, to try while it is on the TV
 // Messages come through window.vedHook (chained after vote.js, lobby.js and room.js).
 import { pageSVG, BUGS, W as PW, H as PH } from './healpage.js';
 const $ = (s, r = document) => r.querySelector(s);
@@ -249,6 +250,24 @@ css3.textContent = `
 `;
 document.head.append(css3);
 
+// ---------- frame ----------
+// A live site from the speaker's projects, to try on the phone while the TV shows it. No close
+// button: the talk closes it (frame-end) when it moves on.
+function frameOpen(m) {
+  const c = open('frame', `<p class="pl-eye">Live · ${esc(new URL(m.url).hostname)}</p>
+    <h2>${esc(m.title || 'Prøv selv')}</h2>
+    <div class="pl-frame"><iframe src="${esc(m.url)}" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer" referrerpolicy="no-referrer"></iframe></div>`, m.title || 'Prøv selv');
+  c.classList.add('frame');
+}
+const css4 = document.createElement('style');
+css4.textContent = `
+  .pl.frame { justify-content: flex-start; gap: 10px; }
+  .pl.frame h2 { font-size: clamp(24px, 7vw, 32px); }
+  .pl-frame { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; border: 2px solid rgba(255,190,120,.3); background: #0f0a07; }
+  .pl-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+`;
+document.head.append(css4);
+
 // ---------- the launch stack ----------
 // A quiet card from the ship slide: the three services the talk recommends. No wake-up, no links
 // (nobody should be sent out of the talk) and nothing to close: the talk closes it (stack-end).
@@ -308,6 +327,8 @@ const handle = (m) => {
   if (m.type === 'stack-end' || m.type === 'room-reset' || m.type === 'reset') stackEnd();
   if (m.type === 'clicker') clicker();
   if (m.type === 'react-start') reactOpen(m);
+  if (m.type === 'frame') frameOpen(m);
+  if (m.type === 'frame-end' && kind === 'frame') close();
   if (m.type === 'react-end' && kind === 'react') close();
   if (m.type === 'clicker-done') finish('<p class="pl-eye">Fjernkontrollen</p><h2>Takk!</h2><p>Se opp på skjermen.</p>', 2400);
   if (m.type === 'clicker-end' && kind === 'clicker') close();

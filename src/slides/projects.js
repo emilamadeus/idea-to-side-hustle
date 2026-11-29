@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { paperCard } from '../engine/props.js';
+import { relaySend } from '../engine/relay.js';
 
 /*
   The speaker's own projects, live, one at a time. The browser window holds the real site
@@ -24,6 +25,7 @@ const IX = 620, IY = 190, IW = 840, IH = 472;
 
 export default {
   id: 'projects',
+  room: true, // step 0: every phone opens the house (a badge in the zoom-out)
   title: 'Prosjektene',
   steps: 3,
   notes: [
@@ -86,6 +88,18 @@ export default {
     };
 
     const s = D.stepper(ctx, { reset, play });
-    return { ...s, dispose() { frame.removeAttribute('src'); } };
+    // step 0: every phone opens the shared house to walk around in (VITE_HOME_TOUR in .env.local,
+    // so the share link stays out of the public repo); it closes when the talk leaves step 0
+    const TOUR = import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/';
+    let tour = false;
+    const deckStep = () => (ctx.deck?.current?.ctx === ctx ? ctx.deck.step : -1);
+    const tourOn = () => { tour = true; relaySend({ type: 'frame', url: TOUR, title: 'Gå rundt i huset' }); };
+    const tourOff = () => { if (tour) { tour = false; relaySend({ type: 'frame-end' }); } };
+    return {
+      ...s,
+      enter(o) { s.enter(o); if (o.step === 0 && !ctx.deck?.instant && !ctx.preview) gsap.delayedCall(1.2, () => { if (deckStep() === 0) tourOn(); }); },
+      step(n, dir) { s.step(n, dir); if (n === 0 && dir < 0 && !ctx.deck?.instant) tourOn(); else tourOff(); },
+      dispose() { frame.removeAttribute('src'); tourOff(); },
+    };
   },
 };
