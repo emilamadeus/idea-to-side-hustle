@@ -17,6 +17,7 @@ import fullScope from './full-scope.js';
 import sideQuest from './side-quest.js';
 import alwaysWorking from './always-working.js';
 import kitchen from './kitchen.js';
+import globalMd from './global-md.js';
 import helpers from './helpers.js';
 import watchdog from './watchdog.js';
 import spec from './spec.js';
@@ -56,7 +57,7 @@ const STAGED = [
   [ship, goLive],                               // Lansering
 ];
 const PARTS = [
-  { name: 'Arbeidsflyt', slides: [kitchen, helpers, watchdog, remote, effort, skills, gateway] },
+  { name: 'Arbeidsflyt', slides: [kitchen, globalMd, helpers, watchdog, remote, effort, skills, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
   { name: 'Ekte prosjekter', slides: [projects, knowAGuy, htmlDeck] }, // launch.js (the Fab shop page) folded into asset-loop's last step
 ];

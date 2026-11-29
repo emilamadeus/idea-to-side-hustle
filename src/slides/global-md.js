@@ -1,0 +1,150 @@
+import gsap from 'gsap';
+import * as D from '../engine/draw.js';
+import { codeApp } from '../engine/console.js';
+import { attempt, rr } from '../engine/props.js';
+
+/*
+  Tip: a global CLAUDE.md (~/.claude/CLAUDE.md) holds what is true of you in every project: how you
+  want answers, your habits, and a map of the projects you jump between. Every new Claude Code
+  session reads it first. The project names are made up (the repo is public).
+    0. FORSØK 1: no global file (a dashed outline, "finnes ikke"). A new session in app-backend:
+       "Sjekk GW." It doesn't know GW, searches, finds nothing and answers at length. You correct it.
+    1. FORSØK 2 · NY SESSION: the file appears (svar, vaner, prosjekter); the session reads it first,
+       then goes straight to gateway-api and answers short, saying what isn't tested.
+    2. Two more sessions in other projects: each one reads the same file first.
+
+  Layout zones (svg units):
+    tip        x 80–540, y 110–240
+    badge      x 600–960, y 112–146
+    file       x 80–540, y 280–720
+    link       x 540–600, y 430 (dashed, file → app)
+    app        x 600–1480, y 160–760 (sidebar x 602–832, conversation x 834–1478)
+*/
+
+const AX = 600, AY = 160, AW = 880, AH = 600, SB = 230;
+const FX = 80, FY = 280, FW = 460, FH = 440;
+const LY = 430; // the link's height: file card's right edge → the app's sidebar
+const FILE = [
+  ['SVAR', ['Kort. Svaret først.', 'Si hva som ikke er sjekket.']],
+  ['VANER', ['Oppdater instruksjonsfilene', 'som en del av oppgaven.']],
+  ['PROSJEKTER', ['APP  ~/dev/app-backend', 'GW   ~/dev/gateway-api', 'ENH  ~/dev/enhets-api', 'APP → GW → ENH']],
+];
+
+export default {
+  id: 'global-md',
+  title: 'Global CLAUDE.md',
+  steps: 3,
+  notes: [
+    'Ny session i app-backend. «Sjekk GW.» Den vet ikke hva GW er, leter, og svarer langt. Du retter den. Og det samme igjen i neste session.',
+    'Én fil i hjemmemappa: hvordan du vil ha svar, vanene dine, og kartet over prosjektene. Samme spørsmål: rett repo, kort svar, og den sier hva som ikke er testet.',
+    'Den leses først i hver session, i alle prosjekter. Prosjektets egen CLAUDE.md kommer i tillegg.',
+  ],
+
+  create(ctx) {
+    const { el, stage, shapes, fx } = ctx;
+    el.innerHTML = `
+      <div class="pin-tl label">Global CLAUDE.md</div>
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Skriv det<br><em>én</em> gang.</h2>`;
+    const svg = D.stage(el);
+    const tip = ctx.$('.tip');
+    let P = {};
+
+    const reset = () => { svg.innerHTML = ''; P = {}; };
+
+    // the global file, drawn as a file card
+    function fileCard() {
+      const g = D.g(svg, { 'data-unit': '' });
+      D.p(g, rr(FX, FY, FW, FH, [12, 12, 12, 12]), '', { style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-body': '' });
+      D.p(g, rr(FX, FY, FW, 52, [12, 12, 0, 0]), '', { style: 'fill: #2a1f17; stroke: none' });
+      D.p(g, `M${FX} ${FY + 52} H${FX + FW}`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2, 'data-bg': '' });
+      D.text(g, FX + 22, FY + 34, '~/.claude/CLAUDE.md', 'fh', { style: 'font: 700 19px var(--font-mono); fill: var(--fg)' });
+      let y = FY + 92;
+      FILE.forEach(([head, lines]) => {
+        D.text(g, FX + 22, y, head, 'fs', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--accent-2)' });
+        y += 30;
+        lines.forEach((l) => { D.text(g, FX + 22, y, l, 'fl', { style: 'font: 400 17px var(--font-mono); fill: var(--fg); white-space: pre' }); y += 26; });
+        y += 14;
+      });
+      return g;
+    }
+
+    // the file is read: a pulse along the dashed link into the app
+    function readPulse(tl, at, y) {
+      const dot = D.el('circle', { cx: FX + FW + 6, cy: y, r: 6, style: 'fill: var(--accent-2)', opacity: 0 }, svg);
+      tl.fromTo(dot, { opacity: 0, attr: { cx: FX + FW + 6 } }, { opacity: 1, duration: 0.15 }, at);
+      tl.to(dot, { attr: { cx: AX - 8 }, duration: 0.45, ease: 'power1.in' }, at);
+      tl.to(dot, { opacity: 0, duration: 0.15 }, at + 0.45);
+    }
+
+    const play = (i) => {
+      const tl = gsap.timeline();
+      if (i === 0) {
+        stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
+        stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
+        tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
+        P.att = attempt(svg, AX, 112);
+        P.att.show(tl, 'FORSØK 1', 0.3);
+        // no global file yet
+        P.ghost = D.g(svg, { 'data-unit': '' });
+        D.p(P.ghost, rr(FX, FY, FW, FH, [12, 12, 12, 12]), '', { style: 'fill: none; stroke: #4a3c30', 'stroke-width': 2.5, 'stroke-dasharray': '10 8', 'data-body': '' });
+        D.text(P.ghost, FX + FW / 2, FY + FH / 2 - 6, '~/.claude/CLAUDE.md', 'gh', { 'text-anchor': 'middle', style: 'font: 700 19px var(--font-mono); fill: var(--muted)' });
+        D.text(P.ghost, FX + FW / 2, FY + FH / 2 + 26, 'finnes ikke', 'gs', { 'text-anchor': 'middle', style: 'font: 400 17px var(--font-mono); fill: var(--muted)' });
+        tl.fromTo(P.ghost, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
+
+        const app = codeApp(svg, AX, AY, AW, AH, { sidebar: SB, size: 17 });
+        tl.fromTo(app.root, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.2);
+        const s = app.session('app', 'app-backend', 'work');
+        app.show(tl, 'app', 0.2);
+        s.user(tl, 'Kameravarsler kommer ikke fram. Sjekk GW.', 0.9);
+        const sp = s.spin(tl, 'Leter etter GW', 1.5, { from: 0, to: 48, dur: 1.4 });
+        sp.end(tl, 2.9, '✻ Leter etter GW … 48s', 'dim');
+        s.tool(tl, 'Bash', 'grep -ri "gw" .', '0 treff', 3.0);
+        s.say(tl, 'Jeg finner ikke noe som heter GW i dette prosjektet. Mener du en tjeneste, en mappe eller en variabel? Mens jeg venter: her er sju vanlige grunner til at varsler ikke kommer fram. 1. Tokenet har utløpt …', 3.6, { color: '#9a8a78' });
+        s.user(tl, 'Kortere. GW er gateway-api, i ~/dev.', 5.2);
+        P.app = app;
+      }
+
+      if (i === 1) {
+        // a new session, and the global file
+        P.att.show(tl, 'FORSØK 2 · NY SESSION', 0);
+        tl.to([P.app.root, P.ghost], { opacity: 0, duration: 0.4 }, 0);
+        P.file = fileCard();
+        tl.fromTo(P.file, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
+        P.link = D.p(svg, `M${FX + FW} ${LY} H${AX}`, '', { style: 'fill: none; stroke: var(--accent-2)', 'stroke-width': 2.5, 'stroke-dasharray': '6 6', 'data-bg': '', 'data-overlap-ok': '' });
+        tl.fromTo(P.link, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.0);
+
+        const app = codeApp(svg, AX, AY, AW, AH, { sidebar: SB, size: 17 });
+        tl.fromTo(app.root, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.4);
+        const s = app.session('app', 'app-backend', 'work');
+        app.show(tl, 'app', 0.4);
+        readPulse(tl, 1.1, LY);
+        s.tool(tl, 'Leser', '~/.claude/CLAUDE.md', 'svar · vaner · 3 prosjekter', 1.5, { tone: '#ffd23f' });
+        s.user(tl, 'Kameravarsler kommer ikke fram. Sjekk GW.', 2.3);
+        s.tool(tl, 'Bash', 'tail ~/dev/gateway-api/logs/push.log', '403 Forbidden · siden 14:02', 3.0);
+        s.say(tl, 'GW avviser varslene: tokenet fra APP utløper etter 15 min. Retting i auth.ts:88. Ikke testet.', 3.7);
+        s.state(tl, 'done', 4.2);
+        P.app = app; P.s = s;
+        ctx.focus(tl, [P.file, app.root, P.link, P.att.g], 0.4);
+      }
+
+      if (i === 2) {
+        // every project: two more sessions, each reads the same file first
+        const { app } = P;
+        const more = [['gw', 'gateway-api'], ['enh', 'enhets-api']];
+        more.forEach(([key, name], k) => {
+          const s = app.session(key, name, 'work');
+          const at = 0.3 + k * 1.6;
+          tl.fromTo(s.row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35 }, at);
+          app.show(tl, key, at + 0.2);
+          readPulse(tl, at + 0.3, LY);
+          s.tool(tl, 'Leser', '~/.claude/CLAUDE.md', 'svar · vaner · 3 prosjekter', at + 0.7, { tone: '#ffd23f' });
+          s.state(tl, 'done', at + 1.1);
+        });
+        ctx.dim(tl, [P.app.sessions.app.row], 0.3);
+      }
+      return tl;
+    };
+
+    return D.stepper(ctx, { reset, play });
+  },
+};

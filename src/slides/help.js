@@ -65,6 +65,11 @@ export const HELP = {
     'Én session per oppgave. Master-sessionen vet hvem som venter.',
     'Du svarer der det trengs. Resten jobber parallelt.',
   ],
+  'global-md': [
+    'En ny session kjenner verken deg eller prosjektene dine.',
+    'Én fil med det som gjelder deg, uansett prosjekt.',
+    'Hver ny session leser den først, i alle prosjekter.',
+  ],
   helpers: [
     'Den har hele konteksten. Det har ikke en hjelper.',
     'Hjelpere passer til research: kort oppdrag, raskt svar.',

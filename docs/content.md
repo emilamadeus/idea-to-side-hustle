@@ -72,6 +72,12 @@ Point: for bigger work, the AI keeps an HTML spec up to date as it works: titles
   5. Each task also has a "✻ prompt" button: one line with the task id, "Sjekk status på V3 i spec.html og fortsett derfra." Claude reads the spec itself: "V3 venter på R2. Ruteplanen er klar nå, så jeg starter på V3."
   6. The page becomes this talk's own spec, live.
 
+## Global CLAUDE.md [agreed]
+- Built: src/slides/global-md.js (Arbeidsflyt, after parallel sessions).
+Point: ~/.claude/CLAUDE.md holds what is true of you in every project, and every new Claude Code session reads it first. Three kinds of content: how you want answers, habits (keep instruction files current as part of the task), and a map of the projects you jump between (short name, path, how they connect). The claude.ai Instructions box does not reach Claude Code. Project names on the slide are made up (APP, GW, ENH); the repo is public.
+- Storyboard: 0. FORSØK 1, no global file (dashed outline, "finnes ikke"); in app-backend, "Sjekk GW." It searches, finds nothing, answers at length; you correct it. 1. FORSØK 2 · NY SESSION: the file appears (SVAR, VANER, PROSJEKTER), the session reads it first, goes to gateway-api's log and answers short, saying what isn't tested. 2. Two more sessions in other projects, each reads the same file first.
+- Takeaway: "Global CLAUDE.md om deg".
+
 ## Parallel sessions with a master session [given]
 - Built: src/slides/kitchen.js.
 Point: one session per task, plus one master session that talks to the others and keeps the overview.
@@ -276,7 +282,7 @@ Title: "Fra idé til lansering, med AI".
 3. Bygg: ready to build (src/slides/ready-to-build.js: a checklist, all ticked: Hva vi skal lage, Hvem er kundene?, Kjernefunksjon, Levende kravspec, Instruksjonsarkitektur; stamped GODKJENT FOR BYGGING, then "Start.") → prototypes → visual references → describe the goal → commit after every step
 4. Kvalitet: self-check → show, don't describe → where it fails
 5. Lansering [built and deployed to https://ved.atladeus.com: src/slides/go-live.js + ved/ (Cloudflare Worker, `npm --prefix ved run deploy`); the deck's relay key lives in .env.local (not committed); keys: R recorded orders (on the go-live slide); on every slide X empties the shop, C closes it, V resets the vote and the look]: the jaw drop. The firewood business becomes real and the audience are its first customers. "Gå live" button: the frame falls away, the address bar flips from localhost to a real domain. A big QR code, "Bestill ved." The audience order on the real deployed Varm peis site (pick a district, optional first name; no payment, no personal data). The audience type any address in Norway (suggestions from Kartverket). On the TV a live map (MapLibre, OpenFreeMap tiles in the talk's colours) pins each address and eases to frame them all; the truck drives a route along real roads (OSRM through the relay). Each phone gets "Veden kommer i morgen" as an on-page/push message (the Kvalitet bug, working). Needs: deployed site, a small realtime relay (serverless + SSE/websocket), a map scene; fallback key replays a recorded batch if the network fails. This is also where the audience phone participation goes.
-Part 2, Arbeidsflyt (divider "Del 2"): parallel sessions → helpers → watchdog → remote and cloud sessions → model and effort → skills → follow the gateway team
+Part 2, Arbeidsflyt (divider "Del 2"): parallel sessions → global CLAUDE.md → helpers → watchdog → remote and cloud sessions → model and effort → skills → follow the gateway team
 Part 3, Bak kulissene (divider "Del 3"): side quest → Claude ↔ ChatGPT loop (Fab) → the same trick in the game (references → Unreal) → always working
 Part 4, Ekte prosjekter (divider "Del 4"): live projects (src/slides/projects.js) → I know a guy (src/slides/know-a-guy.js) → this deck is a web page (finale: the deck zooms out on its own to the whole talk, every name drifting between the panels). The Fab shop page (AI wrote the listing, made the images, set the price) is now a line on asset-loop's last step; src/slides/launch.js is out of the order.
 The journey (part 1) only holds slides that move the product forward; how you run the AI and the side effects live in parts 2 and 3. The corner marker shows the five stages in part 1 and the part's name in parts 2 and 3.

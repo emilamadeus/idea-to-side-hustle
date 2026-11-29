@@ -25,7 +25,7 @@ const STAGES = [
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [
-  'Én session per oppgave', 'Hjelpere til research', 'En vakt hvert 10. minutt', 'Varsel når den trenger deg',
+  'Én session per oppgave', 'Global CLAUDE.md om deg', 'Hjelpere til research', 'En vakt hvert 10. minutt', 'Varsel når den trenger deg',
   'Medium effort er nok', 'Gjør det du gjentar til en skill', 'La AI-en følge andre team', 'Claude og ChatGPT via én fil',
 ];
 const ROUTE = 290, X0 = 100, X1 = 1500;
@@ -104,13 +104,13 @@ export default {
       D.text(strip, 80, 688, 'ARBEIDSFLYT', 'rl', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--accent)' });
       D.text(strip, 80, 712, 'OG BAK KULISSENE', 'rl2', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
       tl.fromTo(strip, { opacity: 0 }, { opacity: 1, duration: 0.4 }, tEnd);
-      const CW = (1520 - 300 - 3 * 14) / 4;
+      const CW = (1270 - 300 - 2 * 14) / 3; // ends at x 1270, clear of the title block
       REST.forEach((text, j) => {
-        const x = 300 + (j % 4) * (CW + 14), y = 664 + Math.floor(j / 4) * 50;
+        const x = 300 + (j % 3) * (CW + 14), y = 662 + Math.floor(j / 3) * 44;
         const g = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x, y, width: CW, height: 40, rx: 20, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, g);
-        D.text(g, x + 18, y + 26, String(++n).padStart(2, '0'), 'cn', { style: 'font: 700 13px var(--font-mono); fill: var(--accent-2)' });
-        D.text(g, x + 48, y + 26, text, 'ct', { style: 'font: 700 15px var(--font-display); fill: var(--fg)' });
+        D.el('rect', { x, y, width: CW, height: 36, rx: 18, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, g);
+        D.text(g, x + 18, y + 24, String(++n).padStart(2, '0'), 'cn', { style: 'font: 700 13px var(--font-mono); fill: var(--accent-2)' });
+        D.text(g, x + 48, y + 24, text, 'ct', { style: 'font: 700 15px var(--font-display); fill: var(--fg)' });
         tl.fromTo(g, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, tEnd + 0.2 + j * 0.08);
       });
       // the truck has delivered: it fades at the end of the road
