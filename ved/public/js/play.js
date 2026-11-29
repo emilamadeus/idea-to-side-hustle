@@ -105,7 +105,7 @@ function priceOpen(m) {
     <div class="pl-big"><span>${start}</span><small>kr</small></div>
     <input class="pl-range" type="range" min="50" max="300" step="10" value="${start}" aria-label="Pris i kroner">
     <div class="pl-scale"><span>50</span><span>300</span></div>
-    <p>Midten av salen blir prisen i butikken.</p>`);
+    <p>Medianen av svarene deres blir prisen i butikken.</p>`);
   const r = $('.pl-range', c), out = $('.pl-big span', c);
   let last = 0, pending = null;
   const push = () => { pending = null; last = Date.now(); send({ type: 'price', kr: Number(r.value) }); };

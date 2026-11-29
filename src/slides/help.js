@@ -172,7 +172,7 @@ export const HELP = {
   ],
   price: [
     'Spør markedet før du setter prisen. Her er dere markedet.',
-    'Midten av salen er prisen butikken åpner med.',
+    'Medianen av svarene deres blir prisen i butikken.',
   ],
   validate: [
     'Start med én konkret idé du kan forklare på ett ark.',
