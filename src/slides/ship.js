@@ -13,7 +13,8 @@ import { relaySend } from '../engine/relay.js';
        through it: Bestill → Cloudflare → a new row in Supabase → Resend's envelope lands on the
        phone as "Bestilling mottatt".
     2. The receipt prints: hosting, database, e-mail 0 kr; a domain about 150 kr a year; the AI
-       subscription you already have. Every phone gets the stack as a card with links.
+       subscription you already have. Every phone gets the stack as a card from step 1 (no links,
+       nothing to close: it closes itself when the talk is back on step 0 or leaves the slide).
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240 · scene badge x 560–900, y 120–154
@@ -213,6 +214,8 @@ export default {
         tl.to(old, { opacity: 0, duration: 0.35 }, 0);
         tl.call(() => old.forEach((n) => n.remove()), null, 0.4);
         P.att = attempt(svg, 560, 120);
+        // every phone gets the stack as a card while "slik gjør du det" is on the screen (steps 1–2)
+        if (live) tl.call(() => relaySend({ type: 'stack' }), null, 1.2);
         P.att.show(tl, 'SLIK GJØR DU DET', 0.3);
         P.ph = phone();
         P.blocks = SERVICES.map((_, k) => block(k));
@@ -254,11 +257,16 @@ export default {
         tl.fromTo(P.rc.paper, { y: -500 }, { y: 0, duration: 2.2, ease: 'steps(14)' }, 0.7);
         const note = D.pencil(svg, 1060, 420, 'gratisnivået holder lenge', { size: 34, rotate: -4 });
         tl.fromTo(note, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 3.1);
-        if (live) tl.call(() => relaySend({ type: 'stack' }), null, 2.9);
       }
       return tl;
     };
 
-    return D.stepper(ctx, { reset, play });
+    const s = D.stepper(ctx, { reset, play });
+    // the card goes away on its own: back on step 0, or when the talk leaves this slide
+    return {
+      ...s,
+      step(n, dir) { s.step(n, dir); if (n === 0) relaySend({ type: 'stack-end' }); },
+      dispose() { relaySend({ type: 'stack-end' }); },
+    };
   },
 };

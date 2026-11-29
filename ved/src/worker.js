@@ -43,7 +43,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             deck ← apos / afire { id, x, y, a } · acheer { id }
     deck  → sheet { n, total, part, title }    phone ← sheet { sheet } · state.sheet       the slide the talk is on
     deck  → pause { on, left }                 phone ← pause { on, left } · state.pause      the break's countdown (ms left)
-    deck  → stack                              phone ← stack          the launch stack as a card with links (no wake-up)
+    deck  → stack · stack-end                  phone ← stack · stack-end   the launch stack as a card (no links, no wake-up), until stack-end
     deck  → talk { on } · tip { id, n, total, part, text, em }   phone ← talk { on, tips } · tip { tip } · state.talk/tips
                                                the tip list that replaces the waiting room once the talk starts
     deck  → where { label }                    phone ← where { label }       the talk's current part, shown in the lobby
@@ -307,7 +307,7 @@ export class Room {
       this.send('cust', { type: 'pause', ...(this.pauseFor() || { on: false }) });
     }
     // the launch stack (ship slide): a quiet card on every phone with the three services and links
-    if (m.type === 'stack') this.send('cust', { type: 'stack' });
+    if (m.type === 'stack' || m.type === 'stack-end') this.send('cust', { type: m.type });
     // a message to every open phone: { type: 'broadcast', app, title, text } (the talk's own buzzes)
     if (m.type === 'broadcast') {
       this.send('cust', { type: 'notify', app: String(m.app || '').slice(0, 20), title: String(m.title || '').slice(0, 60), text: String(m.text || '').slice(0, 140), all: true });

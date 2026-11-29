@@ -125,7 +125,12 @@ export function stamp(parent, x, y, str, { rotate = -9, size = 54 } = {}) {
 
 export function slam(node, { delay = 0 } = {}) {
   return gsap.fromTo(node, { opacity: 0, scale: 2.4, transformOrigin: '50% 50%', transformBox: 'fill-box' },
-    { opacity: 1, scale: 1, duration: 0.45, delay, ease: 'back.out(2.2)' });
+    { opacity: 1, scale: 1, duration: 0.45, delay, ease: 'back.out(2.2)', onComplete: () => milestone(0.8) });
+}
+/** A milestone on the slide: the particle field around the frame swells for a moment (stage.pulse). */
+let replaying = false; // a step rebuilt in an instant (going back): no milestones
+export function milestone(k = 1) {
+  if (!replaying && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('deck-milestone', { detail: k }));
 }
 
 export function fadeIn(node, { duration = 0.6, delay = 0, y = 0 } = {}) {
@@ -189,7 +194,7 @@ export function stepper(ctx, { reset, play }) {
     // a step without its own focus shows everything at full strength
     if (!ctx._focused) t.call(() => clearFocus(ctx), null, 0);
     ctx.track(t);
-    if (instant) t.progress(1);
+    if (instant) { replaying = true; t.progress(1); replaying = false; }
     return t;
   };
   const go = (n, animate) => {
