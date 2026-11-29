@@ -21,7 +21,7 @@ const STAGES = [
   { stage: 'Idé', tips: ['Sjekk ideen før du starter'] },
   { stage: 'Plan', tips: ['La AI-en føre en levende spec', 'Definer hele scopet før du starter', 'Planlegg alt før du bygger', 'Del opp instruksjonsfilene'] },
   { stage: 'Bygg', tips: ['Se flere forslag før du velger retning', 'Et bilde slår en beskrivelse', 'Beskriv målet, ikke veien', 'Commit etter hvert steg'] },
-  { stage: 'Kvalitet', tips: ['La den sjekke sitt eget arbeid', 'Vis med skjermbilde', 'Ny session når den lapper symptomer'] },
+  { stage: 'Kvalitet', tips: ['La den sjekke sitt eget arbeid', 'Vis feilen på et skjermbilde', 'Ny session når den lapper symptomer'] },
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [

@@ -3,7 +3,7 @@ import * as D from '../engine/draw.js';
 import { chatPhone, attempt, FILL } from '../engine/props.js';
 
 /*
-  Tip: show it, don't describe it. The firewood order page on a narrow phone screen.
+  Tip: show the bug on a screenshot. The firewood order page on a narrow phone screen.
     0. Attempt 1: the bug described in words. "Fikset!" The wrong button moved.
     1. Attempt 2 (new session): a screenshot with a circle. The right button moves.
     2. Hard to explain at all: the screenshot goes to a fresh agent: "what is wrong here,
@@ -21,7 +21,7 @@ const BAR = { style: 'fill: none; stroke: #6f6358', 'stroke-width': 10, 'stroke-
 
 export default {
   id: 'show',
-  title: 'Vis, ikke beskriv',
+  title: 'Vis feilen',
   steps: 3,
   notes: [
     'Beskrevet med ord. Den flytter feil knapp, og sier fikset.',
@@ -33,7 +33,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Kvalitet</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Vis det,<br>ikke <em>beskriv</em> det.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Vis feilen på<br>et <em>skjermbilde</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
