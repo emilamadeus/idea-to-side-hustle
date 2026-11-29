@@ -355,6 +355,9 @@ export function createZoom(deck, stage) {
     if (level === 0 && !enter.ready) {
       busy = true;
       document.body.classList.add('zoom-open');
+      // panels go through the bloom pass (the slide never did): turn it down before one shows,
+      // or a panel filling the screen glows
+      stage.setBloom({ strength: 0, duration: PRE });
       gsap.delayedCall(PRE, () => { busy = false; enter.ready = true; enter(n, focus); enter.ready = false; });
       return;
     }
@@ -370,7 +373,9 @@ export function createZoom(deck, stage) {
       gsap.killTweensOf(particles.uniforms.uOpacity);
       baseOpacity = particles.uniforms.uOpacity.value;
       gsap.to(particles.uniforms.uSize, { value: baseSize * 3.2, duration: 1.4 });
-      stage.setBloom({ strength: 0.08, duration: 0.8 });
+      // none while the slide's panel is close; a little for the streams once the map is in view
+      stage.setBloom({ strength: 0, duration: 0.15 });
+      gsap.delayedCall(1.2, () => { if (level && !travelling) stage.setBloom({ strength: 0.08, duration: 0.6 }); });
       if (!enter.noFly) gsap.to(rig, { parallax: 3, duration: 1 });
       gsap.to(roomFade, { v: 1, duration: 1.2, delay: 0.8 });
       sel = deck.index;
@@ -387,7 +392,6 @@ export function createZoom(deck, stage) {
     labels.forEach((m) => gsap.to(m.material, { opacity: 0, duration: 0.3 }));
     gsap.to(streamMat, { opacity: 0, duration: 0.3 });
     gsap.to(roomFade, { v: 0, duration: 0.4 });
-    stage.setBloom({ strength: stage.theme.bloom.strength, duration: dur });
     if (baseSize != null) gsap.to(particles.uniforms.uSize, { value: baseSize, duration: dur });
     gsap.to(particles.uniforms.uOpacity, { value: baseOpacity, duration: dur });
     gsap.to(p.edgeMat, { opacity: 0, duration: 0.3 });
@@ -420,6 +424,8 @@ export function createZoom(deck, stage) {
     const m = stage.mood || { pos: [0, 0, 0], look: [0, 0, 0] };
     rig.pos.set(m.pos[0], m.pos[1], 14 + m.pos[2]); rig.look.set(m.look[0], m.look[1], m.look[2]);
     world.visible = false; busy = false;
+    // the panel is gone: the particles around the frame get their glow back
+    stage.setBloom({ strength: stage.theme.bloom.strength, duration: 0.8 });
   }
 
   function close(open = deck.index, step = open === deck.index ? deck.step : 0) {
@@ -436,6 +442,7 @@ export function createZoom(deck, stage) {
       gsap.to(rig, { parallax: tp.s, duration: 1.1, ease: 'power3.inOut' });
     }
     leave(p, 1.1);
+    stage.setBloom({ strength: 0, duration: 0.6 });
     gsap.delayedCall(1.12, () => land(open, step, p));
   }
 
@@ -747,6 +754,7 @@ export function createZoom(deck, stage) {
           onComplete: () => { travelling = false; land(i, 0, p, { settled: true }); },
         });
         view.cx = b.x; view.cy = b.y; view.f = FMIN;
+        stage.setBloom({ strength: 0, duration: 0.2 });
         gsap.delayedCall(DUR * 0.62, () => { gsap.to(p.mat, { opacity: 1, duration: 0.3 }); leave(p, DUR * 0.38); });
       });
       return true;
