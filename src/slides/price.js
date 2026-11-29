@@ -43,7 +43,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Idé</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Salen setter<br><em>prisen</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Dere setter<br><em>prisen</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
