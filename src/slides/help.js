@@ -154,7 +154,7 @@ export const HELP = {
     'AI-en laget butikksiden også. Pakken selger.',
   ],
   prototypes: [
-    'Fire ekte versjoner koster mindre enn ett møte om én.',
+    'Lettere å velge utseende nå enn å endre det når alt er bygd.',
     'Du ser forskjellen i stedet for å diskutere den.',
     'Stem nå: den som vinner, blir ekte.',
     'Velg én, kast resten.',
