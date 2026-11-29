@@ -50,7 +50,7 @@ const DEADLINE = [GAME.x + GAME.w, AFTER1.gameRest + GAME_REM, AFTER3.gameRest +
 
 const CSS = `
 .slide-side-quest .sq-tip { position: absolute; left: var(--pad); top: ${U(118)}; font-size: calc(var(--u) * 3.6); }
-.slide-side-quest .zone { position: absolute; left: ${U(700)}; top: ${U(700)}; width: ${U(430)}; opacity: 0; }
+.slide-side-quest .zone { position: absolute; left: ${U(600)}; top: ${U(700)}; width: ${U(400)}; opacity: 0; }
 .slide-side-quest .zone .counter { font-size: calc(var(--u) * 4.2); }
 .slide-side-quest .zone .ask { font: var(--display-weight) calc(var(--u) * 2.6) / 1.05 var(--font-display); letter-spacing: var(--display-tracking); color: var(--fg); }
 `;
