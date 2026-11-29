@@ -59,8 +59,8 @@ export default {
   steps: 3,
   notes: [
     'AI-en tar lanseringslista. Ønskene dine venter til etter lansering.',
-    'Slik gjør du det, ikke slik Ved. kjører: tre tjenester, gratis å starte.',
-    'Du betaler for domenet. Telefonene får lista med lenker.',
+    'Slik gjør du det, ikke slik Ved. kjører: tre tjenester, gratis å starte. Telefonene har oppskriften nå.',
+    'Du betaler for domenet. Telefonkortet lukkes av seg selv når vi går videre.',
   ],
 
   create(ctx) {

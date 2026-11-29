@@ -39,7 +39,7 @@ export default {
   steps: 2,
   notes: [
     'Prisene kommer fra det salen faktisk gjorde i dag.',
-    'Medaljene snus. Vinnerne får det på telefonen.',
+    'Medaljene snus. Vinnerne får det på telefonen, og kortet står til vi går videre.',
   ],
 
   create(ctx) {

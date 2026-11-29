@@ -29,9 +29,9 @@ export default {
   title: 'Prosjektene',
   steps: 3,
   notes: [
-    'home.atladeus.com: plantegning til 3D. Klikk rundt.',
-    'wish.atladeus.com: ønskelista.',
-    'app.atladeus.com: smarthjem i 3D.',
+    'home.atladeus.com: plantegning til 3D. Huset er på telefonene deres: gå rundt i det.',
+    'wish.atladeus.com: ønskelista. Nå er det den dere har på telefonen.',
+    'app.atladeus.com: smarthjem i 3D. Telefonene er ledige igjen.',
   ],
 
   create(ctx) {
