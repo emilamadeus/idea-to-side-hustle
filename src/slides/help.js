@@ -171,7 +171,7 @@ export const HELP = {
     'Tre liv hver. Ringen krymper, så runden får en slutt.',
   ],
   price: [
-    'Spør markedet før du setter prisen. Her er markedet salen.',
+    'Spør markedet før du setter prisen. Her er dere markedet.',
     'Midten av salen er prisen butikken åpner med.',
   ],
   validate: [
