@@ -324,13 +324,18 @@ class Deck {
     }
     if (mode === this.journeyMode) return;
     this.journeyMode = mode;
+    // a tween left over from a quick click (the bar sliding, a delayed fade-in) must not bring the
+    // underline back on a slide without stages
+    gsap.killTweensOf([j, bar]);
     const fill = () => {
       if (mode === 'stage') inner.innerHTML = NAMES.map((n, k) => `<span class="${k < def.stage ? 'past' : k === def.stage ? 'cur' : ''}">${n}</span>`).join('<i></i>');
       else if (mode.startsWith('part:')) inner.innerHTML = `<span class="cur">${def.part}</span>`;
       else inner.innerHTML = '';
       const p = place();
-      if (p) gsap.set(bar, { x: p.x, width: p.w, opacity: mode === 'stage' ? 1 : 0 });
+      if (p && mode === 'stage') gsap.set(bar, { x: p.x, width: p.w, opacity: 1 });
+      else gsap.set(bar, { width: 0, opacity: 0 });
     };
+    if (mode !== 'stage') gsap.set(bar, { opacity: 0 });
     if (this.instant) { fill(); gsap.set(j, { opacity: mode === 'none' ? 0 : 1 }); return; }
     gsap.to(j, { opacity: 0, duration: 0.25, onComplete: () => { fill(); if (mode !== 'none') gsap.to(j, { opacity: 1, duration: 0.45, delay: HANDOVER * 0.6 }); } });
   }
