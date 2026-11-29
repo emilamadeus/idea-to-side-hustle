@@ -171,7 +171,9 @@ class Deck {
     else if (this.index > 0) this.go(this.index - 1, this.stepsOf(this.index - 1) - 1);
   }
 
-  go(index, step = 0, { dir } = {}) {
+  // swap: the old slide is removed at once and the new one starts without the handover (used by
+  // the zoom-out, where the old slide must not flash up on the way into another one)
+  go(index, step = 0, { dir, swap = false } = {}) {
     index = Math.max(0, Math.min(this.defs.length - 1, index));
     step = Math.max(0, Math.min(this.stepsOf(index) - 1, step));
 
@@ -193,8 +195,11 @@ class Deck {
 
     dir ??= index > this.index ? 1 : -1;
     this._pending = null;
-    const handover = !!this.current;
-    if (this.current) this.retire(this.current, dir);
+    const handover = !!this.current && !swap;
+    if (this.current) {
+      if (swap) { const s = this.current; s.ctx._dispose(); s.inst.dispose?.(); s.el.remove(); }
+      else this.retire(this.current, dir);
+    }
 
     const def = this.defs[index];
     const el = document.createElement('section');
