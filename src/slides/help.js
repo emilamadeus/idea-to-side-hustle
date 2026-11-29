@@ -157,7 +157,7 @@ export const HELP = {
     'Lettere å velge utseende nå enn å endre det når alt er bygd.',
     'Du ser forskjellen i stedet for å diskutere den.',
     'Stem nå: den som vinner, blir ekte.',
-    'Velg én, kast resten.',
+    'De tre andre var billige å lage, og like billige å kaste.',
   ],
   'html-deck': [
     'Et vanlig lysbilde kan vise bilder av ting.',
