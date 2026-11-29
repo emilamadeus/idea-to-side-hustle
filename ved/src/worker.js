@@ -49,7 +49,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → talk { on } · tip { id, n, total, part, text, em }   phone ← talk { on, tips } · tip { tip } · state.talk/tips
                                                the tip list that replaces the waiting room once the talk starts
     deck  → where { label }                    phone ← where { label }       the talk's current part, shown in the lobby
-    deck  → awards                             deck ← { type: 'awards', list }; winners' phones glow
+    deck  → awards · awards-end                deck ← { type: 'awards', list }; winners' phones get a card that stays until awards-end
   One Durable Object ("Room") holds the state, so every connection sees the same shop.
   No payment. An order is an address (any address; it is shown on the screen) and a number of sacks.
 */
@@ -281,6 +281,7 @@ export class Room {
       this.send('cust', { type: 'tip', tip: t });
     }
     if (m.type === 'where') { this.where = String(m.label || '').slice(0, 40); await this.ctx.storage.put('where', this.where); this.send('cust', { type: 'where', label: this.where }); }
+    if (m.type === 'awards-end') this.send('cust', { type: 'awards-end' });
     if (m.type === 'awards') {
       const list = this.awards();
       this.send('deck', { type: 'awards', list });

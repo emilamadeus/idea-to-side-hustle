@@ -169,6 +169,12 @@ export default {
       return tl;
     };
 
-    return D.stepper(ctx, { reset, play });
+    const s = D.stepper(ctx, { reset, play });
+    // the winners' cards on the phones stay until the talk moves on: back to step 0, or off the slide
+    return {
+      ...s,
+      step(n, dir) { s.step(n, dir); if (n === 0) relaySend({ type: 'awards-end' }); },
+      dispose() { relaySend({ type: 'awards-end' }); },
+    };
   },
 };

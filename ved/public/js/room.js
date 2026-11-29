@@ -43,6 +43,9 @@ css.textContent = `
   .room-light.on { opacity: 1; }
   .room-light .bg { position: absolute; inset: 0; }
   .room-light canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .room-awards { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 8px; }
+  .room-awards li { font: 800 26px/1.1 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; color: #fff3e3; }
+  .room-awards li::before { content: '★ '; color: #ffd23f; }
   .room-award .room-card { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f, 0 0 90px -10px #ffd23f; }
   .room-medal { width: 96px; height: 96px; margin: 0 auto 6px; animation: r-pop .8s cubic-bezier(.2,1.5,.4,1) both; }
   @keyframes r-pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
@@ -250,16 +253,26 @@ function mirrorBall() {
 }
 
 // ---------- awards ----------
+// The card stays until the talk moves on (awards-end), so nobody misses it.
+const NUM = ['', 'én', 'to', 'tre', 'fire', 'fem', 'seks'];
 function onAward(m) {
-  window.vedWake?.('Du fikk en pris');
+  const n = (m.titles || []).length;
+  if (!n) return;
+  window.vedWake?.(n > 1 ? `Du fikk ${NUM[n] || n} priser` : 'Du fikk en pris');
+  document.querySelector('.room-award')?.remove();
   const o = document.createElement('div');
   o.className = 'room-award';
   o.innerHTML = `<div class="room-card"><svg class="room-medal" viewBox="0 0 96 96"><path d="M34 6h28l-6 30H40z" fill="#ff5a1f"/><circle cx="48" cy="58" r="30" fill="#ffd23f" stroke="#1a120c" stroke-width="4"/><circle cx="48" cy="58" r="20" fill="none" stroke="#b8860b" stroke-width="3"/><path d="M48 44l4 9 10 1-7.5 6.5 2.5 9.5-9-5-9 5 2.5-9.5L34 54l10-1z" fill="#fff3c0"/></svg>
-    <p class="room-eye" style="color:#ffd23f">Du vant</p><h2>${m.titles.join(' + ')}</h2><p>Se opp på skjermen.</p></div>`;
+    <p class="room-eye" style="color:#ffd23f">${n > 1 ? `Du vant ${NUM[n] || n} priser` : 'Du vant'}</p>
+    ${n > 1 ? `<ul class="room-awards">${m.titles.map((t) => `<li>${t}</li>`).join('')}</ul>` : `<h2>${m.titles[0]}</h2>`}<p>Se opp på skjermen.</p></div>`;
   document.body.append(o);
   navigator.vibrate?.([80, 60, 80, 60, 240]);
-  o.addEventListener('click', () => o.remove());
-  setTimeout(() => o.remove(), 9000);
+}
+function awardEnd() {
+  const o = document.querySelector('.room-award');
+  if (!o) return;
+  o.style.transition = 'opacity .45s'; o.style.opacity = '0';
+  setTimeout(() => o.remove(), 450);
 }
 
 // ---------- messages ----------
@@ -281,6 +294,7 @@ window.vedHook = (m) => {
   if (m.type === 'light') onLight(m);
   if (m.type === 'light-off') stopLight();
   if (m.type === 'award') onAward(m);
+  if (m.type === 'awards-end' || m.type === 'room-reset' || m.type === 'reset') awardEnd();
   if (m.type === 'room-reset' && joined) forget(); // the presenter emptied the room
 };
 // forget we joined, and ask for a name again
