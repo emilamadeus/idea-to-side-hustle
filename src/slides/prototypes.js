@@ -58,7 +58,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Prototyper</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Lag fire.<br>Velg <em>én</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Se flere forslag<br>før du <em>velger</em> retning.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
