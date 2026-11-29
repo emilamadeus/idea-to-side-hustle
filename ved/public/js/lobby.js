@@ -117,7 +117,7 @@ function mount() {
     <i class="lb-crop tl"></i><i class="lb-crop tr"></i><i class="lb-crop bl"></i><i class="lb-crop br"></i>
     <div class="lb-top"><span>10.12.2026</span><span class="lb-live"><i></i><span>Kobler til</span></span></div>
     <div class="lb-hero"><p class="lb-eye">Foredrag</p><h1 class="lb-title"><span><i>Fra idé til</i></span><span><i>lansering,</i></span><span><i>med AI</i></span></h1></div>
-    <div class="lb-orbit"><canvas></canvas><div class="lb-count"><b>0</b><span>i salen</span></div></div>
+    <div class="lb-orbit"><canvas></canvas><div class="lb-count"><b>0</b><span>er med</span></div></div>
     <div class="lb-now"><p class="lb-look"><svg class="lb-screen" viewBox="0 0 168 120" aria-hidden="true">
       <defs>
         <linearGradient id="lbScr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a1c"/><stop offset="1" stop-color="#241911"/></linearGradient>

@@ -53,7 +53,7 @@ export default {
       const sacks = orders.reduce((n, o) => n + (o.sekker || 0), 0);
       const found = healCredits().length;
       const CELLS = [
-        ['I SALEN', people, (v) => String(Math.round(v)), people ? 'var med fra telefonen' : ''],
+        ['MED', people, (v) => String(Math.round(v)), people ? 'fra telefonen' : ''],
         ['PRISEN', relayState.priceCount ? price : 0, (v) => kr(v), relayState.priceCount ? `satt av ${relayState.priceCount}` : ''],
         ['BESTILLINGER', orders.length, (v) => String(Math.round(v)), orders.length ? kr(sacks * price) : ''],
         ['FEIL FUNNET', found, (v) => `${Math.round(v)} av ${BUGS.length}`, found ? 'av salen' : ''],

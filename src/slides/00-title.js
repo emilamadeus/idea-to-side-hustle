@@ -73,7 +73,7 @@ export default {
     bigHead.append(tspan('font: 800 30px var(--font-display); fill: var(--fg)', 'Bli med'), tspan('font: 700 18px var(--font-mono); fill: var(--accent)', host, 16));
     const bigCount = D.text(bigText, 800, 612, '', 'bc', { 'text-anchor': 'middle' });
     const bigNum = tspan('font: 700 60px var(--font-mono); fill: var(--accent-2)', '0');
-    bigCount.append(bigNum, tspan('font: 700 18px var(--font-mono); fill: var(--muted)', 'i salen', 14));
+    bigCount.append(bigNum, tspan('font: 700 18px var(--font-mono); fill: var(--muted)', 'er med', 14));
 
     // the corner version beside the small code
     const smallText = D.g(svg, { 'data-unit': '' });
@@ -81,7 +81,7 @@ export default {
     D.text(smallText, 210, 812, host, 'su', { style: 'font: 700 13px var(--font-mono); fill: var(--accent)' });
     const smallCount = D.text(smallText, 210, 852, '', 'sc');
     const smallNum = tspan('font: 700 32px var(--font-mono); fill: var(--accent-2)', '0');
-    smallCount.append(smallNum, tspan('font: 700 13px var(--font-mono); fill: var(--muted)', 'i salen', 10));
+    smallCount.append(smallNum, tspan('font: 700 13px var(--font-mono); fill: var(--muted)', 'er med', 10));
     gsap.set([qr, bigText, smallText], { opacity: 0 });
 
     // the room: one glowing mote per phone, orbiting the title
