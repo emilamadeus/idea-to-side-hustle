@@ -21,13 +21,13 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
     tip      x 80–540, y 110–240
     count    x 80–540: label y 296, number y 450, sub y 524
     winner   x 80–540: label y 600, name y 670
-    arena    canvas, circle centred (1060, 470), radius 370 (x 690–1430, y 100–840); countdown over it
+    arena    canvas, circle centred (1060, 430), radius 315 (x 745–1375, y 115–745; clear of the title block); countdown over it
 */
 
 // the same numbers are in ved/public/js/arena.js (the phone)
 const PR = 18, SPEED = 210, BSPD = 420, BLIFE = 1.15, BR = 6, CD = 0.45, INV = 0.7, HP = 3;
 const HOLD = 8, SHRINK = 30, RING_MIN = 0.12, RING_HIT = 2.5;
-const CX = 1060, CY = 470, RAD = 370;
+const CX = 1060, CY = 430, RAD = 315;
 const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
 const colorOf = (n) => DOT[((n || 1) - 1 + DOT.length * 100) % DOT.length];
 const arenaR = (n) => Math.round(Math.max(300, Math.min(720, 250 + 48 * Math.sqrt(Math.max(1, n)))));
