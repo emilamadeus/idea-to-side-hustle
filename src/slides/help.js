@@ -57,8 +57,8 @@ export const HELP = {
   ],
   show: [
     'Ord blir tolket. Den fikser noe, bare ikke det du mente.',
-    'Et skjermbilde med en sirkel er entydig.',
-    'Vanskelig å forklare? En ny session gjør bildet om til prompts.',
+    'Sirkelen viser nøyaktig hvilken knapp du mener.',
+    'En ny session gjør skjermbildet om til prompts.',
   ],
   kitchen: [
     'Én session gjør alt i rekkefølge. Køen vokser.',
