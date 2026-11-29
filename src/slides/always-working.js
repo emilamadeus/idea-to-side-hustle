@@ -101,6 +101,13 @@ export default {
       <h2 class="tip aw-tip">Du er alltid<br><em>litt</em> på jobb.</h2>`;
     const svg = D.stage(el);
     const night = ctx.$('.aw-night');
+    // the bedroom window's snow: whichever flakes the night scene drew last
+    let snowFlakes = [];
+    ctx.tick((t, dt) => snowFlakes.forEach((f) => {
+      if (!f.c.isConnected) return;
+      f.y += f.v * dt; if (f.y > 350) f.y = 172;
+      f.c.setAttribute('cx', f.x + Math.sin(t * 0.8 + f.ph) * 5); f.c.setAttribute('cy', f.y);
+    }));
     const tip = ctx.$('.aw-tip');
     let P = {};
     let loops = [];
@@ -380,7 +387,17 @@ export default {
         D.el('rect', { x: 1160, y: 175, width: 220, height: 170, ...F('#141a26') }, g);
         D.p(g, 'M1270 175 V345 M1160 260 H1380', 'thin');
         D.p(g, 'M1320 205 a24 24 0 1 0 24 32 a20 20 0 1 1 -24 -32 Z', '', { style: 'fill: var(--accent-2); stroke: none' });
-        for (const [x, y] of [[1190, 200], [1230, 300], [1350, 300]]) D.el('circle', { cx: x, cy: y, r: 2.5, fill: '#fff3e3' }, g);
+        // December: snow falling past the window, and a drift on the sill
+        const snowClip = `aw-snow-${Math.random().toString(36).slice(2, 7)}`;
+        D.el('rect', { x: 1162, y: 177, width: 216, height: 166 }, D.el('clipPath', { id: snowClip }, g));
+        const snow = D.g(g, { 'clip-path': `url(#${snowClip})`, 'data-bg': '' });
+        const flakes = Array.from({ length: 18 }, (_, k) => ({
+          x: 1166 + ((k * 53) % 208), y: 177 + ((k * 97) % 166), v: 14 + (k % 5) * 4, r: 2.6 + (k % 3) * 0.7, ph: k,
+          c: D.el('circle', { r: 3, fill: '#fff3e3', opacity: 0.85 }, null),
+        }));
+        flakes.forEach((f) => { f.c.setAttribute('r', f.r); snow.appendChild(f.c); });
+        snowFlakes = flakes; // moved by the slide's one tick (see create)
+        D.p(g, 'M1162 343 Q1190 326 1222 336 Q1262 324 1300 334 Q1340 322 1378 336 V343 Z', '', { style: 'fill: #e9eef5', 'data-bg': '' });
         const dawn = D.el('rect', { x: 1162, y: 290, width: 216, height: 53, fill: '#ff8a3d', opacity: 0, 'data-bg': '' }, g);
         D.el('rect', { x: 552, y: 640, width: 92, height: 120, rx: 4, ...F(WOOD) }, g);
         D.p(g, 'M560 690 H636', 'thin');

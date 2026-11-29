@@ -17,7 +17,7 @@ import { healCredits } from './heal.js';
        relay), the window steps aside and a big QR code appears. "Bestill ved."
     3. A live map of Norway. Every real order lands as a pin on its address (the camera eases
        to frame them all) and as a card in the feed. A small QR stays for latecomers. The order's
-       phone gets the SMS from the bug hunt, now on the right day: "Veden kommer i morgen."
+       phone gets the SMS from the bug hunt, now on the right day: "Veden kommer i morgen. God jul!"
     4. "Kjør": a route along real roads (OSRM, through the relay) through every address, drawn
        as the truck drives it. Phones get "Bilen er på vei", then "Levert" at their stop.
     5. The income: tonight's revenue from the room's own orders counts up over the map.
@@ -98,7 +98,7 @@ export default {
         if (m.type === 'order') {
           add(m.order);
           // the SMS from the bug hunt (Kvalitet), now on the right day: the order's own phone gets it
-          if (m.order?.id) send({ type: 'notify', ids: [m.order.id], title: 'Ved.', text: 'Veden kommer i morgen.' });
+          if (m.order?.id) send({ type: 'notify', ids: [m.order.id], title: 'Ved.', text: 'Veden kommer i morgen. God jul!' });
         }
       };
       ws.onclose = () => { live = false; status(); clearTimeout(wsTimer); if (!closed) wsTimer = setTimeout(connect, 2000); };

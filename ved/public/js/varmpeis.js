@@ -86,6 +86,16 @@ export function varmPeis(g, x, y, w, h, { plain = false, bar = true } = {}) {
   D.p(pic, `M${fx} ${fy + 210} V${fy + 30} Q${fx} ${fy} ${fx + 30} ${fy} H${fx + 150} Q${fx + 180} ${fy} ${fx + 180} ${fy + 30} V${fy + 210} Z`, '', { style: 'fill: url(#vp-stone)' });
   D.el('rect', { x: fx - 16, y: fy - 14, width: 212, height: 18, rx: 6, style: 'fill: #5a463a' }, pic);
   D.p(pic, `M${fx + 30} ${fy + 210} V${fy + 92} Q${fx + 90} ${fy + 40} ${fx + 150} ${fy + 92} V${fy + 210} Z`, '', { style: 'fill: #0c0603' });
+  // December: a wreath on the stone, between the mantel and the firebox
+  const wx = fx + 90, wy = fy + 34;
+  D.el('circle', { cx: wx, cy: wy, r: 19, style: 'fill: none; stroke: #2f5e36', 'stroke-width': 11 }, pic);
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    D.el('circle', { cx: wx + Math.cos(a) * 19, cy: wy + Math.sin(a) * 19, r: 5.5, style: `fill: ${k % 2 ? '#3f7a46' : '#4d8a52'}` }, pic);
+  }
+  [[-0.9, '#d8343f'], [0.5, '#d8343f'], [2.4, '#d8343f'], [-2.2, '#d8343f']].forEach(([a, c]) => D.el('circle', { cx: wx + Math.cos(a) * 20, cy: wy + Math.sin(a) * 20, r: 3.2, style: `fill: ${c}` }, pic));
+  D.p(pic, `M${wx} ${wy + 19} l-11 -7 v14 Z M${wx} ${wy + 19} l11 -7 v14 Z`, '', { style: 'fill: #c62f3a' });
+  D.el('circle', { cx: wx, cy: wy + 19, r: 3.5, style: 'fill: #e0434d' }, pic);
   // flames
   D.p(pic, `M${fx + 52} ${fy + 196} C${fx + 40} ${fy + 160} ${fx + 64} ${fy + 140} ${fx + 70} ${fy + 116} C${fx + 76} ${fy + 140} ${fx + 86} ${fy + 146} ${fx + 88} ${fy + 160} C${fx + 92} ${fy + 132} ${fx + 104} ${fy + 116} ${fx + 112} ${fy + 98} C${fx + 120} ${fy + 130} ${fx + 140} ${fy + 152} ${fx + 128} ${fy + 196} Z`, '', { style: plain ? 'fill: #ff7a2f' : 'fill: url(#vp-flame-a)' });
   if (!plain) D.p(pic, `M${fx + 72} ${fy + 196} C${fx + 66} ${fy + 176} ${fx + 80} ${fy + 166} ${fx + 86} ${fy + 152} C${fx + 92} ${fy + 170} ${fx + 104} ${fy + 166} ${fx + 108} ${fy + 150} C${fx + 116} ${fy + 172} ${fx + 116} ${fy + 186} ${fx + 108} ${fy + 196} Z`, '', { style: 'fill: url(#vp-flame-b)' });
