@@ -25,7 +25,7 @@ const STAGES = [
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [
-  'Én session per oppgave', 'Global CLAUDE.md om deg', 'Hjelpere til research', 'En vakt hvert 10. minutt', 'Varsel når den trenger deg',
+  'Én session per oppgave', 'Global CLAUDE.md for vanene dine', 'Hjelpere til research, ikke jobben', 'En vakt hvert 10. minutt', 'Varsel når sessionen trenger deg',
   'Medium effort er nok', 'Gjør det du gjentar til en skill', 'La AI-en følge andre team', 'Claude og ChatGPT via én fil',
 ];
 const ROUTE = 290, X0 = 100, X1 = 1500;
@@ -110,7 +110,7 @@ export default {
         const g = D.g(svg, { 'data-unit': '' });
         D.el('rect', { x, y, width: CW, height: 36, rx: 18, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, g);
         D.text(g, x + 18, y + 24, String(++n).padStart(2, '0'), 'cn', { style: 'font: 700 13px var(--font-mono); fill: var(--accent-2)' });
-        D.text(g, x + 48, y + 24, text, 'ct', { style: 'font: 700 15px var(--font-display); fill: var(--fg)' });
+        D.text(g, x + 48, y + 24, text, 'ct', { style: 'font: 700 14px var(--font-display); fill: var(--fg)' });
         tl.fromTo(g, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, tEnd + 0.2 + j * 0.08);
       });
       // the truck has delivered: it fades at the end of the road

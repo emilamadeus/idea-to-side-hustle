@@ -32,7 +32,7 @@ import { onRelay, relaySend, relayControl } from '../engine/relay.js';
 const AX = 560, AY = 170, AW = 920, AH = 590;
 const PX = 130, PY = 248, PW = 260, PH = 520;
 const OK = '#8fe3a2', WARN = '#ffd23f', FG = '#f3e9da', MUTED = '#9a8a78';
-const TIP0 = 'Remote sessions<br>med <em>notifikasjoner</em>.';
+const TIP0 = 'Få <em>varsel</em> når sessionen<br>trenger deg.';
 const TIP2 = '<em>Cloud sessions</em> når<br>maskinen ikke kjører.';
 const TIP3 = 'Fjernkontrollen<br>til <em>salen</em>.';
 const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
@@ -53,7 +53,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Fjernstyring</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">${TIP0}</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*2.8)">${TIP0}</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};

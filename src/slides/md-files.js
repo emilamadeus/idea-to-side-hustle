@@ -99,7 +99,7 @@ export default {
     el.innerHTML = `
       <style>${CSS}</style>
       <div class="pin-tl label">Instruksjonsfiler</div>
-      <h2 class="tip md-tip">Del opp<br><em>instruksjonene</em>.</h2>`;
+      <h2 class="tip md-tip">Del opp<br><em>instruksjonsfilene</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.md-tip');
     let P = {};
