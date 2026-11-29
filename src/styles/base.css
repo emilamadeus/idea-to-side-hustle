@@ -233,7 +233,7 @@ body.room-on .title-block .tb-room b { color: #1a120c; font-size: calc(var(--u) 
 }
 
 /* zoom-out view: the slide layer steps aside; the panels live in the 3D stage */
-.slides, .deco, .backdrop, .hud-progress { transition: opacity .45s; }
+.slides, .deco, .backdrop, .hud-progress { transition: opacity .3s; }
 body.zoom-open .slides, body.zoom-open .deco, body.zoom-open .backdrop, body.zoom-open .hud-progress { opacity: 0; pointer-events: none; }
 .zoom-tip { position: fixed; z-index: 50; transform: translate(-50%, calc(-100% - 22px)); pointer-events: none;
   padding: 8px 14px; border-radius: 10px; background: rgba(15, 10, 7, .9); border: 2px solid var(--accent);

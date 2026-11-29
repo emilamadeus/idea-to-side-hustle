@@ -289,11 +289,16 @@ export function createZoom(deck, stage) {
         return;
       }
       p.holder.visible = true;
-      if (from && from.i === p.i) { p.holder.position.set(0, 0, 0); p.holder.scale.setScalar(1); p.mat.opacity = 1; }
+      // the slide's panel appears a little smaller than the frame (it is a picture of the slide,
+      // not the slide, so it should not pretend to lie exactly on it) and shrinks into the map
+      if (from && from.i === p.i) { p.holder.position.set(0, 0, 0); p.holder.scale.setScalar(0.9); p.mat.opacity = 0; }
       else if (p.mat.opacity < 0.05) { p.holder.position.set(t.x * 1.6, t.y * 1.6, t.z - 10); p.holder.scale.setScalar(t.s); }
-      gsap.to(p.holder.position, { x: t.x, y: t.y, z: t.z, duration: dur, ease: 'power3.inOut', raw: true });
-      gsap.to(p.holder.scale, { x: t.s, y: t.s, z: t.s, duration: dur, ease: 'power3.inOut', raw: true });
-      gsap.to(p.mat, { opacity: 1, duration: 0.6, delay: from && from.i === p.i ? 0 : 0.3 + Math.random() * 0.4 });
+      // out of a slide, the panels move away ahead of the camera, so the slide's panel only ever
+      // gets smaller on screen (with the same timing it would swell past the frame on the way)
+      const ease = from ? 'power3.out' : 'power3.inOut';
+      gsap.to(p.holder.position, { x: t.x, y: t.y, z: t.z, duration: dur, ease });
+      gsap.to(p.holder.scale, { x: t.s, y: t.s, z: t.s, duration: dur, ease });
+      gsap.to(p.mat, { opacity: 1, duration: from && from.i === p.i ? 0.25 : 0.6, delay: from && from.i === p.i ? 0 : 0.3 + Math.random() * 0.4 });
       gsap.to(p.edgeMat, { opacity: 1, duration: 0.6, delay: 0.4 });
     });
     labels.forEach((m, gi) => {
@@ -326,8 +331,19 @@ export function createZoom(deck, stage) {
     } else tip.classList.remove('on');
   }
 
+  // Out of a slide: first the slide steps back and the camera squares up to the default view
+  // (sections tilt it a little, see deck.js MOODS), and only then does the slide's panel appear
+  // in its place and shrink into the map, so the two are never shown on top of each other.
+  const PRE = 0.32;
   function enter(n, focus = null) {
     if (busy) return;
+    if (level === 0 && !enter.ready) {
+      busy = true;
+      document.body.classList.add('zoom-open');
+      stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: PRE, ease: 'power2.inOut', raw: true });
+      gsap.delayedCall(PRE, () => { busy = false; enter.ready = true; enter(n, focus); enter.ready = false; });
+      return;
+    }
     const from = level === 0 ? { i: deck.index } : null;
     if (level === 0) {
       world.visible = true;
@@ -361,22 +377,28 @@ export function createZoom(deck, stage) {
     gsap.to(streamMat, { opacity: 0, duration: 0.3 });
     gsap.to(roomFade, { v: 0, duration: 0.4 });
     p.holder.visible = true;
+    // the panel comes towards the frame and dissolves just short of it; then the slide appears
     gsap.to(p.holder.position, { x: 0, y: 0, z: 0, duration: 1.1, ease: 'power3.inOut' });
-    gsap.to(p.holder.scale, { x: 1, y: 1, z: 1, duration: 1.1, ease: 'power3.inOut' });
+    gsap.to(p.holder.scale, { x: 0.9, y: 0.9, z: 0.9, duration: 1.1, ease: 'power3.inOut' });
     gsap.to(p.mat, { opacity: 1, duration: 0.3 });
     gsap.to(p.edgeMat, { opacity: 0, duration: 0.3 });
-    stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.1, ease: 'power3.inOut' }); // back to the slide (in its section's mood)
+    stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.1, ease: 'power3.inOut', raw: true }); // square, so the panel lies exactly on the frame
     gsap.to(rig, { parallax: 1, duration: 1.1 });
     stage.setBloom({ strength: stage.theme.bloom.strength, duration: 1.1 });
     if (baseSize != null) gsap.to(particles.uniforms.uSize, { value: baseSize, duration: 1.1 });
     gsap.to(particles.uniforms.uOpacity, { value: baseOpacity, duration: 1.1 });
     level = 0; hover = -1; tip.classList.remove('on');
     deck.sync?.send({ type: 'zoom', level });
-    gsap.delayedCall(1.1, () => {
+    // the panel goes first, then the slide comes back; never both at once
+    gsap.to(p.mat, { opacity: 0, duration: 0.25, delay: 0.85 });
+    gsap.delayedCall(1.12, () => {
       stage.setFrameMask(true);
       document.body.classList.remove('zoom-open');
+      const same = open === deck.index;
       deck.go(open, step, { dir: 1 });
-      gsap.to(p.mat, { opacity: 0, duration: 0.5, delay: 0.3, onComplete: () => { world.visible = false; busy = false; } });
+      // back in a slide: ease into its section's camera angle (a new slide does this itself)
+      if (same) stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.2 });
+      world.visible = false; busy = false;
     });
   }
 
@@ -658,7 +680,7 @@ export function createZoom(deck, stage) {
       if (level || busy) return false;
       travelling = true;
       enter(2); // lands on the current slide, at the closest zoom
-      gsap.delayedCall(1.45, () => {
+      gsap.delayedCall(1.45 + PRE, () => {
         const t = layout?.pos[i];
         if (!level || !t) { travelling = false; close(i, 0); return; }
         sel = i; paintEdges();
@@ -678,7 +700,7 @@ export function createZoom(deck, stage) {
       if (!level) enter(2);
       // the finale lands on its own slide like any zoom-out, then keeps pulling back, slowly,
       // until the whole talk is in view
-      if (f) gsap.delayedCall(1.8, () => {
+      if (f) gsap.delayedCall(1.8 + PRE, () => {
         if (!level || !layout) return;
         const L = layout;
         view = { cx: L.cam.look[0], cy: L.cam.look[1], zP: L.cam.look[2], d: L.cam.pos[2] - L.cam.look[2], f: 1 };
