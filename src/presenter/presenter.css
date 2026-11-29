@@ -20,8 +20,8 @@ body.role-presenter header {
 .pos em { font-style: normal; margin-left: 10px; color: var(--accent); }
 .sprog { position: relative; align-self: center; width: 120px; height: 10px; margin-left: 14px; border-radius: 5px; background: rgba(255,255,255,.08); overflow: hidden; }
 .sprog i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); }
-.sprog.done i { background: #8fe3a2; }
-.sready { font: 700 13px var(--font-mono); letter-spacing: .12em; color: #8fe3a2; min-width: 44px; }
+.sprog.done i { background: var(--accent-2, #ffd23f); } /* yellow: ready to click (as the title block's dot) */
+.sready { font: 700 13px var(--font-mono); letter-spacing: .12em; color: var(--accent-2, #ffd23f); min-width: 44px; }
 header .title { font-size: 22px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header .status { font: 600 13px var(--font-mono); color: var(--warn); letter-spacing: .1em; }
 .timer {
