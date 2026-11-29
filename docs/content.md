@@ -270,7 +270,7 @@ Hooks, connectors (MCP), dictation, AI code review, non-developer uses: not in t
 ## Story order [agreed: a journey, set in src/slides/index.js]
 Each stage opens with a divider slide (src/slides/chapter.js); every slide shows the journey in the top-right corner, current stage lit.
 Title: "Fra idé til lansering, med AI".
-0. Cold open (src/slides/opening.js): "Jeg ville finne ut om AI kunne bidra til et hobbyprosjekt." The wish (a finish flag in a thought), then 15 projects as progress bars: one over the finish line, fourteen stopping just short. No mention of the game here.
+0. Cold open (src/slides/opening.js): "Jeg ville finne ut om AI kunne bidra til et hobbyprosjekt." The wish (a finish flag in a thought), then 15 projects as progress bars: one over the finish line, fourteen stopping just short. Below the bars, the promise: "I dag lanserer vi ett, med dere som kunder." No mention of the game here.
 1. Idé: validate the idea (src/slides/validate.js: first the idea itself, drawn: a truck loaded with logs drives up to a city house and unloads them at the door, one by one; below, every 14 days all winter; then the everyday idea is run through four checks one card at a time: customer, willingness to pay, competition, can you build and deliver. The last one comes back yellow: winter only, so start small. Then the bigger picture: AI covers every link of the value chain with little capital, but everyone gets the same tools, so the market fills up; the openings are a niche or a product that reaches very many customers. Illustrative answers)
 2. Plan: living spec → full scope → batched planning → instruction files
 3. Bygg: ready to build (src/slides/ready-to-build.js: a checklist, all ticked: Hva vi skal lage, Hvem er kundene?, Kjernefunksjon, Levende kravspec, Instruksjonsarkitektur; stamped GODKJENT FOR BYGGING, then "Start.") → prototypes → visual references → describe the goal → commit after every step
@@ -280,7 +280,7 @@ Part 2, Arbeidsflyt (divider "Del 2"): parallel sessions → helpers → watchdo
 Part 3, Bak kulissene (divider "Del 3"): side quest → Claude ↔ ChatGPT loop (Fab) → the same trick in the game (references → Unreal) → always working
 Part 4, Ekte prosjekter (divider "Del 4"): live projects (src/slides/projects.js) → I know a guy (src/slides/know-a-guy.js) → this deck is a web page (finale: the deck zooms out on its own to the whole talk, every name drifting between the panels). The Fab shop page (AI wrote the listing, made the images, set the price) is now a line on asset-loop's last step; src/slides/launch.js is out of the order.
 The journey (part 1) only holds slides that move the product forward; how you run the AI and the side effects live in parts 2 and 3. The corner marker shows the five stages in part 1 and the part's name in parts 2 and 3.
-Closing: takeaways (src/slides/takeaways.js), every standalone tip on one page.
+Closing: takeaways (src/slides/takeaways.js), every standalone tip on one page; then Spørsmål (src/slides/closing.js): "Takk.", "Spørsmål?" and Dagens regnskap, four cells that count up from the room's real data (people in the room, the price they set, orders and what they came to, bugs found). A cell with nothing to count shows a dash.
 Callbacks that depend on order: full scope's "Alt fungerer." sets up "Fikset!"; helpers ends with the lead breaking off to check on its helper (the watchdog, next, does that check); always working reuses the watchdog's 03:12 message; the side quest's 80 % returns in the asset loop.
 
 ## Tone
