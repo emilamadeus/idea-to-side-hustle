@@ -256,7 +256,7 @@ document.head.append(css3);
 function frameOpen(m) {
   const c = open('frame', `<p class="pl-eye">Live · ${esc(new URL(m.url).hostname)}</p>
     <h2>${esc(m.title || 'Prøv selv')}</h2>
-    <div class="pl-frame"><iframe src="${esc(m.url)}" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer" referrerpolicy="no-referrer"></iframe></div>`, m.title || 'Prøv selv');
+    <div class="pl-frame"><iframe src="${esc(m.url)}" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; publickey-credentials-get *; publickey-credentials-create *" referrerpolicy="no-referrer"></iframe></div>`, m.title || 'Prøv selv');
   c.classList.add('frame');
 }
 const css4 = document.createElement('style');

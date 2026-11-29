@@ -25,7 +25,7 @@ const IX = 620, IY = 190, IW = 840, IH = 472;
 
 export default {
   id: 'projects',
-  room: true, // step 0: every phone opens the house (a badge in the zoom-out)
+  room: true, // steps 0–1: every phone opens the site on the TV (a badge in the zoom-out)
   title: 'Prosjektene',
   steps: 3,
   notes: [
@@ -88,18 +88,25 @@ export default {
     };
 
     const s = D.stepper(ctx, { reset, play });
-    // step 0: every phone opens the shared house to walk around in (VITE_HOME_TOUR in .env.local,
-    // so the share link stays out of the public repo); it closes when the talk leaves step 0
-    const TOUR = import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/';
-    let tour = false;
+    // on the phones, the site the TV is showing, to try for themselves: step 0 the shared house
+    // (VITE_HOME_TOUR in .env.local, so the share link stays out of the public repo), step 1 the
+    // wish list; app.atladeus.com (step 2) refuses to be framed. Each closes when the talk moves on.
+    const PHONE = {
+      0: { url: import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/', title: 'Gå rundt i huset' },
+      1: { url: 'https://wish.atladeus.com/', title: 'Prøv ønskelisten' },
+    };
+    let shown = null;
     const deckStep = () => (ctx.deck?.current?.ctx === ctx ? ctx.deck.step : -1);
-    const tourOn = () => { tour = true; relaySend({ type: 'frame', url: TOUR, title: 'Gå rundt i huset' }); };
-    const tourOff = () => { if (tour) { tour = false; relaySend({ type: 'frame-end' }); } };
+    const phoneFor = (n) => {
+      if (shown === n) return;
+      if (PHONE[n]) { shown = n; relaySend({ type: 'frame', ...PHONE[n] }); }
+      else if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); }
+    };
     return {
       ...s,
-      enter(o) { s.enter(o); if (o.step === 0 && !ctx.deck?.instant && !ctx.preview) gsap.delayedCall(1.2, () => { if (deckStep() === 0) tourOn(); }); },
-      step(n, dir) { s.step(n, dir); if (n === 0 && dir < 0 && !ctx.deck?.instant) tourOn(); else tourOff(); },
-      dispose() { frame.removeAttribute('src'); tourOff(); },
+      enter(o) { s.enter(o); if (!ctx.deck?.instant && !ctx.preview) gsap.delayedCall(1.2, () => { const n = deckStep(); if (n >= 0) phoneFor(n); }); },
+      step(n, dir) { s.step(n, dir); if (!ctx.deck?.instant) phoneFor(n); },
+      dispose() { frame.removeAttribute('src'); if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); } },
     };
   },
 };
