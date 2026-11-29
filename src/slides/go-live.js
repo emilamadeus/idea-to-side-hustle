@@ -118,7 +118,7 @@ export default {
     function add(o) {
       if (orders.some((x) => x.id === o.id) || !Number.isFinite(o.lat)) return;
       orders.push(o);
-      if (step >= 2) { P.lm?.add(o, { fresh: true }); feed(o, true); reframe(); }
+      if (step >= 2) { P.lm?.add(o, { fresh: true }); feed(o, true); reframe(); D.milestone(0.6); }
       if (step >= 4) revenue(false);
     }
     // the income box: what the room has bought so far; counts up when the step plays, and

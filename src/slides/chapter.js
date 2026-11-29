@@ -98,6 +98,7 @@ export function chapter(k) {
 export function part(n, name, parts = ['Reisen', name]) {
   return {
     id: `del-${n}`,
+    mood: name, // the camera angle of the part it opens (deck.js MOODS)
     title: `Del ${n} · ${name}`,
     steps: 1,
     notes: [`Del ${n}: ${name}.`],

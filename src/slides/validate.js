@@ -213,7 +213,9 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         const I = idea();
         tl.fromTo(I.head, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.4);
-        tl.fromTo([I.ground, I.house], { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.8);
+        // built like a working drawing: the ground is ruled from the left, the house rises from it
+        tl.fromTo(I.ground, { opacity: 0, scaleX: 0, transformOrigin: '0% 50%' }, { opacity: 1, scaleX: 1, duration: 0.6, ease: 'power2.out' }, 0.7);
+        tl.fromTo(I.house, { opacity: 0, scaleY: 0.05, transformOrigin: '50% 100%' }, { opacity: 1, scaleY: 1, duration: 0.6, ease: 'back.out(1.6)' }, 1.0);
         // the truck drives up to the house with its load
         tl.fromTo([I.van, ...I.logs], { opacity: 0, x: -700 }, { opacity: 1, x: 0, duration: 1.8, ease: 'power2.out' }, 1.2);
         // and unloads at the door, one log at a time, each lifted over and set down on the stack

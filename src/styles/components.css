@@ -38,6 +38,10 @@ svg.draw > *, svg.draw g { transition: filter .5s; }
 .journey i { width: calc(var(--u) * 1.4); height: 2px; background: #4a3c30; }
 .journey .past { color: var(--muted); }
 .journey .cur { color: var(--accent); }
+.journey span { transition: color .6s; }
+.deck-journey { z-index: 5; }
+.deck-journey .jr-inner { display: flex; align-items: center; gap: calc(var(--u) * .5); }
+.deck-journey .jr-bar { position: absolute; left: 0; bottom: calc(var(--u) * -.6); height: 3px; width: 0; border-radius: 2px; background: var(--accent); opacity: 0; }
 
 /* Revision table: one row per prompt */
 .revs { display: grid; font: 400 calc(var(--u) * 1.4) / 1.3 var(--font-mono); }

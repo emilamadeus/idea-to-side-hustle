@@ -103,6 +103,22 @@ export async function start(defs, role, theme) {
   });
 }
 
+const HANDOVER = 0.32; // seconds: the old slide leaves, then the new one starts
+// Each section has its own small camera angle in the particle world (the 16:9 frame stays put, so
+// only the space around it shifts): moving between sections feels like travelling, while the
+// slides inside a section stay still. Offsets from the default camera ([0, 0, 14] → [0, 0, 0]).
+const MOODS = {
+  start: { pos: [0, 0, 0], look: [0, 0, 0] },
+  0: { pos: [-1.4, 0.6, 0], look: [-0.5, 0.3, 0] },      // Idé
+  1: { pos: [1.2, 1.4, 0.8], look: [0.4, 0.6, 0] },      // Plan: a little higher, cooler
+  2: { pos: [-1.8, -0.7, -0.6], look: [-0.6, -0.3, 0] }, // Bygg
+  3: { pos: [0.8, -1.1, -1.4], look: [0.3, -0.4, 0] },   // Kvalitet: tighter
+  4: { pos: [0, 0.5, 2.2], look: [0, 0.2, 0] },          // Lansering: wider
+  Arbeidsflyt: { pos: [2, 0.2, 0.6], look: [0.7, 0, 0] },
+  'Bak kulissene': { pos: [-2, 0.9, 0.4], look: [-0.7, 0.4, 0] },
+  'Ekte prosjekter': { pos: [0, -0.9, 1.4], look: [0, -0.3, 0] },
+};
+
 class Deck {
   constructor(defs, { stage, layer, preview, sync }) {
     Object.assign(this, { defs, stage, layer, preview, sync });
@@ -142,7 +158,12 @@ class Deck {
 
   next() {
     if (this.step < this.stepsOf(this.index) - 1) this.go(this.index, this.step + 1);
-    else if (this.index < this.defs.length - 1) this.go(this.index + 1, 0);
+    else if (this.index < this.defs.length - 1) {
+      // into a divider: travel there through the map of the whole talk (audience window only)
+      const nd = this.defs[this.index + 1];
+      if (/^(kap|del)-/.test(nd.id) && !this.preview && !this.instant && this.zoom && !this.zoom.level && this.zoom.travel(this.index + 1)) return;
+      this.go(this.index + 1, 0);
+    }
   }
 
   prev() {
@@ -155,6 +176,7 @@ class Deck {
     step = Math.max(0, Math.min(this.stepsOf(index) - 1, step));
 
     if (index === this.index) {
+      this._pending?.(); // the slide was still waiting for the old one to leave: start it now
       if (step === this.step) return;
       const d = step > this.step ? 1 : -1;
       // Jumping several steps (e.g. from the console) replays one at a time.
@@ -170,6 +192,8 @@ class Deck {
     }
 
     dir ??= index > this.index ? 1 : -1;
+    this._pending = null;
+    const handover = !!this.current;
     if (this.current) this.retire(this.current, dir);
 
     const def = this.defs[index];
@@ -184,20 +208,6 @@ class Deck {
     const help = document.createElement('p');
     help.className = def.helpAt === 'top' ? 'help top' : 'help';
     el.appendChild(help);
-    // journey marker: where on the way from idea to launch this slide sits
-    if (def.stage !== undefined && !def.id.startsWith('kap-')) {
-      const j = document.createElement('div');
-      j.className = 'journey';
-      j.innerHTML = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering']
-        .map((n, k) => `<span class="${k < def.stage ? 'past' : k === def.stage ? 'cur' : ''}">${n}</span>`).join('<i></i>');
-      el.appendChild(j);
-    } else if (def.part) {
-      // after the journey: the part's own name
-      const j = document.createElement('div');
-      j.className = 'journey';
-      j.innerHTML = `<span class="cur">${def.part}</span>`;
-      el.appendChild(j);
-    }
     this.current = { def, inst, el, ctx, help };
     this.index = index;
     this.step = step;
@@ -205,9 +215,23 @@ class Deck {
     this.emit();
 
     const tipHtml = def.pocket ? el.querySelector('.tip')?.innerHTML : null; // before enter: its text effects split the markup
-    if (inst.enter) inst.enter({ step, dir });
-    else gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.8 });
-    this.setHelp(); // after enter, so it can wait for the step's animation
+    // The handover: the old slide leaves first, then the new one starts, so two layouts never
+    // sit on top of each other. The journey marker stays put and moves its light.
+    this.marker(def);
+    this.stage.mood = MOODS[def.stage ?? def.part ?? def.mood ?? 'start'] || MOODS.start;
+    const start = () => {
+      this._pending = null;
+      if (this.current?.el !== el) return;
+      el.style.visibility = '';
+      if (inst.enter) inst.enter({ step: this.step === step ? step : this.step, dir });
+      else gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.8 });
+      this.setHelp(); // after enter, so it can wait for the step's animation
+    };
+    if (handover && !this.instant) {
+      el.style.visibility = 'hidden';
+      this._pending = start;
+      gsap.delayedCall(HANDOVER, () => { if (this._pending === start) start(); });
+    } else start();
     this.pocket(def, tipHtml, index);
     // the phones show which sheet the talk is on (dimmed, under "look at the screen")
     if (!this.preview && !this.instant) {
@@ -257,13 +281,53 @@ class Deck {
     const timeout = new Promise((r) => setTimeout(r, 2500));
     Promise.race([leave, timeout]).then(() =>
       gsap.to(s.el, {
-        opacity: 0, duration: 0.45,
+        opacity: 0, x: -24 * dir, duration: HANDOVER, ease: 'power2.in',
         onComplete: () => {
           s.ctx._dispose();
           s.inst.dispose?.();
           s.el.remove();
         },
       }));
+  }
+
+  // The journey marker (top right), one for the whole deck: Idé — Plan — Bygg — Kvalitet —
+  // Lansering while on the journey, the part's name after it, nothing on the dividers. Within the
+  // journey the light moves along to the current stage instead of the marker blinking.
+  marker(def) {
+    if (!this.journeyEl) {
+      const j = document.createElement('div');
+      j.className = 'journey deck-journey';
+      j.innerHTML = '<div class="jr-inner"></div><b class="jr-bar"></b>';
+      this.layer.appendChild(j);
+      this.journeyEl = j;
+    }
+    const j = this.journeyEl, inner = j.querySelector('.jr-inner'), bar = j.querySelector('.jr-bar');
+    const mode = def.stage !== undefined && !def.id.startsWith('kap-') ? 'stage' : def.part ? `part:${def.part}` : 'none';
+    const place = () => {
+      const cur = inner.querySelector('.cur');
+      if (!cur) { gsap.set(bar, { opacity: 0 }); return; }
+      const jb = j.getBoundingClientRect(), cb = cur.getBoundingClientRect(), f = jb.width ? j.offsetWidth / jb.width : 1;
+      return { x: (cb.left - jb.left) * f, w: cb.width * f };
+    };
+    const NAMES = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering'];
+    if (mode === 'stage' && this.journeyMode === 'stage') {
+      // same journey, next stage: the classes change (colours ease in CSS) and the bar slides
+      [...inner.querySelectorAll('span')].forEach((sp, k) => { sp.className = k < def.stage ? 'past' : k === def.stage ? 'cur' : ''; });
+      const p = place();
+      if (p) gsap.to(bar, { x: p.x, width: p.w, opacity: 1, duration: 0.7, ease: 'power3.inOut' });
+      return;
+    }
+    if (mode === this.journeyMode) return;
+    this.journeyMode = mode;
+    const fill = () => {
+      if (mode === 'stage') inner.innerHTML = NAMES.map((n, k) => `<span class="${k < def.stage ? 'past' : k === def.stage ? 'cur' : ''}">${n}</span>`).join('<i></i>');
+      else if (mode.startsWith('part:')) inner.innerHTML = `<span class="cur">${def.part}</span>`;
+      else inner.innerHTML = '';
+      const p = place();
+      if (p) gsap.set(bar, { x: p.x, width: p.w, opacity: mode === 'stage' ? 1 : 0 });
+    };
+    if (this.instant) { fill(); gsap.set(j, { opacity: mode === 'none' ? 0 : 1 }); return; }
+    gsap.to(j, { opacity: 0, duration: 0.25, onComplete: () => { fill(); if (mode !== 'none') gsap.to(j, { opacity: 1, duration: 0.45, delay: HANDOVER * 0.6 }); } });
   }
 
   toggleBlack() {

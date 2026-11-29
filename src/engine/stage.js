@@ -61,6 +61,8 @@ export function createStage(canvas, { preview = false, theme } = {}) {
   particles.uniforms.uColorA.value.set(theme.particles[0]);
   particles.uniforms.uColorB.value.set(theme.particles[1]);
   scene.add(particles.group);
+  // milestones from the slides (draw.js milestone()), only while the slide is playing for real
+  if (typeof window !== 'undefined') window.addEventListener('deck-milestone', (e) => { if (!window.deck?.instant) stage?.pulse?.(e.detail || 1); });
 
   // Camera rig: slides animate `rig`; pointer parallax is layered on top.
   const rig = { pos: new THREE.Vector3(0, 0, 14), look: new THREE.Vector3(0, 0, 0), parallax: 1 };
@@ -121,8 +123,26 @@ export function createStage(canvas, { preview = false, theme } = {}) {
     /** Register a per-frame callback. Returns an unsubscribe function. */
     tick(fn) { ticks.add(fn); return () => ticks.delete(fn); },
 
-    /** Fly the camera. pos/look are [x,y,z]. */
-    fly({ pos, look, duration = 2.4, ease = 'power3.inOut', delay = 0 } = {}) {
+    /**
+     * A milestone (a stamp lands, an order comes in, a bug is found): the particle field around
+     * the frame swells and glows for a moment. Anything can ask for it with pulse() below.
+     */
+    pulse(k = 1) {
+      const u = particles.uniforms.uSize;
+      const base = u.userData?.base ?? u.value;
+      u.userData = { base };
+      gsap.killTweensOf(u);
+      gsap.fromTo(u, { value: base * (1 + 0.55 * k) }, { value: base, duration: 1.1, ease: 'power2.out' });
+      const b0 = bloom.strength;
+      gsap.fromTo(bloom, { strength: b0 + 0.35 * k }, { strength: b0, duration: 0.9, ease: 'power2.out', overwrite: true });
+    },
+    /** Each section's own small camera angle (set by the deck); slides fly relative to it. */
+    mood: null,
+    /** Fly the camera. pos/look are [x,y,z]. raw: ignore the section's mood (the zoom-out). */
+    fly({ pos, look, duration = 2.4, ease = 'power3.inOut', delay = 0, raw = false } = {}) {
+      const m = !raw && this.mood;
+      if (m && pos) pos = pos.map((v, k) => v + m.pos[k]);
+      if (m && look) look = look.map((v, k) => v + m.look[k]);
       const tl = gsap.timeline({ delay });
       if (pos) tl.to(rig.pos, { x: pos[0], y: pos[1], z: pos[2], duration, ease }, 0);
       if (look) tl.to(rig.look, { x: look[0], y: look[1], z: look[2], duration, ease }, 0);

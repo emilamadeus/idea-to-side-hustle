@@ -230,9 +230,16 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
       g.ticks = ticks;
       return g;
     },
+    // a new conversation, which on these slides always means a new session: the old one is
+    // swept up and away and a band of light runs down the empty screen (the same motion on every
+    // slide, so the room learns to read it as "ny session")
     clear(tl, at) {
       const old = content;
-      tl.to(old, { opacity: 0, duration: 0.3 }, at);
+      tl.to(old, { y: `-=${sh * 0.35}`, opacity: 0, duration: 0.4, ease: 'power2.in' }, at);
+      const band = el('rect', { x: sx, y: sy, width: sw, height: 46, style: 'fill: rgba(255,200,140,.12)', opacity: 0, 'data-bg': '' }, view);
+      tl.fromTo(band, { opacity: 0, y: 0 }, { opacity: 1, duration: 0.12 }, at + 0.25);
+      tl.to(band, { y: sh - 46, duration: 0.45, ease: 'power1.inOut' }, at + 0.3);
+      tl.to(band, { opacity: 0, duration: 0.2 }, at + 0.65);
       content = group(view);
       cursor = top; scroll = 0;
     },
@@ -250,12 +257,20 @@ export function attempt(parent, x, y) {
   const box = el('rect', { x, y, width: 10, height: 34, rx: 17, style: 'fill: var(--accent-2); stroke: none' }, g);
   const t = text(g, x + 16, y + 23, '', 'att', { style: 'font: 700 17px var(--font-mono); letter-spacing: .12em; fill: #1a120c' });
   const set = (label) => { t.textContent = label; box.setAttribute('width', label.length * 17 * 0.6 + 32 + label.length * 17 * 0.12); };
+  let shown = false;
   return {
     g,
+    // the first label pops in; every change after that flips the badge over, like a card
     show(tl, label, at) {
-      tl.to(g, { opacity: 0, duration: 0.15 }, at);
-      tl.call(() => set(label), null, at + 0.15);
-      tl.fromTo(g, { opacity: 0, scale: 0.7, transformOrigin: '0% 50%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.5)', immediateRender: false }, at + 0.15);
+      if (!shown) {
+        shown = true;
+        tl.call(() => set(label), null, at);
+        tl.fromTo(g, { opacity: 0, scale: 0.7, transformOrigin: '0% 50%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.5)', immediateRender: false }, at);
+        return;
+      }
+      tl.to(g, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.16, ease: 'power2.in' }, at);
+      tl.call(() => set(label), null, at + 0.16);
+      tl.to(g, { scaleY: 1, opacity: 1, duration: 0.3, ease: 'back.out(2.5)' }, at + 0.16);
     },
   };
 }

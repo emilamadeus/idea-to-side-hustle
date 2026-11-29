@@ -129,7 +129,7 @@ export default {
           const b = D.g(order);
           D.el('rect', { x, y, width: BW, height: 40, rx: 4, ...FILL(c, 2.5) }, b);
           D.text(b, x + BW / 2, y + 26, n, 'bn', { 'text-anchor': 'middle', style: 'font: 700 14px var(--font-display); fill: #fff3e3' });
-          if (k) D.p(order, `M${x - GAPX + 4} ${y + 20} H${x - 4}`, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 2.5, 'data-bg': '' });
+          if (k) D.p(b, `M${x - GAPX + 4} ${y + 20} H${x - 4}`, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 2.5, 'data-bg': '' });
           tl.fromTo(b, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, 5.2 + k * 0.1);
         });
         P.last = show(tl, PLAN_FROM, 5.1, 1.6);

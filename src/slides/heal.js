@@ -192,6 +192,7 @@ export default {
         memo.hits[t.bug] = t;
         if (Object.keys(memo.hits).length >= BUGS.length) { memo.t1 = Date.now(); open = false; roomCue(false); }   // the relay closes the round itself
         heal(P.pg, t.bug);
+        D.milestone(1);
         const r = ring(P.pg, t);
         gsap.fromTo(r, { opacity: 0 }, { opacity: 1, duration: 0.25 });
         P.tags.push(tag(t, true));

@@ -125,7 +125,8 @@ export default {
         tl.fromTo(P.truck, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
         COMMITS.forEach((c, k) => {
           const at = t + 0.4 + k * 0.9;
-          tl.fromTo(P.pieces[k], { opacity: 0 }, { opacity: 1, duration: 0.25 }, at);
+          // each piece of road is laid from its left end, ahead of the truck
+          tl.fromTo(P.pieces[k], { opacity: 0, scaleX: 0, transformOrigin: '0% 50%' }, { opacity: 1, scaleX: 1, duration: 0.35, ease: 'power2.out' }, at);
           drive(tl, k, at + 0.1);
           tl.fromTo(P.cps[k].pole, { opacity: 0 }, { opacity: 1, duration: 0.2 }, at + 0.5);
           pop(tl, P.cps[k].ban, at + 0.5);

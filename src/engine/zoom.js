@@ -291,8 +291,8 @@ export function createZoom(deck, stage) {
       p.holder.visible = true;
       if (from && from.i === p.i) { p.holder.position.set(0, 0, 0); p.holder.scale.setScalar(1); p.mat.opacity = 1; }
       else if (p.mat.opacity < 0.05) { p.holder.position.set(t.x * 1.6, t.y * 1.6, t.z - 10); p.holder.scale.setScalar(t.s); }
-      gsap.to(p.holder.position, { x: t.x, y: t.y, z: t.z, duration: dur, ease: 'power3.inOut' });
-      gsap.to(p.holder.scale, { x: t.s, y: t.s, z: t.s, duration: dur, ease: 'power3.inOut' });
+      gsap.to(p.holder.position, { x: t.x, y: t.y, z: t.z, duration: dur, ease: 'power3.inOut', raw: true });
+      gsap.to(p.holder.scale, { x: t.s, y: t.s, z: t.s, duration: dur, ease: 'power3.inOut', raw: true });
       gsap.to(p.mat, { opacity: 1, duration: 0.6, delay: from && from.i === p.i ? 0 : 0.3 + Math.random() * 0.4 });
       gsap.to(p.edgeMat, { opacity: 1, duration: 0.6, delay: 0.4 });
     });
@@ -308,7 +308,7 @@ export function createZoom(deck, stage) {
     // coming out of a slide: land at the closest zoom, on that slide; scrolling out takes it from there
     if (from && L.pos[from.i]) { view.cx = L.pos[from.i].x; view.cy = L.pos[from.i].y; view.f = FMIN; }
     const cz = view.zP + view.d * view.f;
-    stage.fly({ pos: [view.cx, view.cy, cz], look: [view.cx, view.cy, view.zP], duration: dur, ease: 'power3.inOut' });
+    stage.fly({ pos: [view.cx, view.cy, cz], look: [view.cx, view.cy, view.zP], duration: dur, ease: 'power3.inOut', raw: true });
     paintEdges();
   }
 
@@ -365,7 +365,7 @@ export function createZoom(deck, stage) {
     gsap.to(p.holder.scale, { x: 1, y: 1, z: 1, duration: 1.1, ease: 'power3.inOut' });
     gsap.to(p.mat, { opacity: 1, duration: 0.3 });
     gsap.to(p.edgeMat, { opacity: 0, duration: 0.3 });
-    stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.1, ease: 'power3.inOut' });
+    stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.1, ease: 'power3.inOut' }); // back to the slide (in its section's mood)
     gsap.to(rig, { parallax: 1, duration: 1.1 });
     stage.setBloom({ strength: stage.theme.bloom.strength, duration: 1.1 });
     if (baseSize != null) gsap.to(particles.uniforms.uSize, { value: baseSize, duration: 1.1 });
@@ -647,8 +647,30 @@ export function createZoom(deck, stage) {
 
   // the finale (html-deck's last step) zooms out on its own; from there "next" carries on to the
   // next slide instead of moving between panels
-  let finale = false;
+  let finale = false, travelling = false;
   return {
+    /**
+     * Travel through the map to slide i (the deck does this on the way into a divider): pull out
+     * from the current slide, glide across to slide i's panel with a small lift in the middle, and
+     * fly into it. About four seconds. Keys are held while it travels.
+     */
+    travel(i) {
+      if (level || busy) return false;
+      travelling = true;
+      enter(2); // lands on the current slide, at the closest zoom
+      gsap.delayedCall(1.45, () => {
+        const t = layout?.pos[i];
+        if (!level || !t) { travelling = false; close(i, 0); return; }
+        sel = i; paintEdges();
+        const a = { x: view.cx, y: view.cy }, mid = { x: (a.x + t.x) / 2, y: (a.y + t.y) / 2 };
+        const z = (f) => view.zP + view.d * f;
+        stage.fly({ pos: [mid.x, mid.y, z(0.42)], look: [mid.x, mid.y, view.zP], duration: 0.9, ease: 'power2.inOut', raw: true });
+        stage.fly({ pos: [t.x, t.y, z(FMIN)], look: [t.x, t.y, view.zP], duration: 0.9, delay: 0.9, ease: 'power2.inOut', raw: true });
+        view.cx = t.x; view.cy = t.y; view.f = FMIN;
+        gsap.delayedCall(1.9, () => { travelling = false; close(i, 0); });
+      });
+      return true;
+    },
     get level() { return level; },
     get view() { return view && { ...view }; },
     out({ finale: f = false } = {}) {
@@ -660,7 +682,7 @@ export function createZoom(deck, stage) {
         if (!level || !layout) return;
         const L = layout;
         view = { cx: L.cam.look[0], cy: L.cam.look[1], zP: L.cam.look[2], d: L.cam.pos[2] - L.cam.look[2], f: 1 };
-        stage.fly({ pos: [view.cx, view.cy, view.zP + view.d], look: [view.cx, view.cy, view.zP], duration: 4.5, ease: 'power2.inOut' });
+        stage.fly({ pos: [view.cx, view.cy, view.zP + view.d], look: [view.cx, view.cy, view.zP], duration: 4.5, ease: 'power2.inOut', raw: true });
       });
     },
     in() { if (level) close(); },
@@ -670,6 +692,7 @@ export function createZoom(deck, stage) {
     open(i, step = 0) { if (level) close(i, step); else deck.go(i, step); },
     /** Handle a key while zoomed out; returns true when it was used. */
     key(e) {
+      if (travelling) return true;
       if (!level) return false;
       if (finale && ['ArrowRight', ' ', 'PageDown'].includes(e.key)) { finale = false; close(Math.min(deck.defs.length - 1, deck.index + 1), 0); return true; }
       if (finale && e.key === 'Escape') finale = false;
