@@ -90,7 +90,7 @@ export default {
       const shown = med ?? (closed ? relayState.price || 129 : '–');
       P.num.textContent = shown;
       P.kr.style.opacity = shown === '–' ? 0 : 1;
-      P.count.textContent = votes.size ? `${votes.size} ${votes.size === 1 ? 'svar' : 'svar'} · midten av salen` : 'Venter på svar';
+      P.count.textContent = votes.size ? `${votes.size} svar · medianen` : 'Venter på svar';
       if (med != null) {
         const x = xOf(med);
         P.med.style.opacity = 1;
