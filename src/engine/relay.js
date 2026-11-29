@@ -41,6 +41,9 @@ function connect() {
     // the room: everyone who joined from a phone ({ id, name, n }), in join order
     if (m.people) relayState.people = m.people;
     if (m.type === 'awards') relayState.awards = m.list || [];
+    // the orders (the closing slide counts them): the snapshot has them all, then one at a time
+    if (m.type === 'snapshot' && Array.isArray(m.orders)) relayState.orders = m.orders.slice();
+    if (m.type === 'order' && m.order && !(relayState.orders ||= []).some((o) => o.id === m.order.id)) relayState.orders.push(m.order);
     if (typeof m.price === 'number' && (m.type === 'snapshot' || m.type === 'price-set')) relayState.price = m.price; // the room's price for a sack
     if (m.type === 'price-set' && typeof m.count === 'number') relayState.priceCount = m.count; // how many set it (go-live's credits)
     if (m.type === 'joined' && m.p && !relayState.people.some((p) => p.id === m.p.id)) relayState.people = [...relayState.people, m.p];

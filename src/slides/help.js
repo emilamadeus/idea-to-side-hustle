@@ -165,6 +165,7 @@ export const HELP = {
     'Vinnerne får beskjed på telefonen.',
   ],
   takeaways: [null],
+  closing: ['Det dere gjorde i dag, i tall.'],
   arena: [
     'Telefonen er kontrollen. TV-en viser hele banen.',
     'Tre liv hver. Ringen krymper, så runden får en slutt.',

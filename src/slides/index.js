@@ -37,6 +37,7 @@ import skills from './skills.js';
 import goLive from './go-live.js';
 import ship from './ship.js';
 import awards from './awards.js';
+import closing from './closing.js';
 
 // Story order: the journey, three parts and a closing.
 //   1. The journey from idea to launch, five stages; each opens with chapter(k) and its slides get
@@ -65,7 +66,8 @@ export const slides = [
   ...STAGED.flatMap((group, k) => [chapter(k), ...group.map((s) => Object.assign(s, { stage: k }))]),
   ...PARTS.flatMap((p, k) => [part(k + 2, p.name, ['Reisen', ...PARTS.map((q) => q.name)]), ...p.slides.map((s) => Object.assign(s, { part: p.name }))]),
   awards, // the room's own data, before the closing
-  takeaways, // closing: every standalone tip on one page
+  takeaways, // every standalone tip on one page
+  closing, // thanks, questions, and the room's day in numbers
 ];
 
 // Help lines live in help.js so all on-screen copy can be edited in one place.

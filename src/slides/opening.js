@@ -5,12 +5,14 @@ import { figure, LOOK } from '../engine/characters.js';
 /*
   Cold open, right after the title: where the journey starts and where it ended up.
     0. You, and the wish: one hobby project over the finish line (a checkered flag in a thought).
-    1. Fifteen projects later: one is over the line, fourteen stop just short of it.
+    1. Fifteen projects later: one is over the line, fourteen stop just short of it. Then the
+       promise: today one more launches, with the room as its customers (go-live pays it off).
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     you        x 200–420, y 330–760; thought cloud x 380–780, y 180–440
     projects   x 860–1480: header y 176; 15 bars x 860–1400, y 210–692; finish line x 1400
+    promise    x 860–1440, y 726–760 (step 1)
 */
 
 const BX = 860, FINISH = 1400, BW = FINISH - BX, BY = 210, ROW = 33, BH = 20;
@@ -24,7 +26,7 @@ export default {
   steps: 2,
   notes: [
     'Jeg ville finne ut om AI kunne hjelpe meg å få ett hobbyprosjekt i mål.',
-    '15 prosjekter senere: ett i mål, fjorten nesten. Resten av foredraget: hvordan.',
+    '15 prosjekter senere: ett i mål, fjorten nesten. Og i dag lanserer vi ett til, med dere som kunder. Ha telefonen klar.',
   ],
 
   create(ctx) {
@@ -93,7 +95,12 @@ export default {
         D.p(check, `M${FINISH + 32} ${BY + DONE * ROW + 10} l6 6 l10 -11`, '', { style: 'fill: none; stroke: #1a120c', 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
         tl.fromTo(check, { opacity: 0, scale: 0.4, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(3)' }, 3.4);
         P.you.expr(tl, { mouth: 'grin', brows: 'raised' }, 3.6);
-        ctx.focus(tl, [g, P.you.root], 0.2);
+        // the promise: today one more goes over the line, and the room are its customers
+        const promise = D.g(svg, { 'data-unit': '' });
+        const pt = D.text(promise, BX, 752, '', 'pr', { style: 'font: 800 28px var(--font-display); letter-spacing: -.01em; fill: var(--fg)' });
+        pt.innerHTML = 'I dag lanserer vi ett, med <tspan style="fill: var(--accent)">dere</tspan> som kunder.';
+        tl.fromTo(promise, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 4.4);
+        ctx.focus(tl, [g, P.you.root, promise], 0.2);
       }
       return tl;
     };
