@@ -100,7 +100,7 @@ function finish(html, ms = 3200) {
 // ---------- price ----------
 function priceOpen(m) {
   const start = m.mine ?? m.price ?? 129;
-  const c = open('price', `<p class="pl-eye">Salen setter prisen</p>
+  const c = open('price', `<p class="pl-eye">Dere setter prisen</p>
     <h2>Hva ville du betalt for en sekk ved, levert på døra?</h2>
     <div class="pl-big"><span>${start}</span><small>kr</small></div>
     <input class="pl-range" type="range" min="50" max="300" step="10" value="${start}" aria-label="Pris i kroner">

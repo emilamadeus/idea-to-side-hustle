@@ -34,7 +34,7 @@ const ROWS = [
 const ORDER = [['Bydeler', '#7e2f45'], ['Kunder', '#55603a'], ['Abonnement', '#2f5b5a'], ['Pause', '#3c4a5c'], ['Bestilling', '#c4562a'], ['Varsler', '#9a4a22']];
 const INK = '#1a120c';
 // where each row came from: [slide id, title, picture?] (no picture: drawn live, the room's price)
-const FROM = [['validate', 'Sjekk ideen', true], ['validate', 'Sjekk ideen', true], ['price', 'Salen setter prisen', false], ['spec', 'Levende spec', true], ['md-files', 'Instruksjonsfiler', true]];
+const FROM = [['validate', 'Sjekk ideen', true], ['validate', 'Sjekk ideen', true], ['price', 'Dere setter prisen', false], ['spec', 'Levende spec', true], ['md-files', 'Instruksjonsfiler', true]];
 const PLAN_FROM = ['planning', 'Planlegg først', true];
 
 export default {

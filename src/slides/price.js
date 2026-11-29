@@ -32,7 +32,7 @@ const median = (vals) => {
 export default {
   id: 'price',
   room: true, // the room takes part from their phones (a badge in the zoom-out)
-  title: 'Salen setter prisen',
+  title: 'Dere setter prisen',
   steps: 2,
   notes: [
     'Ta frem telefonen. Hva ville dere betalt for en sekk ved, levert på døra? Dra.',
