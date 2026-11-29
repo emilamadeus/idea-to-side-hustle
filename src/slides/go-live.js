@@ -31,7 +31,7 @@ import { healCredits } from './heal.js';
 
   Layout zones (svg units):
     tip       x 80–540, y 110–240
-    step 0–2  browser x 580–1520, y 150–710 · button x 890–1210, y 735–795 (from step 1)
+    step 0–2  browser x 580–1520, y 150–710 · button x 600–920, y 735–795 (from step 1) · pencil note x 950–1230, y 735–800
               · credits (step 1) x 80–520: label y 286, three cards y 310–674, leads to the browser's edge
               (step 1: browser scaled to x 80–550, y 250–530; QR card x 876–1324, y 146–594,
                "Bestill ved." y 680, address y 728)
@@ -185,10 +185,14 @@ export default {
       // a real button: clicking it (or the clicker) takes the step
       const g = D.g(svg, { 'data-unit': '', 'data-interactive': '', style: 'cursor: pointer' });
       g.addEventListener('click', () => { if (step === 0 && ctx.deck?.step === 1) ctx.deck.next(); });
-      const glow = D.el('rect', { x: 880, y: 727, width: 340, height: 76, rx: 38, style: 'fill: #ff5a1f', opacity: 0.25 }, g);
-      D.el('rect', { x: 890, y: 735, width: 320, height: 60, rx: 30, ...FILL('#ff5a1f', 3) }, g);
-      D.text(g, 1050, 775, 'Gå live', 'gl', { 'text-anchor': 'middle', style: 'font: 800 28px var(--font-display); fill: #1a120c' });
-      return { g, glow };
+      const glow = D.el('rect', { x: 590, y: 727, width: 340, height: 76, rx: 38, style: 'fill: #ff5a1f', opacity: 0.25 }, g);
+      D.el('rect', { x: 600, y: 735, width: 320, height: 60, rx: 30, ...FILL('#ff5a1f', 3) }, g);
+      D.text(g, 760, 775, 'Gå live', 'gl', { 'text-anchor': 'middle', style: 'font: 800 28px var(--font-display); fill: #1a120c' });
+      // December: everyone in the room knows about code freeze
+      const note = D.g(svg, { 'data-unit': '' });
+      D.pencil(note, 950, 758, 'Prod-deploy i desember.', { size: 28, rotate: -2 });
+      D.pencil(note, 962, 794, 'Modig.', { size: 28, rotate: -2 });
+      return { g, glow, note };
     }
     // the QR code as one crisp path
     function qr(parent, x, y, size, pad) {
@@ -311,6 +315,7 @@ export default {
         credits(tl);
         P.btn = goButton();
         tl.fromTo(P.btn.g, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.8);
+        tl.fromTo(P.btn.note, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.6);
         tl.to(P.btn.glow, { opacity: 0.6, duration: 0.8, yoyo: true, repeat: 5 }, 2.2);
         return tl;
       }
@@ -337,7 +342,7 @@ export default {
           stage.particles.morphTo(shapes.ring(stage, { r: 7.5, tube: 0.6 }), { duration: 0.9, turbulence: 1.2 });
           setTimeout(() => stage.particles.morphTo(shapes.scatter(stage), { duration: 2.4, turbulence: 0.6 }), 1100);
         }, null, 0.15);
-        tl.to([P.btn.g, P.credits].filter(Boolean), { opacity: 0, duration: 0.3 }, 0.4);
+        tl.to([P.btn.g, P.btn.note, P.credits].filter(Boolean), { opacity: 0, duration: 0.3 }, 0.4);
         tl.to(P.win.addr, { opacity: 0, duration: 0.15 }, 0.5);
         tl.call(() => { P.win.addr.textContent = HOST; P.win.addr.setAttribute('style', 'font: 700 16px var(--font-mono); fill: var(--fg)'); }, null, 0.65);
         tl.to(P.win.addr, { opacity: 1, duration: 0.2 }, 0.66);

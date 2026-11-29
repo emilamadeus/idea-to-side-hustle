@@ -306,12 +306,18 @@ export function tokenMeter(parent, x, y, w, { max = 50, label = 'TOKENS' } = {})
  * where the rear of the wheels meets the road, about 80 wide and 48 tall. load: logs on the bed
  * (0–6). Returns the group.
  */
-export function vedTruck(parent, attrs = {}, { load = 5 } = {}) {
+export function vedTruck(parent, attrs = {}, { load = 5, tree = false } = {}) {
   const INK = '#1a120c';
   const g = group(parent, attrs);
   const f = (fill) => ({ style: `fill: ${fill}; stroke: ${INK}; stroke-linejoin: round`, 'stroke-width': 2.5 });
   el('rect', { x: 2, y: -24, width: 48, height: 14, rx: 2, ...f('#7a4a2a') }, g);
   [[10, -30], [22, -30], [34, -30], [42, -30], [16, -40], [28, -40]].slice(0, load).forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 6.5, ...f('#b07a4a') }, g));
+  // December's last run: a small Christmas tree tied on top of the logs
+  if (tree) {
+    el('rect', { x: 24, y: -48, width: 5, height: 6, ...f('#6b4a2e') }, g);
+    path(g, 'M26.5 -78 L15 -60 H20 L11 -46 H42 L33 -60 H38 Z', '', f('#3f7a46'));
+    path(g, 'M26.5 -84 l2 4 h4.5 l-3.5 3 l1.5 4.5 l-4.5 -2.8 l-4.5 2.8 l1.5 -4.5 l-3.5 -3 h4.5 Z', '', f('#ffd23f'));
+  }
   path(g, 'M50 -10 V-34 H68 L76 -22 V-10 Z', '', f('#ff7a2f'));
   path(g, 'M55 -29 H66 L71 -22 H55 Z', '', f('#7fd0ff'));
   el('rect', { x: 0, y: -12, width: 78, height: 6, rx: 2, ...f('#3a2a1e') }, g);

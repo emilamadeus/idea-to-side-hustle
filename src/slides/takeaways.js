@@ -12,7 +12,7 @@ import { vedTruck } from '../engine/props.js';
 
   Layout zones (svg units):
     tip      x 80–540, y 110–240
-    route    y 290 (truck above it, y 254–290), stations at the column centres
+    route    y 290 (truck above it, y 200–290 with its Christmas tree), stations at the column centres
     columns  five, 288 wide, centres x 224 … 1376: label y 334, tags from y 352 (264 wide, ≤ 4)
     strip    y 660–760: label x 80–280, chips x 300–1520 in two rows
 */
@@ -55,7 +55,7 @@ export default {
     const tip = ctx.$('.tip');
     let P = {};
 
-    const truck = (parent) => vedTruck(parent, { 'data-bg': '' });
+    const truck = (parent) => vedTruck(parent, { 'data-bg': '' }, { tree: true }); // the last run before Christmas
     const tag = (parent, x, y, n, text) => {
       const g = D.g(parent, { 'data-unit': '' });
       D.el('rect', { x, y, width: TW, height: TH, rx: 8, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, g);
