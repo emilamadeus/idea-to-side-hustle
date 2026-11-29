@@ -240,3 +240,11 @@ body.zoom-open .slides, body.zoom-open .deco, body.zoom-open .backdrop, body.zoo
   padding: 8px 14px; border-radius: 10px; background: rgba(15, 10, 7, .9); border: 2px solid var(--accent);
   font: 700 18px var(--font-display); color: var(--fg); white-space: nowrap; opacity: 0; transition: opacity .2s; }
 .zoom-tip.on { opacity: 1; }
+
+/* zooming into a slide: the panel's picture, laid over the frame while the slide takes over */
+.zoom-land {
+  position: absolute; left: 50%; top: 50%; z-index: 4;
+  width: var(--frame-w); height: var(--frame-h);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

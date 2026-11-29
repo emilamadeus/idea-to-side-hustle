@@ -276,7 +276,7 @@ export function createZoom(deck, stage) {
   tip.className = 'zoom-tip';
   document.body.appendChild(tip);
 
-  function apply(L, { dur = 1.4, from = null } = {}) {
+  function apply(L, { dur = 1.4, from = null, noFly = false } = {}) {
     layout = L;
     rebuildStreams(L);
     gsap.fromTo(streamMat, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: dur * 0.7 });
@@ -313,9 +313,16 @@ export function createZoom(deck, stage) {
     // view, as the slide did) and pulls straight back until its neighbours are around it; one
     // steady move, so the panel only ever gets smaller. Scrolling takes it from there.
     if (from && L.pos[from.i]) {
-      view.cx = L.pos[from.i].x; view.cy = L.pos[from.i].y; view.f = 0.45;
-      stage.fly({ pos: [view.cx, view.cy, view.zP + view.d * NEAR], look: [view.cx, view.cy, view.zP], duration: 0, raw: true });
+      const t = L.pos[from.i];
+      view.cx = t.x; view.cy = t.y; view.f = 0.45;
+      stage.fly({ pos: [t.x, t.y, landZ(t)], look: [t.x, t.y, t.z], duration: 0, raw: true });
+      // pointer parallax shifts the camera in world units: scaled to the distance, the panel
+      // moves on screen exactly as the slide did
+      gsap.killTweensOf(rig, 'parallax');
+      if (noFly) rig.parallax = t.s;
+      else gsap.fromTo(rig, { parallax: t.s }, { parallax: 3, duration: dur, ease: 'power3.inOut' });
     }
+    if (noFly) return paintEdges();
     const cz = view.zP + view.d * view.f;
     stage.fly({ pos: [view.cx, view.cy, cz], look: [view.cx, view.cy, view.zP], duration: dur, ease: 'power3.inOut', raw: true });
     paintEdges();
@@ -340,6 +347,9 @@ export function createZoom(deck, stage) {
   // in its place and shrink into the map, so the two are never shown on top of each other.
   const PRE = 0.32;
   const NEAR = 0.075; // camera distance (share of the full view) where a panel nearly fills the screen
+  // where the camera must be for panel t to cover exactly the slide frame (a panel at scale 1 does
+  // at distance 14, like the slide): landing there makes the swap to the slide invisible
+  const landZ = (t) => t.z + 14 * t.s;
   function enter(n, focus = null) {
     if (busy) return;
     if (level === 0 && !enter.ready) {
@@ -361,14 +371,55 @@ export function createZoom(deck, stage) {
       baseOpacity = particles.uniforms.uOpacity.value;
       gsap.to(particles.uniforms.uSize, { value: baseSize * 3.2, duration: 1.4 });
       stage.setBloom({ strength: 0.08, duration: 0.8 });
-      gsap.to(rig, { parallax: 3, duration: 1 });
+      if (!enter.noFly) gsap.to(rig, { parallax: 3, duration: 1 });
       gsap.to(roomFade, { v: 1, duration: 1.2, delay: 0.8 });
       sel = deck.index;
     }
     if (focus != null) sel = focus;
     level = n;
-    apply(layoutAll(), { from });
+    apply(layoutAll(), { from, noFly: !!enter.noFly });
     deck.sync?.send({ type: 'zoom', level });
+  }
+
+  // leaving the map: everything but the chosen panel fades, the field and bloom go back
+  function leave(p, dur) {
+    panels.forEach((q) => { if (q !== p) gsap.to([q.mat, q.edgeMat], { opacity: 0, duration: 0.4 }); });
+    labels.forEach((m) => gsap.to(m.material, { opacity: 0, duration: 0.3 }));
+    gsap.to(streamMat, { opacity: 0, duration: 0.3 });
+    gsap.to(roomFade, { v: 0, duration: 0.4 });
+    stage.setBloom({ strength: stage.theme.bloom.strength, duration: dur });
+    if (baseSize != null) gsap.to(particles.uniforms.uSize, { value: baseSize, duration: dur });
+    gsap.to(particles.uniforms.uOpacity, { value: baseOpacity, duration: dur });
+    gsap.to(p.edgeMat, { opacity: 0, duration: 0.3 });
+    level = 0; hover = -1; tip.classList.remove('on');
+    deck.sync?.send({ type: 'zoom', level });
+  }
+  // the camera sits exactly where the slide will be: swap the panel for the slide. A copy of the
+  // panel's picture lies over the frame for a moment and fades, so the slide (which builds itself
+  // from nothing, and fades in with its frame) takes over from the picture instead of jumping.
+  // settled: the slide starts in its finished state (a divider at the end of a trip, where the
+  // trip was the animation)
+  function land(open, step, p, { settled = false } = {}) {
+    const img = p.mat.map?.image;
+    if (img) {
+      const ov = document.createElement('img');
+      ov.src = img.src || img.toDataURL?.() || '';
+      ov.className = 'zoom-land';
+      deck.layer.parentNode.appendChild(ov);
+      gsap.to(ov, { opacity: 0, duration: 0.6, delay: settled ? 0.35 : 0.5, ease: 'power1.in', onComplete: () => ov.remove() });
+    }
+    p.mat.opacity = 0;
+    gsap.killTweensOf(rig, 'parallax'); rig.parallax = 1;
+    stage.setFrameMask(true);
+    document.body.classList.remove('zoom-open');
+    if (settled) deck.instant = true;
+    deck.go(open, step, { dir: 1, swap: true }); // the old slide is gone at once: it never shows
+    if (settled) deck.instant = false;
+    // behind the slide, at its section's camera angle already, so nothing drifts after landing
+    // (the slide's own camera move, created just now, starts from here on its first frame)
+    const m = stage.mood || { pos: [0, 0, 0], look: [0, 0, 0] };
+    rig.pos.set(m.pos[0], m.pos[1], 14 + m.pos[2]); rig.look.set(m.look[0], m.look[1], m.look[2]);
+    world.visible = false; busy = false;
   }
 
   function close(open = deck.index, step = open === deck.index ? deck.step : 0) {
@@ -376,35 +427,16 @@ export function createZoom(deck, stage) {
     busy = true;
     hover = -1; document.body.style.cursor = ''; // the panel pointer must not outlive the view
     const p = panels[open];
-    panels.forEach((q) => { if (q !== p) gsap.to([q.mat, q.edgeMat], { opacity: 0, duration: 0.4 }); });
-    labels.forEach((m) => gsap.to(m.material, { opacity: 0, duration: 0.3 }));
-    gsap.to(streamMat, { opacity: 0, duration: 0.3 });
-    gsap.to(roomFade, { v: 0, duration: 0.4 });
     p.holder.visible = true;
-    // the camera flies straight into the panel, where it stays in the map; just before it fills
-    // the view the panel dissolves, the camera slips back behind the slide, and the slide appears
     gsap.to(p.mat, { opacity: 1, duration: 0.3 });
-    gsap.to(p.edgeMat, { opacity: 0, duration: 0.3 });
+    // the camera flies straight into the panel and stops exactly where the slide will be
     const tp = layout?.pos[open];
-    if (tp) stage.fly({ pos: [tp.x, tp.y, view.zP + view.d * NEAR], look: [tp.x, tp.y, view.zP], duration: 1.1, ease: 'power3.inOut', raw: true });
-    gsap.to(rig, { parallax: 1, duration: 1.1 });
-    stage.setBloom({ strength: stage.theme.bloom.strength, duration: 1.1 });
-    if (baseSize != null) gsap.to(particles.uniforms.uSize, { value: baseSize, duration: 1.1 });
-    gsap.to(particles.uniforms.uOpacity, { value: baseOpacity, duration: 1.1 });
-    level = 0; hover = -1; tip.classList.remove('on');
-    deck.sync?.send({ type: 'zoom', level });
-    // the panel goes first, then the slide comes back; never both at once
-    gsap.to(p.mat, { opacity: 0, duration: 0.22, delay: 0.78 });
-    gsap.delayedCall(1.16, () => {
-      stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 0, raw: true }); // behind the slide, unseen
-      stage.setFrameMask(true);
-      document.body.classList.remove('zoom-open');
-      const same = open === deck.index;
-      deck.go(open, step, { dir: 1, swap: true }); // the old slide is gone at once: it never shows
-      // back in a slide: ease into its section's camera angle (a new slide does this itself)
-      if (same) stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 1.2 });
-      world.visible = false; busy = false;
-    });
+    if (tp) {
+      stage.fly({ pos: [tp.x, tp.y, landZ(tp)], look: [tp.x, tp.y, tp.z], duration: 1.1, ease: 'power3.inOut', raw: true });
+      gsap.to(rig, { parallax: tp.s, duration: 1.1, ease: 'power3.inOut' });
+    }
+    leave(p, 1.1);
+    gsap.delayedCall(1.12, () => land(open, step, p));
   }
 
   // ── pointer: hover and click ──
@@ -684,17 +716,38 @@ export function createZoom(deck, stage) {
     travel(i) {
       if (level || busy) return false;
       travelling = true;
-      enter(2); // lands on the current slide, at the closest zoom
-      gsap.delayedCall(1.45 + PRE, () => {
-        const t = layout?.pos[i];
-        if (!level || !t) { travelling = false; close(i, 0); return; }
+      const from = deck.index;
+      enter.noFly = true;
+      // the slide fades while its panel fades in at the very same place (a crossfade, no gap);
+      // the camera starts moving once the slide is gone
+      enter.ready = true; enter(2); enter.ready = false;
+      gsap.delayedCall(PRE + 0.02, () => {
+        enter.noFly = false;
+        const a = layout?.pos[from], b = layout?.pos[i];
+        if (!level || !a || !b) { travelling = false; close(i, 0); return; }
+        busy = true;
         sel = i; paintEdges();
-        const a = { x: view.cx, y: view.cy }, mid = { x: (a.x + t.x) / 2, y: (a.y + t.y) / 2 };
-        const z = (f) => view.zP + view.d * f;
-        stage.fly({ pos: [mid.x, mid.y, z(0.42)], look: [mid.x, mid.y, view.zP], duration: 0.9, ease: 'power2.inOut', raw: true });
-        stage.fly({ pos: [t.x, t.y, z(FMIN)], look: [t.x, t.y, view.zP], duration: 0.9, delay: 0.9, ease: 'power2.inOut', raw: true });
-        view.cx = t.x; view.cy = t.y; view.f = FMIN;
-        gsap.delayedCall(1.9, () => { travelling = false; close(i, 0); });
+        // one move, no stops: up out of this slide, across, and down into the next, landing
+        // exactly where the slide will be. Height rises and falls with the whole trip; the
+        // sideways glide happens mostly in the middle, where the view is widest.
+        const zA = landZ(a), zB = landZ(b), peak = view.zP + view.d * 0.42;
+        const lift = peak - Math.max(zA, zB);
+        const ss = (u) => u * u * (3 - 2 * u);
+        gsap.killTweensOf([rig.pos, rig.look]);
+        const st = { u: 0 }, DUR = 3.2, p = panels[i];
+        gsap.to(st, {
+          u: 1, duration: DUR, ease: 'sine.inOut',
+          onUpdate: () => {
+            const u = st.u, w = ss(u);
+            const x = a.x + (b.x - a.x) * w, y = a.y + (b.y - a.y) * w, lz = a.z + (b.z - a.z) * w;
+            const z = zA + (zB - zA) * u + lift * Math.sin(Math.PI * u);
+            rig.pos.set(x, y, z); rig.look.set(x, y, lz);
+            rig.parallax = (z - lz) / 14;
+          },
+          onComplete: () => { travelling = false; land(i, 0, p, { settled: true }); },
+        });
+        view.cx = b.x; view.cy = b.y; view.f = FMIN;
+        gsap.delayedCall(DUR * 0.62, () => { gsap.to(p.mat, { opacity: 1, duration: 0.3 }); leave(p, DUR * 0.38); });
       });
       return true;
     },
