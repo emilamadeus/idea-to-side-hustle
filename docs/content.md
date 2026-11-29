@@ -232,12 +232,12 @@ Point: build several versions and pick, instead of debating one.
 
 ## Where it fails [given]
 - Built: src/slides/fails.js. The firewood subscription.
-Point: confident, repeatedly wrong answers, and patching symptoms instead of the cause. Typical in long sessions.
-- Illustrative story: customers in Grünerløkka get the "veden kommer i morgen" SMS on Tuesday; the truck comes Thursday. Route plan (truth) beside the SMS days.
-  Patch 1: resend the SMS. Still Tuesday. "Fikset!"
-  Patch 2: rebuild the SMS queue. Still Tuesday. "Fikset!"
-  Patch 3: send every SMS a day later. Grünerløkka is right; Frogner now gets it on delivery day. "Fikset!!"
-  New session, asked for the cause: postcode 0552 sits under Frogner in bydeler.json. One line. Every patch removed.
+Point: confident, repeatedly wrong answers, and fixing symptoms instead of the cause. Typical in long sessions. Title: "Ny session når den bare fikser symptomer."
+- Illustrative story: customers in Grünerløkka get the "veden kommer i morgen" SMS on Tuesday; the truck comes Thursday. One row per district: LEVERES → SMS, and a tag that does the arithmetic ("✓ dagen før", or pink "2 dager før" / "samme dag").
+  Fix 1: resend the SMS. Still Tuesday. "Fikset!"
+  Fix 2: rebuild the SMS queue. Still Tuesday. "Fikset!"
+  Fix 3: send every SMS a day later. Grünerløkka turns green; Frogner's tag turns pink, "samme dag". "Fikset!!"
+  New session, asked for the cause: postcode 0552 sits under Frogner in bydeler.json, a dashed line ties it to the Grünerløkka row. One line. The stamps fall off; both tags green.
 
 ## Model and effort [given]
 - Built: src/slides/effort.js.
