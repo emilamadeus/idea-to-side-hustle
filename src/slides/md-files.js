@@ -66,7 +66,8 @@ const TX = 1020, TW = 460, TY = 186, RH = 28;
 const NEST = 1; // the nested src/CLAUDE.md: its row opens (the rows below slide down) in case 2
 const BX = 1380, KPX = 12; // size bar: 12 units per k tokens (the largest code file is 7k)
 const BIG = 30; // the one big CLAUDE.md, in k tokens
-const SECTIONS = ['## Vipps', '## Release', '## Design', '## Bydeler', '## Ruter', '## Gamle notater'];
+// the one big file: a line in capitals at the top (everyone has written one), then the sections
+const SECTIONS = ['ALDRI RØR PRODUKSJON!!! ALDRI!!!', '## Vipps', '## Release', '## Design', '## Bydeler', '## Gamle notater'];
 
 const LIT = {
   read: { row: '#ffd23f' },
@@ -165,7 +166,7 @@ export default {
       const sweep = D.el('rect', { x: TX + 30, y: by + 4, width: TW - 30, height: 26, style: 'fill: #ffd23f', opacity: 0, 'data-bg': '' }, blk);
       SECTIONS.forEach((s, k) => {
         D.text(blk, TX + 46, by + 24 + k * 28, s, 'sec', { style: 'font: 700 15px var(--font-mono); fill: #7a5a3a' });
-        D.p(blk, `M${TX + 250} ${by + 19 + k * 28} H${TX + 300 + ((k * 37) % 120)}`, '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' });
+        if (s.startsWith('##')) D.p(blk, `M${TX + 250} ${by + 19 + k * 28} H${TX + 300 + ((k * 37) % 120)}`, '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' });
       });
       P.block = { g: blk, sweep, by, bh };
       return root;

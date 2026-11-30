@@ -104,7 +104,7 @@ export default {
         P.att.show(tl, 'UTEN SKILL', 0.3);
         P.chat = chatPhone(svg, 80, 262, 440, 520, { app: 'ChatGPT', size: 17 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.3);
-        P.chat.user(tl, 'Konseptark av en middelaldersk stol. Tegnet stil, varm palett, tre vinkler, lys bakgrunn, 2048 px. Kall den stol_01 og legg den i medieval/castle/furniture.', 0.8);
+        P.chat.user(tl, 'Du er en verdensklasse konseptkunstner. Tenk steg for steg. Konseptark av en middelaldersk stol. Tegnet stil, varm palett, tre vinkler, 2048 px. Kall den stol_01 og legg den i medieval/castle/furniture. VIKTIG!!!', 0.8);
         const t = P.chat.think(tl, 1.6, 1.0);
         P.chat.reply(tl, 'Her er konseptarket.', t);
         // four requests, four looks, four names

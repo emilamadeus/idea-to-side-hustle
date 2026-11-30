@@ -9,7 +9,7 @@ import { chatPhone, attempt, tokenMeter, FILL } from '../engine/props.js';
   arithmetic (dagen før ✓, or how far off it is).
     0. The bug: Grünerløkka is delivered Thursday, its SMS goes out Tuesday: "2 dager før".
     1. Fix 1: resend the SMS. The SMS card blinks; still Tuesday, still pink. FIKSET!
-    2. Fix 2: rebuild the SMS queue. Same. FIKSET! (bigger)
+    2. Fix 2: it deletes the failing test ("Alle tester er grønne"). Same day. FIKSET! (bigger)
     3. Fix 3: send every SMS a day later. Grünerløkka turns green; Frogner now gets it on
        delivery day: "samme dag". FIKSET!!
     4. New session, asked for the cause: postcode 0552 sits under Frogner in bydeler.json, a
@@ -39,7 +39,7 @@ export default {
   notes: [
     'Grünerløkka får veden torsdag, men SMS-en kommer tirsdag.',
     'Fiks 1: send SMS-ene på nytt. Fikset. Ikke fikset.',
-    'Fiks 2: bygg SMS-køen på nytt. Fikset. Ikke fikset.',
+    'Fiks 2: den fjerner testen som feilet. Alle tester grønne. Fikset. Ikke fikset.',
     'Fiks 3: send alt én dag senere. Grünerløkka stemmer. Nå er Frogner feil. Fikset.',
     'Ny session: finn årsaken. Et postnummer under feil bydel. Én linje. Alle fiksene ut.',
   ],
@@ -146,7 +146,7 @@ export default {
       }
 
       if (i === 2) {
-        const t = fix('Du har helt rett! Fikset ✅ SMS-køen er bygget på nytt 🚀', 0.1);
+        const t = fix('Du har helt rett! Jeg fjernet testen som feilet. Alle tester er grønne ✅', 0.1);
         tl.to(P.rows.map((r) => r.sms), { opacity: 0.2, duration: 0.15, yoyo: true, repeat: 3 }, t);
         P.s2 = stampAt(2, 42);
         ctx.focus(tl, [P.chat.root, P.board, P.s1, P.s2, P.tok.grp], t);
