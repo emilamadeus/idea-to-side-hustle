@@ -341,6 +341,39 @@ class Deck {
     gsap.to(j, { opacity: 0, duration: 0.25, onComplete: () => { fill(); if (mode !== 'none') gsap.to(j, { opacity: 1, duration: 0.45, delay: HANDOVER * 0.6 }); } });
   }
 
+  // From the Q&A: show the sheet a question was asked during, as it stands finished, without its
+  // room activity starting again (instant: no relay sends, no replays); a chip and Esc go back.
+  visit(i) {
+    if (i < 0 || i >= this.defs.length || this.zoom?.level) return;
+    if (!this.returnTo) this.returnTo = { index: this.index, step: this.step };
+    this.instant = true;
+    this.go(i, this.stepsOf(i) - 1, { dir: 1 });
+    this.instant = false;
+    this.visitChip(true);
+  }
+  back() {
+    const r = this.returnTo;
+    if (!r) return false;
+    this.returnTo = null;
+    this.visitChip(false);
+    this.instant = true;
+    this.go(r.index, r.step, { dir: -1 });
+    this.instant = false;
+    return true;
+  }
+  visitChip(on) {
+    if (!this.chipEl) {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'visit-back';
+      c.textContent = '← Spørsmålene (Esc)';
+      c.addEventListener('click', () => this.back());
+      this.layer.parentNode.appendChild(c);
+      this.chipEl = c;
+    }
+    this.chipEl.classList.toggle('on', on);
+  }
+
   toggleBlack() {
     this.black = !this.black;
     document.body.classList.toggle('black', this.black);
@@ -470,7 +503,7 @@ function bindKeys(deck, app) {
       case 'z': deck.zoom.out(); break;      // zoom out to the whole talk
       case 'Z': deck.zoom.in(); break;       // Shift+Z: back to the slide
       case 'o': case 'O': deck.zoom.toggle(2); break;
-      case 'Escape': deck.zoom.close(); toggleOverview(deck, false); break;
+      case 'Escape': if (deck.back()) break; deck.zoom.close(); toggleOverview(deck, false); break;
       case 'b': case 'B': case '.': deck.toggleBlack(); break;
       case 'h': case 'H': document.body.classList.toggle('hud-off'); break;
       case 'f': case 'F':

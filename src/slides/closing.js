@@ -13,6 +13,7 @@ import { BUGS } from '../../ved/public/js/healpage.js';
     1. The questions the phones sent during the talk (no names): the numbers go, "Spørsmål?"
        shrinks to the top, and the questions fill the sheet as cards in talk order, each labelled
        with the sheet it was asked during. The grid fits the count (up to 4 × 7). New ones arrive live.
+       Click a card: the deck shows that sheet, finished (deck.visit); Esc or the chip comes back.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -67,9 +68,15 @@ export default {
       const per = Math.floor((w - 36) / (fs * 0.5)), maxLines = Math.max(1, Math.floor((h - 38) / lh));
       list.forEach((q, k) => {
         const x = AX + (k % cols) * (w + GAP), y = AY + Math.floor(k / cols) * (h + GAP);
-        const c = D.g(g, { 'data-unit': '' });
-        D.el('rect', { x, y, width: w, height: h, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, c);
-        const where = q.sheet ? `ARK ${String(q.sheet.n).padStart(2, '0')} · ${q.sheet.title}` : 'FØR START';
+        // a click shows the sheet it was asked during (deck.visit); Esc or the chip comes back here
+        const c = D.g(g, { 'data-unit': '', 'data-interactive': '', style: q.sheet ? 'cursor: pointer' : '' });
+        const box = D.el('rect', { x, y, width: w, height: h, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, c);
+        if (q.sheet) {
+          c.addEventListener('click', () => ctx.deck?.visit(q.sheet.n - 1));
+          c.addEventListener('pointerenter', () => box.setAttribute('style', 'fill: #241a13; stroke: var(--accent-2)'));
+          c.addEventListener('pointerleave', () => box.setAttribute('style', 'fill: #1d1510; stroke: var(--deco)'));
+        }
+        const where = q.sheet ? `ARK ${String(q.sheet.n).padStart(2, '0')} · ${q.sheet.title} ↗` : 'FØR START';
         D.text(c, x + 18, y + 24, where.length > per + 6 ? where.slice(0, per + 5) + '…' : where, 'qs', { style: 'font: 700 12px var(--font-mono); letter-spacing: .08em; fill: var(--accent-2)' });
         let lines = wrapQ(q.text, per);
         if (lines.length > maxLines) lines = [...lines.slice(0, maxLines - 1), lines[maxLines - 1].slice(0, per - 1) + '…'];

@@ -94,3 +94,10 @@ svg.draw text.head { font-family: var(--font-display); font-weight: 700; font-si
 svg.draw text.pencil-text { font-family: var(--font-note); font-weight: 700; fill: var(--note); }
 svg.draw .stamp-box { fill: none; stroke: var(--accent); stroke-width: 6; }
 svg.draw .stamp-text { font-family: var(--font-mono); font-weight: 700; fill: var(--accent); letter-spacing: .12em; }
+
+/* Q&A: back from a visited sheet to the questions (deck.visit / deck.back) */
+.visit-back { position: absolute; left: 50%; top: calc(var(--u) * 2.2); transform: translateX(-50%); z-index: 6;
+  padding: calc(var(--u) * .7) calc(var(--u) * 1.6); border-radius: 99px; border: 2px solid var(--accent-2);
+  background: #1d1510; color: var(--accent-2); font: 700 calc(var(--u) * 1.2) var(--font-mono); letter-spacing: .06em;
+  cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.visit-back.on { opacity: 1; pointer-events: auto; }
