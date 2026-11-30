@@ -7,7 +7,7 @@ import { relayState } from '../engine/relay.js';
 /*
   Tip: let the AI check its own work. The founder is out delivering firewood while the AI
   builds the order page; every "Ferdig!" that isn't finished stops the truck.
-    0. Attempt 1: "Lag bestillingssiden." The truck sets out. Stop 1: the phone buzzes,
+    0. Attempt 1: "Lag bestillingssiden. Make no mistakes." (the meme; the tip is the real answer to it) The truck sets out. Stop 1: the phone buzzes,
        "Ferdig!", the page has Bestill cut off on mobile. "Nei, …"
     1. Stop 2: price 0 kr. Stop 3: delivery on a Sunday. The last stop comes after dark; the
        customer has been waiting in the doorway.
@@ -152,7 +152,7 @@ export default {
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.3);
         P.r = route({ arms: 'down' });
         tl.fromTo(P.r.g, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.4);
-        P.chat.user(tl, 'Lag bestillingssiden.', 0.9);
+        P.chat.user(tl, 'Lag bestillingssiden. Make no mistakes.', 0.9);
         const t = P.chat.think(tl, 1.4, 0.8);
         P.chat.reply(tl, 'Ok. Jeg sier fra når den er ferdig.', t);
         round(tl, 0, t + 0.6);
