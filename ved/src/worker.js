@@ -586,6 +586,12 @@ export class Room {
       const prev = g.votes[v] ?? null;
       if (prev === b) return;
       g.votes[v] = b;
+      // full-scope's «Alt fungerer»: a 👍 is remembered for the award "Stolte på AI-en"
+      // (the first tap's time; changing to 🤨 takes it back)
+      if (g.card.id === 'fs-works' && this.people[v]) {
+        if (b === 'up') this.people[v].trustT ??= Date.now(); else delete this.people[v].trustT;
+        await this.ctx.storage.put('people', this.people);
+      }
       this.send('deck', { type: 'react-vote', id: g.card.id, p: this.who(v), b, prev });
       if (!this.reactTimer) this.reactTimer = setTimeout(async () => { this.reactTimer = null; await this.saveGame(); }, 400);
     }
@@ -683,6 +689,9 @@ export class Room {
     if (most) out.push({ title: 'Mest ved', voter: most[1].o.voter, name: nameOf(most[1].o.voter, most[1].o.navn), detail: `${most[1].n} sekker` });
     const arena = Object.entries(P).filter(([, p]) => p.arenaWin).sort((a, b) => b[1].arenaT - a[1].arenaT)[0];
     if (arena) out.push({ title: 'Sist igjen', voter: arena[0], name: nameOf(arena[0]), detail: 'vant arenaen' });
+    // full-scope: who gave 👍 to «Alt fungerer og er klart for produksjon» (the first to do it wins)
+    const trust = Object.entries(P).filter(([, p]) => p.trustT).sort((a, b) => a[1].trustT - b[1].trustT);
+    if (trust.length) out.push({ title: 'Stolte på AI-en', voter: trust[0][0], name: nameOf(trust[0][0]), detail: trust.length > 1 ? `og ${trust.length - 1} ${trust.length === 2 ? 'annen' : 'andre'}` : 'ga 👍 til «Alt fungerer»' });
     const early = Object.entries(P).sort((a, b) => a[1].n - b[1].n)[0];
     if (early) out.push({ title: 'Først inne', voter: early[0], name: nameOf(early[0]), detail: `først av ${Object.keys(P).length}` });
     return out;

@@ -6,7 +6,7 @@ import { relaySend, relayState } from '../engine/relay.js';
   The evening's awards, from what the room did on its phones tonight: who joined first, the
   fastest bug finder, the shop's orders, the arena's winner. Nothing is staged: an award nobody
   earned stays empty.
-    0. Six medals hang from a rail on their ribbons, face down: an outline with a question mark,
+    0. Seven medals hang from a rail on their ribbons, face down: an outline with a question mark,
        the award's name and what it is for.
     1. The relay works out the winners. One by one a light comes down on a medal, it turns to
        gold, its ribbon fills, sparks fly, and the winner's name rises under it in their colour.
@@ -15,12 +15,13 @@ import { relaySend, relayState } from '../engine/relay.js';
   Layout zones (svg units):
     tip      x 80–540, y 110–240
     rail     y 286, x 80–1520 (background)
-    medals   six columns 240 wide, centres x 200 … 1400; ribbon y 286–392, medal centre y 448 (r 56)
-    words    title y 560, name y 612, detail y 648 (each column 220 wide)
+    medals   seven columns 206 wide, centres x 183 … 1417; ribbon y 286–392, medal centre y 448 (r 56)
+    words    title y 560, name y 612, detail y 648 (each column 186 wide)
 */
 
 const AWARDS = [
   ['Først inne', 'Først til å bli med'],
+  ['Stolte på AI-en', '👍 til «Alt fungerer»'],
   ['Skarpeste øye', 'Fant feilen raskest'],
   ['Første kunde', 'Første bestilling'],
   ['Lengst unna', 'Lengst fra lageret'],
@@ -29,7 +30,8 @@ const AWARDS = [
 ];
 const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
 const RAIL = 286, MY = 448, MR = 56;
-const cxOf = (k) => 200 + k * 240;
+const COL = 1440 / 7; // seven columns across the rail
+const cxOf = (k) => 80 + COL * (k + 0.5);
 const INK = '#1a120c';
 
 export default {
@@ -125,9 +127,9 @@ export default {
         col.what.remove();
         if (won) {
           const name = String(a.name || 'Gjest');
-          D.text(col.words, col.cx, 612, name, 'an', { 'text-anchor': 'middle', style: `font: 800 ${fit(name, 36, 220)}px var(--font-display); letter-spacing: -.02em; fill: ${colorOf(a)}` });
+          D.text(col.words, col.cx, 612, name, 'an', { 'text-anchor': 'middle', style: `font: 800 ${fit(name, 36, COL - 20)}px var(--font-display); letter-spacing: -.02em; fill: ${colorOf(a)}` });
           const det = String(a.detail || '').slice(0, 28);
-          if (det) D.text(col.words, col.cx, 648, det, 'ad', { 'text-anchor': 'middle', style: `font: 700 ${fit(det, 14, 220)}px var(--font-mono); fill: var(--muted)` });
+          if (det) D.text(col.words, col.cx, 648, det, 'ad', { 'text-anchor': 'middle', style: `font: 700 ${fit(det, 14, COL - 20)}px var(--font-mono); fill: var(--muted)` });
         } else {
           D.text(col.words, col.cx, 612, 'Ingen', 'an', { 'text-anchor': 'middle', style: 'font: 800 28px var(--font-display); fill: var(--muted)' });
         }
