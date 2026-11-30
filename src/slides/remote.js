@@ -143,6 +143,16 @@ export default {
       wrap(body, 22).forEach((l, i) => D.text(n, PX + 28, y + 84 + i * 20, l, 'nb', { style: 'font: 400 15px var(--font-display); fill: #e6d8c6' }));
       return n;
     }
+    // a fingertip on the phone: a dot lands, a ring spreads and fades
+    function tap(tl, cx, cy, at) {
+      const g = D.g(P.ph.g, { 'data-bg': '' });
+      const ring = D.el('circle', { cx, cy, r: 16, style: 'fill: none; stroke: #fff3e3', 'stroke-width': 3, opacity: 0 }, g);
+      const dot = D.el('circle', { cx, cy, r: 13, style: 'fill: #fff3e3', opacity: 0 }, g);
+      tl.to(dot, { opacity: 0.55, duration: 0.08 }, at);
+      tl.to(dot, { opacity: 0, duration: 0.25 }, at + 0.22);
+      tl.fromTo(ring, { opacity: 0.8, scale: 1, svgOrigin: `${cx} ${cy}` }, { opacity: 0, scale: 2.6, svgOrigin: `${cx} ${cy}`, duration: 0.5, ease: 'power2.out', immediateRender: false }, at + 0.05);
+      tl.call(() => g.remove(), null, at + 0.7);
+    }
     // the app on the laptop, with Kamera-API stopping on a question
     function laptop(tl, at) {
       const app = codeApp(svg, AX, AY, AW, AH, { size: 18, sidebar: 200 });
@@ -185,18 +195,25 @@ export default {
         const n = notif(P.ph.g, PY + 214, 'Kamera-API venter på deg', 'Kjøre migreringen mot prod?');
         tl.fromTo(n, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.35, ease: 'back.out(2)' }, 2.3);
         tl.to(P.ph.g, { x: 4, duration: 0.05, repeat: 7, yoyo: true }, 2.4);
-        // open it on the phone: the same session
+        // tap the notification: it presses in, then the app opens on the same session
+        tap(tl, PX + PW / 2, PY + 273, 2.85);
+        tl.to(n, { scale: 0.96, svgOrigin: `${PX + PW / 2} ${PY + 273}`, duration: 0.1, yoyo: true, repeat: 1 }, 2.9);
         const a = P.ph.app;
-        D.p(a, rr(PX + 18, PY + 132, PW - 36, 116, [14, 14, 14, 14]), '', { style: `fill: #2a2412; stroke: ${WARN}`, 'stroke-width': 2.5 });
+        const qbox = D.p(a, rr(PX + 18, PY + 132, PW - 36, 116, [14, 14, 14, 14]), '', { style: `fill: #2a2412; stroke: ${WARN}`, 'stroke-width': 2.5 });
         ['Kjøre migreringen', 'mot prod?'].forEach((l, k) => D.text(a, PX + 34, PY + 162 + k * 24, l, 'pq', mono(700, 16, WARN)));
         const yes = D.g(a);
         D.p(yes, rr(PX + 34, PY + 198, 80, 36, [18, 18, 18, 18]), '', { style: 'fill: var(--accent)' });
-        D.text(yes, PX + 74, PY + 222, 'Ja', 'py', { 'text-anchor': 'middle', style: 'font: 700 16px var(--font-display); fill: #1a120c' });
-        D.p(a, rr(PX + 124, PY + 198, 80, 36, [18, 18, 18, 18]), '', { style: 'fill: #3a2f18; stroke: #6b5a2a', 'stroke-width': 2 });
-        D.text(a, PX + 164, PY + 222, 'Nei', 'pn', { 'text-anchor': 'middle', style: 'font: 700 16px var(--font-display); fill: #f3e9da' });
+        const yesT = D.text(yes, PX + 74, PY + 222, 'Ja', 'py', { 'text-anchor': 'middle', style: 'font: 700 16px var(--font-display); fill: #1a120c' });
+        const no = D.g(a);
+        D.p(no, rr(PX + 124, PY + 198, 80, 36, [18, 18, 18, 18]), '', { style: 'fill: #3a2f18; stroke: #6b5a2a', 'stroke-width': 2 });
+        D.text(no, PX + 164, PY + 222, 'Nei', 'pn', { 'text-anchor': 'middle', style: 'font: 700 16px var(--font-display); fill: #f3e9da' });
         tl.to([P.ph.lock, n], { opacity: 0, duration: 0.3 }, 3.2);
         tl.to([a, P.ph.appBg, P.ph.sbTime], { opacity: 1, duration: 0.3 }, 3.4);
-        tl.to(yes, { scale: 1.12, transformOrigin: '50% 50%', duration: 0.15, yoyo: true, repeat: 1 }, 4.0);
+        // tap Ja: the question answers back (green edge, ✓ Ja, Nei steps back)
+        tap(tl, PX + 74, PY + 216, 3.95);
+        tl.to(yes, { scale: 0.92, transformOrigin: '50% 50%', duration: 0.1, yoyo: true, repeat: 1 }, 4.0);
+        tl.call(() => { yesT.textContent = '✓ Ja'; qbox.setAttribute('style', `fill: #1f2a20; stroke: ${OK}`); }, null, 4.2);
+        tl.to(no, { opacity: 0.3, duration: 0.3 }, 4.2);
         const you = D.g(a);
         D.p(you, rr(PX + PW - 18 - 64, PY + 262, 64, 34, [16, 16, 4, 16]), '', { style: 'fill: #3a2d22' });
         D.text(you, PX + PW - 50, PY + 285, 'Ja', 'pu', { 'text-anchor': 'middle', style: 'font: 400 16px var(--font-display); fill: #f3e9da' });
