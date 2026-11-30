@@ -53,7 +53,8 @@ export function chapter(k) {
 
       const play = (i, instant) => {
         // the phones' lobby shows where we are in the talk
-        if (!instant && !ctx.deck?.instant) relaySend({ type: 'where', label: `${k + 1} · ${STAGES[k]}` });
+        // (a divider landed on from the zoom-out is drawn finished, but still says where we are)
+        if ((!instant || ctx.deck?.settle) && !ctx.deck?.instant) relaySend({ type: 'where', label: `${k + 1} · ${STAGES[k]}` });
         const tl = gsap.timeline();
         stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
@@ -113,7 +114,7 @@ export function part(n, name, parts = ['Reisen', name]) {
       const svg = D.stage(el);
       const nm = ctx.$('.ch-name');
       const play = (i, instant) => {
-        if (!instant && !ctx.deck?.instant) {
+        if ((!instant || ctx.deck?.settle) && !ctx.deck?.instant) {
           relaySend({ type: 'where', label: `Del ${n} · ${name}` });
           // the journey is over: the shop closes, and every phone goes back to the talk's page
           if (n === 2) relaySend({ type: 'close' });

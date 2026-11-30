@@ -416,9 +416,11 @@ export function createZoom(deck, stage) {
     gsap.killTweensOf(rig, 'parallax'); rig.parallax = 1;
     stage.setFrameMask(true);
     document.body.classList.remove('zoom-open');
-    if (settled) deck.instant = true;
+    // settled: drawn finished, but unlike deck.instant it still talks to the relay (a divider
+    // closes the shop, tells the phones where we are)
+    if (settled) deck.settle = true;
     deck.go(open, step, { dir: 1, swap: true }); // the old slide is gone at once: it never shows
-    if (settled) deck.instant = false;
+    if (settled) deck.settle = false;
     // behind the slide, at its section's camera angle already, so nothing drifts after landing
     // (the slide's own camera move, created just now, starts from here on its first frame)
     const m = stage.mood || { pos: [0, 0, 0], look: [0, 0, 0] };
