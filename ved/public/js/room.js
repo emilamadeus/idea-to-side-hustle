@@ -69,7 +69,7 @@ function join(name) {
 function askJoin() {
   const o = document.createElement('div');
   o.className = 'room-join';
-  o.innerHTML = `<div class="room-card"><p class="room-eye">Bli med</p><h2>Hva heter du?</h2><p>Fornavnet ditt vises på skjermen. Du kan også hoppe over.</p>
+  o.innerHTML = `<div class="room-card"><p class="room-eye">Bli med</p><h2>Hva heter du?</h2><p>Fornavnet ditt vises på skjermen. Hopper du over, får du et navn av oss.</p>
     <input type="text" maxlength="18" autocomplete="given-name" placeholder="Fornavn"><button class="room-go" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
   document.body.append(o);
   const input = $('input', o);
@@ -81,9 +81,13 @@ function askJoin() {
 function welcome(m) {
   const o = document.createElement('div');
   o.className = 'room-join';
-  o.innerHTML = `<div class="room-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><h2>Du er med${m.name ? `, ${m.name}` : ''}.</h2><p>Se opp på skjermen, og hold siden åpen.</p></div>`;
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  o.innerHTML = m.made
+    // no name given: say the one the room gave you, big, so you can find yourself on the screen
+    ? `<div class="room-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><p class="room-eye">I dag heter du</p><h2>${esc(m.name)}</h2><p>Det er deg på skjermen. Hold siden åpen.</p></div>`
+    : `<div class="room-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><h2>Du er med${m.name ? `, ${esc(m.name)}` : ''}.</h2><p>Se opp på skjermen, og hold siden åpen.</p></div>`;
   document.body.append(o);
-  setTimeout(() => { o.style.transition = 'opacity .5s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 500); }, 3200);
+  setTimeout(() => { o.style.transition = 'opacity .5s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 500); }, m.made ? 5200 : 3200);
 }
 
 // ---------- the watchdog shift ----------

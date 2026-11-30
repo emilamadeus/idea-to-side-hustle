@@ -199,7 +199,8 @@ export function stepper(ctx, { reset, play }) {
   };
   const go = (n, animate) => {
     tl?.progress(1);
-    if (ctx.deck?.instant) animate = false; // audit mode: always jump to end states
+    // audit mode, or landing from the zoom-out (settle): jump to the end state
+    if (ctx.deck?.instant || ctx.deck?.settle) animate = false;
     if (current === -1 && animate && n === 0) reset();
     if (animate && n === current + 1) { tl = run(n, false); current = n; ctx.deck?.trackStep?.(tl); return; }
     reset();

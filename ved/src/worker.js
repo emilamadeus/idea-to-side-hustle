@@ -20,7 +20,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  ← { type: 'vote-state', vote } on every change · { type: 'voted', choice, prev } ·
             { type: 'chopped', choice }
   The room (the talk's audience):
-    phone → { type: 'join', name }            first name, optional; a word filter keeps the screen clean
+    phone → { type: 'join', name }            first name, optional; a word filter keeps the screen clean;
+                                             no name gets a made-up one, unique in the room (made: true)
     deck  ← { type: 'joined', p }              p = { id, name, n } (n: join order)
     phone ← state.room (the roster) · { type: 'room-joined', p }   the lobby's orbit
     deck  → watch-start { sessions } · watch-alert { k, text } · watch-end      the room keeps watch
@@ -71,6 +72,21 @@ const BLOCK = /(faen|fitte|kuk|pikk|hore|jævl|dritt|helvete|fuck|shit|dick|cunt
 const cleanName = (v) => {
   const n = String(v ?? '').replace(/[^\p{L}\p{M} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 18);
   return n && !BLOCK.test(n) ? n : '';
+};
+// no name (skipped, or caught by the filter): a made-up one, obviously not real and different from
+// everyone else's in the room, so the person can find themselves on the screen ("Kvikk Elg")
+const ADJ = ['Kvikk', 'Lun', 'Sprek', 'Klok', 'Modig', 'Rolig', 'Blid', 'Tøff', 'Lur', 'Høflig', 'Sulten', 'Søvnig', 'Lilla', 'Grønn', 'Gul', 'Varm', 'Myk', 'Rask', 'Stille', 'Glad', 'Snill', 'Sta', 'Sjenert', 'Fersk'];
+const NOUN = ['Elg', 'Rev', 'Ugle', 'Gaupe', 'Bever', 'Måke', 'Mår', 'Vedkubbe', 'Ostehøvel', 'Brunost', 'Vaffel', 'Pepperkake', 'Nisse', 'Lusekofte', 'Termos', 'Lavvo', 'Kjøttkake', 'Fjellrev', 'Spikerpistol', 'Gummistøvel', 'Hoggestabbe', 'Tyttebær', 'Snømann', 'Polarlue'];
+// both words fresh while the lists last (no two "… Fjellrev" side by side); after that only the
+// whole name has to be unique
+const madeName = (taken) => {
+  const used = new Set([...taken].flatMap((n) => n.split(' ')));
+  const pick = (list) => { const free = list.filter((w) => !used.has(w.toLowerCase())); const from = free.length ? free : list; return from[Math.floor(Math.random() * from.length)]; };
+  for (let i = 0; i < 200; i++) {
+    const n = `${pick(ADJ)} ${pick(NOUN)}`;
+    if (!taken.has(n.toLowerCase())) return n;
+  }
+  let k = 2; while (taken.has(`gjest ${k}`)) k++; return `Gjest ${k}`;
 };
 const km = (a, b) => {
   const r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
@@ -358,7 +374,12 @@ export class Room {
       const name = cleanName(m.name);
       const known = this.people[a.voter];
       const p = known ?? { n: Object.keys(this.people).length + 1, t: Date.now(), chops: 0 };
-      p.name = name;
+      if (name) { p.name = name; p.made = false; }
+      else if (!(known?.made && known.name)) {
+        // a made-up name, unique in the room (a reconnecting phone keeps the one it got)
+        const taken = new Set(Object.entries(this.people).filter(([v]) => v !== a.voter).map(([, q]) => String(q.name || '').toLowerCase()));
+        p.name = madeName(taken); p.made = true;
+      }
       this.people[a.voter] = p;
       await this.ctx.storage.put('people', this.people);
       this.send('deck', { type: 'joined', p: this.person(a.voter), again: !!known });
@@ -660,7 +681,7 @@ export class Room {
   }
 
   // ---- the room ----
-  person(v) { const p = this.people[v]; return p && { id: v.slice(0, 6), name: p.name || '', n: p.n }; }
+  person(v) { const p = this.people[v]; return p && { id: v.slice(0, 6), name: p.name || '', n: p.n, made: !!p.made }; }
   // the break as a phone sees it: time left rather than a clock time (phones' clocks differ);
   // a break that ended over half an hour ago is over
   pauseFor() {
