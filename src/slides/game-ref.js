@@ -16,10 +16,10 @@ const PHOTO_Y = 270;
 
 export default {
   id: 'game-ref',
-  title: 'Referanser i spillet',
+  title: 'Fra konseptark til spill',
   steps: 2,
   notes: [
-    'Samme grep i spillet: konseptark og detaljer laget i ChatGPT.',
+    'Slik har det fungert i praksis: konseptark og detaljer laget i ChatGPT.',
     'Og slik ble det i Unreal.',
   ],
 
@@ -27,7 +27,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Spillet</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Samme grep<br>i <em>spillet</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Fra konseptark<br>til <em>spill</em>.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
