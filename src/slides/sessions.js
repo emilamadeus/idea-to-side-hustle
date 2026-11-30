@@ -4,7 +4,7 @@ import { codeApp } from '../engine/console.js';
 
 /*
   Tip: one session per task, plus one master session that talks to the others and keeps the
-  overview. Shown in the Claude Code app. (The id stays 'kitchen' from an older version.)
+  overview. Shown in the Claude Code app.
     0. One session gets everything: eight tasks, one done; the timer runs, the context fills,
        and your own messages pile up.
     1. A new window: one session per task in the sidebar, and a master session that follows
@@ -20,7 +20,7 @@ const AX = 560, AY = 150, AW = 920, AH = 610;
 const TASKS = ['Innlogging', 'Varsler', 'Kamera-API', 'Tester', 'Eksport', 'Mørk modus', 'Fakturaer', 'Søk'];
 
 export default {
-  id: 'kitchen',
+  id: 'sessions',
   title: 'Parallelle sessions',
   steps: 3,
   notes: [

@@ -60,7 +60,7 @@ export const HELP = {
     'Sirkelen viser nøyaktig hvilken knapp du mener.',
     'En ny session gjør skjermbildet om til prompts.',
   ],
-  kitchen: [
+  sessions: [
     'Én session gjør alt i rekkefølge. Køen vokser.',
     'Én session per oppgave. Master-sessionen vet hvem som venter.',
     'Du svarer der det trengs. Resten jobber parallelt.',

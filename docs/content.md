@@ -79,7 +79,7 @@ Point: ~/.claude/CLAUDE.md holds what is true of you in every project, and every
 - Takeaway: "Global CLAUDE.md om deg".
 
 ## Parallel sessions with a master session [given]
-- Built: src/slides/kitchen.js.
+- Built: src/slides/sessions.js.
 Point: one session per task, plus one master session that talks to the others and keeps the overview.
 - Storyboard [agreed]: the Claude Code app (session list left, conversation right), src/engine/console.js.
   1. One session ("Alt i én") gets all eight tasks: one ticked, the timer runs to 47 min, the context fills, your own "Hvor langt har du kommet?" and "Hallo?" pile up.
