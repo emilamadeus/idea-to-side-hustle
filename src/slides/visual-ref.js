@@ -77,7 +77,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Visuelle referanser</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Et <em>bilde</em> slår<br>en beskrivelse.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*2.7)">Lag et <em>referansebilde</em><br>før du bygger.</h2>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
     let P = {};
