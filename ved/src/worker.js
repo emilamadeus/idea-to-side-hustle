@@ -40,6 +40,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← pick-start { …, mine } · pick-end      phone → pick { b }
             deck ← pick-vote { id, p, b, prev }
     phone → question { text }                 a question for the Q&A, any time during the talk (no name shown)
+            phone ← question-ok · question-no { why: 'slow' | 'bad' }
             deck ← question { q: { id, text, t } } · the snapshot carries questions: [...]
     deck  → frame { url, title } · frame-end  a live site on every phone (only *.atladeus.com), until frame-end
             phone ← frame { url, title } · frame-end
@@ -367,10 +368,12 @@ export class Room {
     }
     if (['price', 'heal-circle', 'clicker-next', 'react', 'pick'].includes(m.type) && a.voter) return this.phoneGame(ws, a.voter, m);
     if (m.type === 'question' && a.voter) {
-      // a question for the Q&A: kept short and clean, at most one every 10 s per phone, no name
+      // a question for the Q&A: kept short and clean, at most one every 3 s per phone, no name
       const text = String(m.text ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
       const now = Date.now();
-      if (text.length < 3 || BLOCK.test(text) || now - (a.qT || 0) < 10000 || this.questions.length >= 100) return;
+      // never silent: the phone says "Sendt" only on question-ok, and explains anything else
+      if (now - (a.qT || 0) < 3000) { ws.send(JSON.stringify({ type: 'question-no', why: 'slow' })); return; }
+      if (text.length < 3 || BLOCK.test(text) || this.questions.length >= 100) { ws.send(JSON.stringify({ type: 'question-no', why: 'bad' })); return; }
       a.qT = now; ws.serializeAttachment(a);
       const q = { id: crypto.randomUUID().slice(0, 8), text, t: now };
       this.questions.push(q);

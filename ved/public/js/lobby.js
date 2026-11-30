@@ -180,8 +180,17 @@ function ask() {
     const text = ta.value.trim();
     if (text.length < 3) { ta.focus(); return; }
     if (!window.vedSend?.({ type: 'question', text })) { msg.textContent = 'Ingen kobling. Prøv igjen om litt.'; msg.style.color = '#ff9cb8'; return; }
-    ta.value = ''; show(false); msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt.';
+    ask.last = text; ta.value = ''; show(false); msg.style.color = '#a8927c'; msg.textContent = 'Sender …';
   });
+}
+// the relay's answer: only now is it sent; a refused one comes back into the field
+function asked(m) {
+  if (!el) return;
+  const msg = $('.lb-ask-msg', el);
+  if (m.type === 'question-ok') { msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt. Du kan sende flere.'; return; }
+  msg.style.color = '#ff9cb8';
+  msg.textContent = m.why === 'slow' ? 'Vent et par sekunder, og send igjen.' : 'Det spørsmålet kom ikke med. Prøv å skrive det om.';
+  $('.lb-ask-form textarea', el).value = ask.last || ''; $('.lb-ask-form', el).hidden = false; $('.lb-ask-open', el).hidden = true;
 }
 function size() {
   if (!el) return;
@@ -400,6 +409,7 @@ window.vedHook = (m) => {
   if (typeof m.where === 'string') setWhere(m.where);
   if (m.type === 'where') setWhere(m.label);
   if (m.type === 'room-joined' && m.p) addPerson(m.p);
+  if (m.type === 'question-ok' || m.type === 'question-no') asked(m);
   if (m.type === 'me' && m.me) addPerson(m.me);
   if (m.type === 'room-reset') setRoom([]);
   if (typeof m.talk === 'boolean') setTalk(m.talk, m.tips);
