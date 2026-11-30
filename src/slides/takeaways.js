@@ -24,14 +24,14 @@ import { relaySend, onRelay } from '../engine/relay.js';
 
 const STAGES = [
   { stage: 'Idé', tips: ['Sjekk ideen før du starter'] },
-  { stage: 'Plan', tips: ['La AI-en føre en levende spec', 'Definer hele scopet før du starter', 'La AI-en legge planen', 'Del opp instruksjonsfilene'] },
+  { stage: 'Plan', tips: ['La agenten føre en levende spec', 'Definer hele scopet før du starter', 'La agenten legge planen', 'Del opp instruksjonsfilene'] },
   { stage: 'Bygg', tips: ['Se flere forslag før du velger retning', 'Lag et referansebilde før du bygger', 'Beskriv målet, ikke veien', 'Commit etter hvert steg'] },
-  { stage: 'Kvalitet', tips: ['La den sjekke sitt eget arbeid', 'Vis feilen på et skjermbilde', 'Ny session når den bare fikser symptomer'] },
+  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer'] },
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [
   'Én session per oppgave', 'Global CLAUDE.md for vanene dine', 'Hjelpere til research, ikke jobben', 'En vakt hvert 10. minutt', 'Varsel når sessionen trenger deg',
-  'Medium effort er nok', 'Gjør det du gjentar til en skill', 'La AI-en følge andre team', 'Claude og ChatGPT via én fil',
+  'Medium effort er nok', 'Gjør det du gjentar til en skill', 'La agenten følge andre team', 'Claude og ChatGPT via én fil',
 ];
 const ROUTE = 290, X0 = 100, X1 = 1500;
 const cx = (k) => 224 + k * 288;

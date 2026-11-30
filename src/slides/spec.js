@@ -61,7 +61,7 @@ export default {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Spec</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">La AI-en føre en<br><em>levende spec</em>.</h2>
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">La agenten føre en<br><em>levende spec</em>.</h2>
       <iframe class="sp-real" src="" style="position:absolute;left:calc(var(--u)*${(PX + 2) / 16});top:calc(var(--u)*${(PY + 46) / 16});width:calc(var(--u)*${(PW - 4) / 16});height:calc(var(--u)*${(PH - 48) / 16});border:0;border-radius:0 0 calc(var(--u)*.6) calc(var(--u)*.6);opacity:0;pointer-events:none;background:#16100b"></iframe>`;
     const svg = D.stage(el);
     const tip = ctx.$('.tip');
