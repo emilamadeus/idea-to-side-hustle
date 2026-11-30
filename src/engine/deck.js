@@ -117,6 +117,7 @@ const MOODS = {
   Arbeidsflyt: { pos: [2, 0.2, 0.6], look: [0.7, 0, 0] },
   'Bak kulissene': { pos: [-2, 0.9, 0.4], look: [-0.7, 0.4, 0] },
   'Ekte prosjekter': { pos: [0, -0.9, 1.4], look: [0, -0.3, 0] },
+  Avslutning: { pos: [0, 0.4, 1.8], look: [0, 0.2, 0] },          // wide and calm
 };
 
 class Deck {
