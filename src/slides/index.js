@@ -61,7 +61,9 @@ const STAGED = [
   [ship, goLive],                               // Lansering
 ];
 const PARTS = [
-  { name: 'Arbeidsflyt', slides: [sessions, globalMd, helpers, watchdog, remote, effort, skills, gateway] },
+  // the app slides (sessions, global-md, helpers, watchdog, remote) are broken up by drawn ones (effort, skills);
+  // helpers stays right before watchdog, which catches the helper that never reported back
+  { name: 'Arbeidsflyt', slides: [sessions, globalMd, effort, helpers, watchdog, skills, remote, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
   { name: 'Ekte prosjekter', slides: [projects, knowAGuy] }, // launch.js (the Fab shop page) folded into asset-loop's last step
   { name: 'Avslutning', slides: [takeaways, awards, finish, htmlDeck, closing] }, // finish: the opening's chart, a 16th bar over the line
