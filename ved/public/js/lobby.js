@@ -5,6 +5,8 @@
 // strip, one line says to watch the screen, and the title block shows the sheet the talk is on.
 // Nothing here asks for attention; a room activity lights the phone up (js/wake.js) when it is time.
 // The relay still collects the talk's tips (def.pocket) for the end of the talk.
+// During the talk a quiet "Still et spørsmål" waits under the screen: questions go to the relay,
+// without a name, and the closing slide shows them for the Q&A.
 // When the shop opens, the orbit collapses into one point, the point flashes in the winning
 // design's colour, and the shop appears out of it.
 const $ = (s, r = document) => r.querySelector(s);
@@ -87,6 +89,19 @@ css.textContent = `
   @keyframes lb-sweep { 0%, 55% { transform: translateX(-150px); } 85%, 100% { transform: translateX(170px); } }
   .lb-screen .dot { animation: lb-dot 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes lb-dot { 50% { opacity: .45; transform: scale(.8); } }
+  .lb-ask { margin-top: 5svh; display: grid; justify-items: center; gap: 10px; }
+  .lb-ask-open { border: 1.5px solid rgba(255,190,120,.3); background: rgba(36,26,19,.7); color: #dcc4a6; border-radius: 99px; padding: 11px 20px;
+    font: 700 15px 'Bricolage Grotesque', sans-serif; cursor: pointer; touch-action: manipulation; }
+  .lb-ask-form { width: min(100%, 360px); display: grid; gap: 10px; }
+  .lb-ask [hidden] { display: none !important; }
+  .lb-ask-form textarea { width: 100%; box-sizing: border-box; resize: none; border-radius: 14px; border: 2px solid rgba(255,190,120,.35); background: #1d1510; color: #fff3e3;
+    padding: 12px 14px; font: 600 16px/1.35 'Bricolage Grotesque', sans-serif; outline: none; }
+  .lb-ask-form textarea:focus { border-color: #ffd23f; }
+  .lb-ask-row { display: flex; gap: 10px; justify-content: flex-end; }
+  .lb-ask-row button { border: 0; border-radius: 99px; padding: 10px 18px; font: 800 15px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
+  .lb-ask-row .lb-ask-x { background: transparent; color: #a8927c; }
+  .lb-ask-row [type=submit] { background: linear-gradient(180deg, #ffb25e, #ff5a1f); color: #1a0d07; }
+  .lb-ask-msg { min-height: 18px; margin: 0; font: 600 13px 'Bricolage Grotesque', sans-serif; color: #8fe3a2; }
   .lb-look span { font-weight: 700; font-size: 22px; letter-spacing: -.01em; text-shadow: 0 0 24px rgba(255,150,70,.35); }
   .lb-screen { filter: drop-shadow(0 0 14px rgba(255,140,60,.35)); }
   .lobby.out .lb-top, .lobby.out .lb-hero, .lobby.out .lb-foot, .lobby.out .lb-count { transition: opacity .5s, transform .7s cubic-bezier(.6,0,.4,1); opacity: 0; }
@@ -137,10 +152,15 @@ function mount() {
         <circle class="dot" cx="134" cy="40" r="4" fill="#ff7a2f"/>
         <rect class="sweep" x="0" y="0" width="60" height="100" fill="url(#lbSweep)" transform="translate(-150 0)" style="transform-box: view-box"/>
       </g>
-    </svg><span>Følg med på skjermen</span></p></div>
+    </svg><span>Følg med på skjermen</span></p>
+      <div class="lb-ask"><button type="button" class="lb-ask-open">Still et spørsmål</button>
+        <form class="lb-ask-form" hidden><textarea maxlength="200" rows="3" placeholder="Spørsmålet ditt. Vises uten navn."></textarea>
+          <div class="lb-ask-row"><button type="button" class="lb-ask-x">Avbryt</button><button type="submit">Send</button></div></form>
+        <p class="lb-ask-msg"></p></div></div>
     <div class="lb-foot"><p class="lb-hint">Hold siden åpen. Den skifter av seg selv.</p>
       <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div><small>Dato</small><b>10.12.26</b></div></div></div>`;
   document.body.append(el);
+  ask();
   cv = $('canvas', el); cx = cv.getContext('2d');
   size(); live(liveOn); setWhere(where); renderTalk(false);
   document.title = TITLE;
@@ -148,6 +168,20 @@ function mount() {
   document.documentElement.classList.add('lobby-on');
   shown = people.length; $('.lb-count b', el).textContent = shown;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+// a question for the Q&A: open the field, send, done (no name goes with it)
+function ask() {
+  const box = $('.lb-ask', el), open = $('.lb-ask-open', box), form = $('.lb-ask-form', box), ta = $('textarea', form), msg = $('.lb-ask-msg', box);
+  const show = (on) => { form.hidden = !on; open.hidden = on; if (on) { msg.textContent = ''; ta.focus(); } };
+  open.addEventListener('click', () => show(true));
+  $('.lb-ask-x', form).addEventListener('click', () => show(false));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = ta.value.trim();
+    if (text.length < 3) { ta.focus(); return; }
+    if (!window.vedSend?.({ type: 'question', text })) { msg.textContent = 'Ingen kobling. Prøv igjen om litt.'; msg.style.color = '#ff9cb8'; return; }
+    ta.value = ''; show(false); msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt.';
+  });
 }
 function size() {
   if (!el) return;

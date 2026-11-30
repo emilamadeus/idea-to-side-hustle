@@ -39,6 +39,7 @@ import goLive from './go-live.js';
 import ship from './ship.js';
 import awards from './awards.js';
 import closing from './closing.js';
+import finish from './finish.js';
 
 // Story order: the journey, three parts and a closing.
 //   1. The journey from idea to launch, five stages; each opens with chapter(k) and its slides get
@@ -63,7 +64,7 @@ const PARTS = [
   { name: 'Arbeidsflyt', slides: [kitchen, globalMd, helpers, watchdog, remote, effort, skills, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
   { name: 'Ekte prosjekter', slides: [projects, knowAGuy] }, // launch.js (the Fab shop page) folded into asset-loop's last step
-  { name: 'Avslutning', slides: [takeaways, awards, htmlDeck, closing] },
+  { name: 'Avslutning', slides: [takeaways, awards, finish, htmlDeck, closing] }, // finish: the opening's chart, a 16th bar over the line
 ];
 export const slides = [
   title,

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { figure, LOOK } from '../engine/characters.js';
+import { BARS, DONE } from '../engine/projectbars.js';
 
 /*
   Cold open, right after the title: where the journey starts and where it ended up.
@@ -11,14 +12,13 @@ import { figure, LOOK } from '../engine/characters.js';
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     you        x 200–420, y 330–760; thought cloud x 380–780, y 180–440
-    projects   x 860–1480: header y 176; 15 bars x 860–1400, y 210–692; finish line x 1400
+    projects   x 860–1480: header y 176; 15 bars x 860–1400, y 210–692 (four named on the fill); finish line x 1400
     promise    x 860–1440, y 726–760 (step 1)
 */
 
 const BX = 860, FINISH = 1400, BW = FINISH - BX, BY = 210, ROW = 33, BH = 20;
-// how far each unfinished project got: all close, none over
-const DONE = 6; // the finished one, seventh on the list
-const NEAR = [0.9, 0.84, 0.94, 0.88, 0.92, 0.86, 0.95, 0.83, 0.9, 0.93, 0.87, 0.91, 0.85, 0.96];
+// how far each project got (src/engine/projectbars.js): all close, one over. Four carry a name:
+// the ones part 4 shows (their bars light up there), and the game at its 80 %.
 
 export default {
   id: 'opening',
@@ -85,7 +85,9 @@ export default {
           D.el('rect', { x: BX, y, width: BW, height: BH, rx: 6, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2 }, bar);
           const done = k === DONE;
           const f = D.el('rect', { x: BX + 2, y: y + 2, width: 0, height: BH - 4, rx: 4, style: `fill: ${done ? '#8fe3a2' : '#a8774c'}` }, bar);
-          fills.push([f, done ? 1 : NEAR[k - (k > DONE ? 1 : 0)]]);
+          // the name sits on the fill, in ink: it shows as the bar grows past it
+          if (BARS[k].label) D.text(bar, BX + 12, y + 15, BARS[k].label, 'bl', { style: 'font: 700 14px var(--font-display); fill: #1a120c' });
+          fills.push([f, BARS[k].v]);
           tl.fromTo(bar, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4 + k * 0.05);
         }
         // they all slow down just before the line; only one gets there

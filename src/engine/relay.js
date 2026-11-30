@@ -43,6 +43,10 @@ function connect() {
     if (m.type === 'awards') relayState.awards = m.list || [];
     // the orders (the closing slide counts them): the snapshot has them all, then one at a time
     if (m.type === 'snapshot' && Array.isArray(m.orders)) relayState.orders = m.orders.slice();
+    // the room's questions for the Q&A (the closing slide shows them)
+    if (m.type === 'snapshot' && Array.isArray(m.questions)) relayState.questions = m.questions.slice();
+    if (m.type === 'question' && m.q && !(relayState.questions ||= []).some((q) => q.id === m.q.id)) relayState.questions.push(m.q);
+    if (m.type === 'roster' && Array.isArray(m.people) && !m.people.length) relayState.questions = []; // the room was emptied: a new run
     if (m.type === 'order' && m.order && !(relayState.orders ||= []).some((o) => o.id === m.order.id)) relayState.orders.push(m.order);
     if (typeof m.price === 'number' && (m.type === 'snapshot' || m.type === 'price-set')) relayState.price = m.price; // the room's price for a sack
     if (m.type === 'price-set' && typeof m.count === 'number') relayState.priceCount = m.count; // how many set it (go-live's credits)
@@ -59,8 +63,8 @@ connect();
 
 // The TV's cue that a room activity is open: a yellow phone cell in the title block. It follows
 // the commands that open and close an activity on the phones; a slide without def.room clears it.
-const CUE_ON = ['price-open', 'heal-start', 'clicker-start', 'arena-open', 'vote-open', 'sudden-start', 'watch-start', 'react-start', 'frame'];
-const CUE_OFF = ['price-close', 'heal-end', 'clicker-end', 'arena-end', 'vote-close', 'watch-end', 'reset', 'people-reset', 'react-end', 'frame-end'];
+const CUE_ON = ['price-open', 'heal-start', 'clicker-start', 'arena-open', 'vote-open', 'sudden-start', 'watch-start', 'react-start', 'pick-start', 'frame'];
+const CUE_OFF = ['price-close', 'heal-end', 'clicker-end', 'arena-end', 'vote-close', 'watch-end', 'reset', 'people-reset', 'react-end', 'pick-end', 'frame-end'];
 export function roomCue(on) {
   if (typeof document === 'undefined') return;
   document.body.classList.toggle('room-on', !!on);

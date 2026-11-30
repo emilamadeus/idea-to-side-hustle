@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
+import { miniBars } from '../engine/projectbars.js';
 import { paperCard } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
 
@@ -12,13 +13,14 @@ import { relaySend } from '../engine/relay.js';
     tip        x 80–540, y 110–240
     card       x 80–540, y 300–520 (what it is)
     link       x 80–540, y 560–610
+    bars       x 80–540, y 646–766: the opening's fifteen projects, small; this site's bar lit (name left)
     window     x 600–1480, y 150–670 (16:9 content 840×472 at x 620, y 190)
 */
 
 const SITES = [
-  { url: 'home.atladeus.com', rows: ['Plantegning inn,', '3D-hjem ut. Gå rundt', 'i det i førsteperson.'] },
-  { url: 'wish.atladeus.com', rows: ['Ønskeliste for jul:', 'dine ønsker og gavene', 'du planlegger.'] },
-  { url: 'app.atladeus.com', noFrame: true, rows: ['Bygg hjemmet i 3D.', 'Styr de ekte enhetene', 'inni modellen.'] },
+  { bar: 'Huset', url: 'home.atladeus.com', rows: ['Plantegning inn,', '3D-hjem ut. Gå rundt', 'i det i førsteperson.'] },
+  { bar: 'Ønskelista', url: 'wish.atladeus.com', rows: ['Ønskeliste for jul:', 'dine ønsker og gavene', 'du planlegger.'] },
+  { bar: 'Smarthjemmet', url: 'app.atladeus.com', noFrame: true, rows: ['Bygg hjemmet i 3D.', 'Styr de ekte enhetene', 'inni modellen.'] },
 ];
 const WX = 600, WY = 150, WW = 880, WH = 520;
 const IX = 620, IY = 190, IW = 840, IH = 472;
@@ -84,6 +86,11 @@ export default {
       const card = paperCard(svg, 80, 300, 460, site.url.toUpperCase(), site.rows, { size: 22, lineGap: 14 });
       tl.fromTo(card, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.4);
       P.card = card;
+      // the opening's chart, small: this one is among the fourteen that almost made it
+      if (P.bars) tl.to(P.bars, { opacity: 0, duration: 0.25 }, 0);
+      const bars = miniBars(svg, 260, 646, 270, { lit: site.bar, labelX: 248 });
+      tl.fromTo(bars, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
+      P.bars = bars;
       return tl;
     };
 

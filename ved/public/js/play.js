@@ -4,6 +4,7 @@
 //   clicker you hold the deck's next button, for one click
 //   react   a message from the slide (a colleague's status, Claude's report) and one tap to react
 //   frame   one of the speaker's live sites, full screen, to try while it is on the TV
+//   pick    one tip from the talk's list: the one you will try tomorrow (the TV counts the room's picks)
 // Messages come through window.vedHook (chained after vote.js, lobby.js and room.js).
 import { pageSVG, BUGS, W as PW, H as PH } from './healpage.js';
 const $ = (s, r = document) => r.querySelector(s);
@@ -250,6 +251,32 @@ css3.textContent = `
 `;
 document.head.append(css3);
 
+// ---------- pick ----------
+// The talk's tips as a list; tap the one you will try tomorrow. You can change your mind; the last
+// tap counts. The list stays on the phone after the talk ends the round, your pick marked.
+function pickOpen(m) {
+  const c = open('pick', `<p class="pl-eye">Grepene</p>
+    <h2>${esc(m.title || 'Velg ett')}</h2>
+    <div class="pl-picks">${(m.items || []).map((b) => `<button type="button" data-k="${esc(b.k)}"${m.mine === b.k ? ' class="on"' : ''}>${esc(b.label)}</button>`).join('')}</div>
+    <p class="pl-msg">${m.mine ? 'Valgt. Se opp på skjermen.' : 'Trykk på ett.'}</p>`, m.title || 'Velg ett grep');
+  c.classList.add('pick');
+  c.querySelectorAll('.pl-picks button').forEach((btn) => btn.addEventListener('click', () => {
+    c.querySelectorAll('.pl-picks button').forEach((x) => x.classList.toggle('on', x === btn));
+    send({ type: 'pick', b: btn.dataset.k });
+    $('.pl-msg', c).textContent = 'Valgt. Se opp på skjermen.';
+    buzz(25);
+  }));
+}
+const cssPick = document.createElement('style');
+cssPick.textContent = `
+  .pl.pick { justify-content: flex-start; }
+  .pl-picks { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; align-content: start; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
+  .pl-picks button { text-align: left; padding: 13px 16px; border-radius: 14px; border: 2px solid rgba(255,190,120,.22); background: #241a13; color: #fff3e3;
+    font: 700 16px/1.25 'Bricolage Grotesque', sans-serif; cursor: pointer; touch-action: manipulation; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .pl-picks button.on { border-color: #ffd23f; background: #2e2412; box-shadow: 0 0 0 5px rgba(255,210,63,.16); }
+`;
+document.head.append(cssPick);
+
 // ---------- frame ----------
 // A live site from the speaker's projects, to try on the phone while the TV shows it. No close
 // button: the talk closes it (frame-end) when it moves on.
@@ -327,9 +354,15 @@ const handle = (m) => {
   if (m.type === 'stack-end' || m.type === 'room-reset' || m.type === 'reset') stackEnd();
   if (m.type === 'clicker') clicker();
   if (m.type === 'react-start') reactOpen(m);
+  if (m.type === 'pick-start') pickOpen(m);
   if (m.type === 'frame') frameOpen(m);
   if (m.type === 'frame-end' && kind === 'frame') close();
   if (m.type === 'react-end' && kind === 'react') close();
+  if (m.type === 'pick-end' && kind === 'pick') {
+    // the round is over: the pick stays on the phone a while, as the thing to try tomorrow
+    const on = card?.querySelector('.pl-picks button.on');
+    if (on) finish(`<p class="pl-eye">Ditt grep</p><h2>${esc(on.textContent)}</h2><p>Prøv det i morgen.</p>`, 20000); else close();
+  }
   if (m.type === 'clicker-done') finish('<p class="pl-eye">Fjernkontrollen</p><h2>Takk!</h2><p>Se opp på skjermen.</p>', 2400);
   if (m.type === 'clicker-end' && kind === 'clicker') close();
   if (m.type === 'room-reset' || m.type === 'reset') close(true);

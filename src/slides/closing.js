@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { relayState } from '../engine/relay.js';
+import { relayState, onRelay } from '../engine/relay.js';
 import { healCredits } from './heal.js';
 import { BUGS } from '../../ved/public/js/healpage.js';
 
@@ -10,11 +10,14 @@ import { BUGS } from '../../ved/public/js/healpage.js';
   shows a dash.
     0. "Spørsmål?" rises; the four cells count up one after another: how many joined, the price
        the room set, the orders and what they came to, the bugs the room found.
+    1. The questions the phones sent during the talk (no names), as cards in place of the
+       numbers: up to six, oldest first, "+ n til" for the rest. New ones arrive live.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     question   centred, y 250–440 (DOM)
     ledger     x 240–1360, y 540–700: label y 528, four cells 280 wide
+    questions  step 1: x 240–1360, y 500–770: label y 528, six cards 550 × 66 in two columns
 */
 
 const LX = 240, LY = 548, CW = 280, CH = 150;
@@ -23,8 +26,12 @@ const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
 export default {
   id: 'closing',
   title: 'Spørsmål',
-  steps: 1,
-  notes: ['Takk. Spørsmål? Tallene er det salen gjorde i dag.'],
+  room: true, // the questions come from the phones
+  steps: 2,
+  notes: [
+    'Takk. Spørsmål? Tallene er det salen gjorde i dag.',
+    'Dette er spørsmålene dere sendte underveis. Vi starter der.',
+  ],
 
   create(ctx) {
     const { el, stage, shapes, fx } = ctx;
@@ -37,10 +44,41 @@ export default {
     const svg = D.stage(el);
     const tip = ctx.$('.tip'), q = ctx.$('.cl-q');
 
-    const reset = () => { svg.innerHTML = ''; };
+    let P = {};
+    const reset = () => { svg.innerHTML = ''; P = {}; };
 
-    const play = () => {
+    // the room's questions as cards: two columns, up to six, oldest first
+    const QX = [240, 810], QY = 548, QW = 550, QH = 66, QG = 12;
+    const wrapQ = (t, n) => t.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l != null && (l + ' ' + w).length <= n) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+    function questions(fresh = false) {
+      P.qs?.remove();
+      const list = relayState.questions || [];
+      const g = D.g(svg, { 'data-unit': '' });
+      D.text(g, 240, QY - 20, 'FRA TELEFONENE', 'ql', { style: 'font: 700 15px var(--font-mono); letter-spacing: .18em; fill: var(--muted)' });
+      if (!list.length) D.text(g, 240, QY + 40, 'Ingen sendt ennå.', 'qn', { style: 'font: 600 24px var(--font-display); fill: var(--muted)' });
+      list.slice(0, 6).forEach((q, k) => {
+        const x = QX[k % 2], y = QY + Math.floor(k / 2) * (QH + QG);
+        const c = D.g(g, { 'data-unit': '' });
+        D.el('rect', { x, y, width: QW, height: QH, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, c);
+        let lines = wrapQ(q.text, 52);
+        if (lines.length > 2) lines = [lines[0], lines[1].slice(0, 49) + '…'];
+        lines.forEach((l, i) => D.text(c, x + 20, y + (lines.length > 1 ? 28 + i * 24 : 40), l, 'qt', { style: 'font: 600 18px var(--font-display); fill: var(--fg)' }));
+        if (fresh && k === list.length - 1) gsap.fromTo(c, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 });
+      });
+      if (list.length > 6) D.text(g, 1360, QY - 20, `+ ${list.length - 6} til`, 'qm', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: var(--accent-2)' });
+      P.qs = g;
+      return g;
+    }
+
+    const play = (i) => {
       const tl = gsap.timeline();
+      if (i === 1) {
+        tl.to(P.ledger, { opacity: 0, y: -10, duration: 0.35 }, 0);
+        tl.call(() => { P.ledger?.remove(); }, null, 0.4);
+        const g = questions();
+        tl.fromTo(g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.4);
+        return tl;
+      }
       stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
       stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
       tl.add(fx.rise(tip, { stagger: 0.02 }), 0);
@@ -59,6 +97,7 @@ export default {
         ['FEIL FUNNET', found, (v) => `${Math.round(v)} av ${BUGS.length}`, found ? 'av salen' : ''],
       ];
       const ledger = D.g(svg, { 'data-unit': '' });
+      P.ledger = ledger;
       D.text(ledger, LX, LY - 20, 'DAGENS REGNSKAP', 'll', { style: 'font: 700 15px var(--font-mono); letter-spacing: .18em; fill: var(--muted)' });
       D.el('rect', { x: LX, y: LY, width: CW * 4, height: CH, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5 }, ledger);
       tl.fromTo(ledger, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5 }, 1.0);
@@ -77,6 +116,9 @@ export default {
       return tl;
     };
 
-    return D.stepper(ctx, { reset, play });
+    const s = D.stepper(ctx, { reset, play });
+    // a question that arrives while they are on screen joins them
+    const off = onRelay((m) => { if (m.type === 'question' && P.qs?.isConnected) questions(true); });
+    return { ...s, dispose() { off(); s.dispose?.(); } };
   },
 };

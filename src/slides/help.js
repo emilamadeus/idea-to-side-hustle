@@ -170,7 +170,11 @@ export const HELP = {
     'Vinnerne får beskjed på telefonen.',
   ],
   takeaways: [null],
-  closing: ['Det dere gjorde i dag, i tall.'],
+  closing: ['Det dere gjorde i dag, i tall.', 'Spørsmålene dere sendte underveis.'],
+  finish: [
+    'Femten prosjekter. Ett kom i mål.',
+    'Hver bit er en bestilling fra dere.',
+  ],
   arena: [
     'Telefonen er kontrollen. TV-en viser hele banen.',
     'Tre liv hver. Ringen krymper, så runden får en slutt.',

@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
+import { miniBars } from '../engine/projectbars.js';
 
 /*
   The same trick in the game (Bak kulissene): give it a picture, not a list. The real
@@ -9,6 +10,7 @@ import * as D from '../engine/draw.js';
 
   Layout zones (svg units):
     tip     x 80–540, y 110–240
+    bars    x 780–1160, y 112–232: the opening's fifteen projects, small; the game's bar lit at 80 % (name left, to x 768)
     photos  left x 100–720, right x 840–1500, y 270–683; labels y 718
 */
 const MEDIA = './media/visual-ref/';
@@ -58,6 +60,9 @@ export default {
         P.details = photo('details-chatgpt', 840, 620, 413, 'DETALJER · CHATGPT');
         tl.fromTo(P.concept, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
         tl.fromTo(P.details, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 1.0);
+        // the opening's chart, small: the game is the bar that stopped at 80 %
+        const bars = miniBars(svg, 780, 112, 380, { lit: 'Spillet', labelX: 768, note: '80 %' });
+        tl.fromTo(bars, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.4);
       }
       if (i === 1) {
         // one leaves before the next arrives: the detail grid out, the game in
