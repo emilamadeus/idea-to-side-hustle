@@ -41,7 +41,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             deck ← pick-vote { id, p, b, prev }
     phone → question { text }                 a question for the Q&A, any time during the talk (no name shown)
             phone ← question-ok · question-no { why: 'slow' | 'bad' }
-            deck ← question { q: { id, text, t } } · the snapshot carries questions: [...]
+            deck ← question { q: { id, text, t, sheet: { n, title } } } · the snapshot carries questions: [...]
     deck  → frame { url, title } · frame-end  a live site on every phone (only *.atladeus.com), until frame-end
             phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
@@ -375,7 +375,9 @@ export class Room {
       if (now - (a.qT || 0) < 3000) { ws.send(JSON.stringify({ type: 'question-no', why: 'slow' })); return; }
       if (text.length < 3 || BLOCK.test(text) || this.questions.length >= 100) { ws.send(JSON.stringify({ type: 'question-no', why: 'bad' })); return; }
       a.qT = now; ws.serializeAttachment(a);
-      const q = { id: crypto.randomUUID().slice(0, 8), text, t: now };
+      // which sheet the talk was on when it was asked (the deck sends 'sheet' on every slide)
+      const sh = this.sheet ? { n: this.sheet.n, title: this.sheet.title } : null;
+      const q = { id: crypto.randomUUID().slice(0, 8), text, t: now, sheet: sh };
       this.questions.push(q);
       await this.ctx.storage.put('questions', this.questions);
       this.send('deck', { type: 'question', q });

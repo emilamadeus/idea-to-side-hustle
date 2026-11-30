@@ -10,14 +10,15 @@ import { BUGS } from '../../ved/public/js/healpage.js';
   shows a dash.
     0. "Spørsmål?" rises; the four cells count up one after another: how many joined, the price
        the room set, the orders and what they came to, the bugs the room found.
-    1. The questions the phones sent during the talk (no names), as cards in place of the
-       numbers: up to six, oldest first, "+ n til" for the rest. New ones arrive live.
+    1. The questions the phones sent during the talk (no names): the numbers go, "Spørsmål?"
+       shrinks to the top, and the questions fill the sheet as cards in talk order, each labelled
+       with the sheet it was asked during. The grid fits the count (up to 4 × 7). New ones arrive live.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     question   centred, y 250–440 (DOM)
     ledger     x 240–1360, y 540–700: label y 528, four cells 280 wide
-    questions  step 1: x 240–1360, y 500–770: label y 528, six cards 550 × 66 in two columns
+    questions  step 1: "Spørsmål?" scaled to y ~90–160; label y 196; cards x 80–1520, y 214–774
 */
 
 const LX = 240, LY = 548, CW = 280, CH = 150;
@@ -45,27 +46,37 @@ export default {
     const tip = ctx.$('.tip'), q = ctx.$('.cl-q');
 
     let P = {};
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; P = {}; gsap.set(q, { clearProps: 'transform' }); };
 
-    // the room's questions as cards: two columns, up to six, oldest first
-    const QX = [240, 810], QY = 548, QW = 550, QH = 66, QG = 12;
+    // the room's questions as cards, in talk order (the sheet each came during, then time), each
+    // labelled with that sheet. The grid fits the count: 2 columns for a few, up to 4 × 7 for many.
+    const AX = 80, AY = 214, AW = 1440, AH = 560, GAP = 12;
     const wrapQ = (t, n) => t.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l != null && (l + ' ' + w).length <= n) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
-    function questions(fresh = false) {
+    function questions(freshId = null) {
       P.qs?.remove();
-      const list = relayState.questions || [];
+      const all = (relayState.questions || []).slice().sort((a, b) => (a.sheet?.n ?? 999) - (b.sheet?.n ?? 999) || a.t - b.t);
       const g = D.g(svg, { 'data-unit': '' });
-      D.text(g, 240, QY - 20, 'FRA TELEFONENE', 'ql', { style: 'font: 700 15px var(--font-mono); letter-spacing: .18em; fill: var(--muted)' });
-      if (!list.length) D.text(g, 240, QY + 40, 'Ingen sendt ennå.', 'qn', { style: 'font: 600 24px var(--font-display); fill: var(--muted)' });
-      list.slice(0, 6).forEach((q, k) => {
-        const x = QX[k % 2], y = QY + Math.floor(k / 2) * (QH + QG);
+      D.text(g, AX, AY - 18, 'FRA TELEFONENE', 'ql', { style: 'font: 700 15px var(--font-mono); letter-spacing: .18em; fill: var(--muted)' });
+      if (all.length) D.text(g, AX + AW, AY - 18, `${all.length} ${all.length === 1 ? 'SPØRSMÅL' : 'SPØRSMÅL'}`, 'qc', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); letter-spacing: .14em; fill: var(--accent-2)' });
+      if (!all.length) D.text(g, AX, AY + 40, 'Ingen sendt ennå.', 'qn', { style: 'font: 600 24px var(--font-display); fill: var(--muted)' });
+      const cols = all.length <= 4 ? 2 : all.length <= 12 ? 3 : 4;
+      const maxRows = 7, list = all.slice(0, cols * maxRows);
+      const rows = Math.max(1, Math.ceil(list.length / cols));
+      const w = (AW - (cols - 1) * GAP) / cols, h = Math.min(120, (AH - (rows - 1) * GAP) / rows);
+      const fs = cols <= 2 ? 20 : cols === 3 ? 17 : 15, lh = Math.round(fs * 1.3);
+      const per = Math.floor((w - 36) / (fs * 0.5)), maxLines = Math.max(1, Math.floor((h - 38) / lh));
+      list.forEach((q, k) => {
+        const x = AX + (k % cols) * (w + GAP), y = AY + Math.floor(k / cols) * (h + GAP);
         const c = D.g(g, { 'data-unit': '' });
-        D.el('rect', { x, y, width: QW, height: QH, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, c);
-        let lines = wrapQ(q.text, 52);
-        if (lines.length > 2) lines = [lines[0], lines[1].slice(0, 49) + '…'];
-        lines.forEach((l, i) => D.text(c, x + 20, y + (lines.length > 1 ? 28 + i * 24 : 40), l, 'qt', { style: 'font: 600 18px var(--font-display); fill: var(--fg)' }));
-        if (fresh && k === list.length - 1) gsap.fromTo(c, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 });
+        D.el('rect', { x, y, width: w, height: h, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, c);
+        const where = q.sheet ? `ARK ${String(q.sheet.n).padStart(2, '0')} · ${q.sheet.title}` : 'FØR START';
+        D.text(c, x + 18, y + 24, where.length > per + 6 ? where.slice(0, per + 5) + '…' : where, 'qs', { style: 'font: 700 12px var(--font-mono); letter-spacing: .08em; fill: var(--accent-2)' });
+        let lines = wrapQ(q.text, per);
+        if (lines.length > maxLines) lines = [...lines.slice(0, maxLines - 1), lines[maxLines - 1].slice(0, per - 1) + '…'];
+        lines.forEach((l, i) => D.text(c, x + 18, y + 26 + lh + i * lh, l, 'qt', { style: `font: 600 ${fs}px var(--font-display); fill: var(--fg)` }));
+        if (freshId && q.id === freshId) gsap.fromTo(c, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 });
       });
-      if (list.length > 6) D.text(g, 1360, QY - 20, `+ ${list.length - 6} til`, 'qm', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: var(--accent-2)' });
+      if (all.length > list.length) D.text(g, AX + AW, AY + AH + 22, `+ ${all.length - list.length} til`, 'qm', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: var(--accent-2)' });
       P.qs = g;
       return g;
     }
@@ -73,10 +84,13 @@ export default {
     const play = (i) => {
       const tl = gsap.timeline();
       if (i === 1) {
+        // the numbers go, "Spørsmål?" shrinks to the top, and the room's questions fill the sheet
         tl.to(P.ledger, { opacity: 0, y: -10, duration: 0.35 }, 0);
         tl.call(() => { P.ledger?.remove(); }, null, 0.4);
+        const u = el.clientWidth / 100;
+        tl.to(q, { scale: 0.36, y: -10.5 * u, transformOrigin: '50% 0%', duration: 0.6, ease: 'power3.inOut' }, 0.1);
         const g = questions();
-        tl.fromTo(g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.4);
+        tl.fromTo(g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
         return tl;
       }
       stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
@@ -118,7 +132,7 @@ export default {
 
     const s = D.stepper(ctx, { reset, play });
     // a question that arrives while they are on screen joins them
-    const off = onRelay((m) => { if (m.type === 'question' && P.qs?.isConnected) questions(true); });
+    const off = onRelay((m) => { if (m.type === 'question' && P.qs?.isConnected) questions(m.q?.id); });
     return { ...s, dispose() { off(); s.dispose?.(); } };
   },
 };
