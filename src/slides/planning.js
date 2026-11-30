@@ -7,7 +7,9 @@ import { chatPhone, attempt, tokenMeter, FILL } from '../engine/props.js';
   idea stage. Step 0 asks for what a founder would, in that order: ordering, a subscription
   every 14 days, pause in January, one district at a time; each breaks what is built.
     0. Attempt 1: one task at a time. Each new task needs something under an earlier one,
-       so the stack comes apart and is rebuilt. Twice.
+       so the stack comes apart and is rebuilt, three times. Every rewrite leaves a mark on
+       the block (a crack, then tape) and it goes back a little further off-centre: at the end the
+       top block (rewritten three times) is the most patched and crooked; the bottom one is clean.
     1. Attempt 2 (new session): the whole product spec goes in with the prompt (goal, users,
        all six features, requirements, what is left out), "kun planlegging" in auto mode. The
        spec opens: what has to work, in your words and your order. The AI asks what it needs
@@ -70,15 +72,26 @@ export default {
       const b = D.g(g, { 'data-unit': '' });
       D.el('rect', { x: 0, y: 0, width: BW, height: BH, rx: 4, ...FILL(COLORS[name], 2.5) }, b);
       D.text(b, BW / 2, BH / 2 + 8, name, 'bk', { 'text-anchor': 'middle', style: 'font: 800 24px var(--font-display); fill: #fff3e3' });
+      // the marks a rewrite leaves, hidden until it happens: a crack, tape across a corner, a second crack
+      const ink = { style: 'fill: none; stroke: #1a120c; stroke-linecap: round; stroke-linejoin: round', 'stroke-width': 3 };
+      b.scars = [
+        D.p(b, 'M14 2 l8 13 l-6 10 l9 15 l-5 12', '', { ...ink, opacity: 0 }),
+        (() => { const t = D.g(b, { opacity: 0 }); D.el('rect', { x: BW - 50, y: 8, width: 40, height: 12, rx: 2, transform: `rotate(20 ${BW - 30} 14)`, style: 'fill: #e9dcc0; stroke: #b9a88f', 'stroke-width': 1.5, opacity: 0.92 }, t); return t; })(),
+        D.p(b, `M${BW - 14} ${BH - 2} l-7 -12 l8 -9 l-5 -14`, '', { ...ink, opacity: 0 }),
+      ];
+      b.rewrites = 0;
       return b;
     };
     const at = (k) => ({ x: BX, y: BASE - (k + 1) * BH });
     // place blocks in order (bottom first), animated
     // rebuild bottom-up, one block at a time: rise to its level beside the stack, then slide in
+    // a rewritten block goes back a little crooked, and shows its marks
+    const NUDGE = [0, 10, -14, 20]; // sideways, so blocks never cut into each other
     const stack = (tl, blocks, t) => blocks.forEach((b, k) => {
-      const s0 = t + k * 0.5;
+      const s0 = t + k * 0.5, n = Math.min(3, b.rewrites);
       tl.to(b, { y: at(k).y, rotation: 0, duration: 0.22, ease: 'power2.out' }, s0);
-      tl.to(b, { x: at(k).x, duration: 0.24, ease: 'power2.inOut' }, s0 + 0.22);
+      tl.to(b, { x: at(k).x + NUDGE[n], duration: 0.24, ease: 'power2.inOut' }, s0 + 0.22);
+      b.scars.slice(0, n).forEach((sc) => tl.to(sc, { opacity: 1, duration: 0.2 }, s0 + 0.4));
     });
     const drop = (tl, b, k, t) => {
       gsap.set(b, { x: at(k).x, y: 120, opacity: 0 });
@@ -90,6 +103,7 @@ export default {
     const scatter = (tl, blocks, t) => {
       const piles = [0, 0];
       blocks.forEach((b, k) => {
+        b.rewrites += 1; // it will be rebuilt: one more mark
         const side = k % 2, n = piles[side]++;
         const s0 = t + k * 0.3;
         tl.to(b, { x: side ? 1250 : 640, duration: 0.25, ease: 'power2.out' }, s0);

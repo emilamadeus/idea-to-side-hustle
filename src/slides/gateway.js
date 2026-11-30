@@ -9,16 +9,17 @@ import { chatPhone, paperCard, FILL } from '../engine/props.js';
     1. Build 410 arrives: privacy mode and snapshots unload; two rows flip to KAN BYGGES.
     2. Build 411 arrives with nothing for cameras and rolls straight through. Nothing flips.
     3. Build 412: recordings unload; motion still blocked.
-  Meanwhile your pile of unread changelogs grows.
+  Meanwhile your pile of unread changelogs grows: real documents, each its build and a pink ULEST.
     4. The design asks for exclusion zones. Asked first, the AI reads the gateway source:
        there are none, only a privacy mask. Nobody builds against something that doesn't exist.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     chat       x 80–520, y 262–560
-    changelogs x 110–470, y 600–770
+    changelogs x 110–470, y 580–770 (the pile grows downward)
     board      x 600–1480, y 150–400
-    track      x 560–1480, y 440–690 (clipped to this band); step 4: design card x 620–1060, stamp x 1080–1400
+    track      x 560–1480, y 440–690 (clipped to this band); step 4: design card x 620–1060, the gateway's code
+               x 1100–1480, y 450–552, stamp under it (centre 1290, 630)
 */
 
 const FEATS = ['Privacy mode i appen', 'Snapshots i appen', 'Opptak i appen', 'Bevegelsesvarsler'];
@@ -113,11 +114,17 @@ export default {
       for (let k = 0; k < 6; k++) D.el('circle', { cx: 30 + k * 76, cy: RAIL - 8, r: 14, ...FILL('#1a120c') }, t);
       return { t, crates };
     }
-    function changelog(g, k) {
+    // a changelog as a real document: its build in the header, a few lines, and nobody read it
+    function changelog(g, k, n) {
       const c = D.g(g, { 'data-bg': '' });
-      const x = 130 + (k % 2) * 24, y = 750 - k * 34;
-      D.el('rect', { x, y: y - 60, width: 300, height: 60, rx: 3, transform: `rotate(${(k % 3) - 1.5} ${x + 150} ${y - 30})`, style: 'fill: #fff3e3; stroke: #b9a88f', 'stroke-width': 2 }, c);
-      D.p(c, `M${x + 20} ${y - 40} h150 M${x + 20} ${y - 22} h210`, '', { style: 'fill: none; stroke: #b9a88f', 'stroke-width': 4 });
+      const x = 130 + (k % 2) * 24, y = 640 + k * 34, r = (k % 3) - 1.5; // newer on top, lower: every build number stays readable
+      const doc = D.g(c, { transform: `rotate(${r} ${x + 150} ${y - 30})` });
+      D.el('rect', { x, y: y - 60, width: 300, height: 60, rx: 3, style: 'fill: #fff3e3; stroke: #1a120c', 'stroke-width': 2 }, doc);
+      D.text(doc, x + 14, y - 41, `BUILD ${n} · CHANGELOG`, 'cl', { style: 'font: 700 12px var(--font-mono); letter-spacing: .06em; fill: #1a120c' });
+      D.p(doc, `M${x + 14} ${y - 27} h120 M${x + 14} ${y - 15} h160`, '', { style: 'fill: none; stroke: #b9a88f', 'stroke-width': 3 });
+      const st = D.g(doc, { transform: `rotate(-8 ${x + 248} ${y - 22})` });
+      D.el('rect', { x: x + 212, y: y - 34, width: 72, height: 22, rx: 3, style: 'fill: none; stroke: #e0436f', 'stroke-width': 2.5 }, st);
+      D.text(st, x + 248, y - 18, 'ULEST', 'cu', { 'text-anchor': 'middle', style: 'font: 800 13px var(--font-mono); letter-spacing: .12em; fill: #e0436f' });
       return c;
     }
 
@@ -154,7 +161,7 @@ export default {
         tl.to(tr.t, { x: 720, duration: 1.2, ease: empty ? 'none' : 'power2.out' }, 0);
         P.last.set(tl, String(b.n), 0.6, '#ffd23f');
         // a changelog lands on your pile every time
-        const c = changelog(P.logs, P.nlogs++);
+        const c = changelog(P.logs, P.nlogs++, b.n);
         tl.fromTo(c, { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.4, ease: 'bounce.out' }, 0.4);
         let t = 1.2;
         if (empty) {
@@ -191,11 +198,18 @@ export default {
         P.chat.user(tl, 'Designet vil ha eksklusjonssoner. Kan vi bygge det?', 0.8);
         const t = P.chat.think(tl, 1.5, 1.5);
         P.chat.reply(tl, 'Nei. Gateway-koden har bare privacy mask, ingen soner.', t);
-        const strike = D.p(svg, 'M636 576 L900 572', 'pencil', { 'data-bg': '' });
+        const strike = D.p(svg, 'M634 584 L864 580', 'pencil', { 'data-bg': '' });
         tl.add(D.drawOn(strike, { duration: 0.4 }), t + 0.6);
-        const st = D.stamp(D.g(svg, { 'data-unit': '' }), 1230, 575, 'FINNES IKKE', { size: 34, rotate: -5 });
+        // what the agent read: the gateway's own code, open beside the design
+        const code = D.g(svg, { 'data-unit': '' });
+        D.el('rect', { x: 1100, y: 450, width: 380, height: 102, rx: 8, style: 'fill: #12100d; stroke: var(--deco)', 'stroke-width': 2 }, code);
+        D.text(code, 1118, 474, 'gateway/src/privacy.ts', 'gf', { style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
+        D.text(code, 1118, 506, 'privacyMask: Rect[]', 'g1', { style: 'font: 700 18px var(--font-mono); fill: #8fe3a2' });
+        D.text(code, 1118, 538, '// soner: ingen', 'g2', { style: 'font: 700 18px var(--font-mono); fill: #ff6f9c' });
+        tl.fromTo(code, { opacity: 0, x: 12 }, { opacity: 1, x: 0, duration: 0.4 }, t - 0.2);
+        const st = D.stamp(D.g(svg, { 'data-unit': '' }), 1290, 630, 'FINNES IKKE', { size: 34, rotate: -5 });
         tl.add(D.slam(st), t + 1.0);
-        ctx.focus(tl, [card, strike, st.parentNode, P.chat.root], 0.2);
+        ctx.focus(tl, [card, strike, st.parentNode, code, P.chat.root], 0.2);
       }
       return tl;
     };

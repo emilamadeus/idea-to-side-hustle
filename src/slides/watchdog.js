@@ -19,8 +19,15 @@ import { relaySend, onRelay } from '../engine/relay.js';
   a Fortsett button; the card under the clock shows who answered first and how fast, or that
   nobody did. Step 6 ends the shift.
 
+  The night is drawn, not just counted: a window under the title goes from moon and stars to dawn
+  as the clock runs. Each round a flashlight beam sweeps the session rows; the problem shows as a
+  sign on its row (a padlock between two rows that wait on each other, zzz, a red RAM gauge, an
+  unread envelope from a helper) and leaves when the master has sorted it. The log comments.
+
   Layout zones (svg units):
     tip        x 80–540, y 110–240
+    window     x 80–520, y 268–438 (the night outside)
+    signs      on the sidebar rows, x 760–806 (rows y 236 / 294 / 352 / 410, 50 tall)
     clock      x 80–520, y 470–610 (time + round)
     room card  x 80–520, y 640–760 (live only)
     app        x 560–1480, y 150–760
@@ -86,12 +93,80 @@ export default {
     });
 
     const reset = () => { svg.innerHTML = ''; P = {}; };
+
+    // ---- the night outside: a window that goes from moon and stars to dawn ----
+    const WX = 80, WY = 268, WW = 440, WH = 170;
+    const progress = (k) => (ROUNDS[k] - ROUNDS[0]) / (ROUNDS[6] - ROUNDS[0]);
+    function windowArt() {
+      const g = D.g(svg, { 'data-unit': '' });
+      const id = `wd-sky-${Math.random().toString(36).slice(2, 7)}`;
+      D.el('rect', { x: WX, y: WY, width: WW, height: WH }, D.el('clipPath', { id }, g));
+      const sky = D.g(g, { 'clip-path': `url(#${id})` });
+      D.el('rect', { x: WX, y: WY, width: WW, height: WH, style: 'fill: #0b1428' }, sky);
+      const grad = D.el('linearGradient', { id: `${id}-d`, x1: 0, y1: 1, x2: 0, y2: 0 }, D.el('defs', {}, g));
+      D.el('stop', { offset: 0, 'stop-color': '#ff8a3d' }, grad); D.el('stop', { offset: 0.45, 'stop-color': '#c9705a' }, grad); D.el('stop', { offset: 1, 'stop-color': '#2b3a5e' }, grad);
+      P.dawn = D.el('rect', { x: WX, y: WY, width: WW, height: WH, style: `fill: url(#${id}-d)`, opacity: 0 }, sky);
+      P.stars = D.g(sky);
+      [[112, 296, 2.2], [168, 330, 1.6], [236, 290, 2], [300, 318, 1.5], [372, 300, 2.2], [430, 336, 1.7], [488, 296, 1.5], [140, 372, 1.4], [460, 380, 1.6]]
+        .forEach(([cx, cy, r]) => D.el('circle', { cx, cy, r, style: 'fill: #fff3e3' }, P.stars));
+      P.moon = D.g(sky);
+      D.p(P.moon, 'M0 -22 a22 22 0 1 0 22 26 a18 18 0 1 1 -22 -26 Z', '', { style: 'fill: #ffd23f' });
+      // rooftops on the horizon
+      D.p(sky, `M${WX} ${WY + WH} V${WY + 140} l40 -18 l40 18 V${WY + 128} h60 v12 l30 -14 l30 14 V${WY + WH} Z M${WX + 300} ${WY + WH} V${WY + 132} l36 -16 l36 16 v8 h68 V${WY + WH} Z`, '', { style: 'fill: #120c08' });
+      D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 4, style: 'fill: none; stroke: var(--deco)', 'stroke-width': 3 }, g);
+      D.p(g, `M${WX + WW / 2} ${WY} V${WY + WH} M${WX} ${WY + WH / 2} H${WX + WW}`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 3, 'data-bg': '' });
+      return g;
+    }
+    const moonAt = (p) => [WX + 60 + p * (WW - 120), WY + 70 - Math.sin(p * Math.PI) * 30];
+    function sky(tl, k, at, d) {
+      const p = progress(k), [mx, my] = moonAt(p);
+      tl.to(P.moon, { x: mx, y: my + (p > 0.85 ? 60 : 0), duration: d, ease: 'power1.inOut' }, at);
+      tl.to(P.stars, { opacity: Math.max(0, 1 - Math.max(0, p - 0.55) / 0.35), duration: d }, at);
+      tl.to(P.dawn, { opacity: Math.max(0, (p - 0.6) / 0.4), duration: d }, at);
+    }
+
+    // ---- the round: a flashlight beam down the session rows, and signs on the rows ----
+    const ROWY = { master: 236, varsler: 294, kamera: 352, tester: 410 };
+    function sweep(tl, at) {
+      const b = D.el('rect', { x: 570, y: ROWY.master - 4, width: 234, height: 50, rx: 8, style: 'fill: #ffd23f', opacity: 0, 'data-bg': '', 'data-overlap-ok': '' }, svg);
+      tl.to(b, { opacity: 0.22, duration: 0.15 }, at);
+      tl.to(b, { attr: { y: ROWY.tester - 4 }, duration: 0.9, ease: 'none' }, at);
+      tl.to(b, { opacity: 0, duration: 0.25, onComplete: () => b.remove() }, at + 0.9);
+    }
+    function sign(kind, key) {
+      const g = D.g(svg, { 'data-overlap-ok': '', opacity: 0 });
+      const x = 784, y = ROWY[key] + 21;
+      g.dataset.o = kind === 'lock' ? `${x} ${(ROWY.varsler + ROWY.kamera) / 2 + 25}` : `${x} ${y}`;
+      if (kind === 'lock') {
+        // between Varsler and Kamera-API: a padlock on a chain that ties the two rows
+        const ly = (ROWY.varsler + ROWY.kamera) / 2 + 25;
+        D.p(g, `M${x} ${ROWY.varsler + 30} V${ROWY.kamera + 20}`, '', { style: `fill: none; stroke: ${WARN}`, 'stroke-width': 3, 'stroke-dasharray': '5 4' });
+        D.p(g, `M${x - 7} ${ly - 4} v-6 a7 7 0 0 1 14 0 v6`, '', { style: `fill: none; stroke: ${WARN}`, 'stroke-width': 3 });
+        D.el('rect', { x: x - 11, y: ly - 4, width: 22, height: 17, rx: 3, style: `fill: ${WARN}; stroke: #1a120c`, 'stroke-width': 2 }, g);
+      }
+      if (kind === 'zzz') D.text(g, x - 14, y + 6, 'zzz', 'zz', { style: `font: 800 20px var(--font-display); fill: ${WARN}` });
+      if (kind === 'ram') {
+        D.el('rect', { x: x - 16, y: y - 9, width: 32, height: 14, rx: 3, style: 'fill: #1d1510; stroke: #ff6f9c', 'stroke-width': 2 }, g);
+        D.el('rect', { x: x - 14, y: y - 7, width: 28, height: 10, rx: 2, style: 'fill: #ff6f9c' }, g);
+        D.text(g, x, y + 22, 'RAM', 'rm', { 'text-anchor': 'middle', style: 'font: 700 11px var(--font-mono); fill: #ff6f9c' });
+      }
+      if (kind === 'mail') {
+        D.el('rect', { x: x - 15, y: y - 10, width: 30, height: 21, rx: 3, style: `fill: #fff3e3; stroke: #1a120c`, 'stroke-width': 2 }, g);
+        D.p(g, `M${x - 15} ${y - 9} L${x} ${y + 2} L${x + 15} ${y - 9}`, '', { style: 'fill: none; stroke: #1a120c', 'stroke-width': 2 });
+        D.el('circle', { cx: x + 14, cy: y - 10, r: 6, style: 'fill: #ff6f9c; stroke: #1a120c', 'stroke-width': 1.5 }, g);
+      }
+      return g;
+    }
+    // signs sit a size up from their drawing (TV), and pop in on their own row
+    const show = (tl, g, at) => tl.fromTo(g, { opacity: 0, scale: 2, svgOrigin: g.dataset.o }, { opacity: 1, scale: 1.35, svgOrigin: g.dataset.o, duration: 0.35, ease: 'back.out(2.5)' }, at);
+    const hide = (tl, g, at) => tl.to(g, { opacity: 0, duration: 0.35 }, at);
     const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
     const showTime = (m) => {
       P.time.textContent = hhmm(m);
       P.round.textContent = `RUNDE ${Math.floor((m - ROUNDS[0]) / 10)}`;
     };
     const night = (tl, k, at, d = 1.4) => {
+      sky(tl, k, at, d);
       const s = { m: ROUNDS[k - 1] };
       tl.to(s, { m: ROUNDS[k], duration: d, ease: 'power1.inOut', onUpdate: () => showTime(s.m) }, at);
       tl.call(() => showTime(ROUNDS[k]), null, at + d);
@@ -110,6 +185,10 @@ export default {
         P.time = D.text(ck, 80, 548, '22:00', 'tm', { style: 'font: 800 72px var(--font-display); fill: var(--fg)' });
         P.round = D.text(ck, 84, 604, 'RUNDE 0', 'rd', { style: 'font: 700 20px var(--font-mono); letter-spacing: .14em; fill: var(--accent-2)' });
         tl.fromTo(ck, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.5);
+        const win = windowArt();
+        const [mx, my] = moonAt(0);
+        gsap.set(P.moon, { x: mx, y: my });
+        tl.fromTo(win, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.4);
         // the app: a master session and three working sessions
         const app = codeApp(svg, AX, AY, AW, AH, { size: 18 });
         tl.fromTo(app.root, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.2);
@@ -132,7 +211,9 @@ export default {
       if (i === 1) {
         // 23:40 two sessions wait for each other
         night(tl, 1, 0);
+        sweep(tl, 0.4);
         S.varsler.state(tl, 'block', 0.8); S.kamera.state(tl, 'block', 1.0);
+        const lock = sign('lock', 'varsler'); show(tl, lock, 1.1); hide(tl, lock, 3.2);
         P.m.fadeOld(tl, 1.4);
         P.m.say(tl, 'Runde 10: Varsler og Kamera-API venter på hverandre.', 1.6, { color: WARN });
         tl.call(() => alarm(0, 'Venter på Kamera-API.', live), null, 1.6);
@@ -143,7 +224,10 @@ export default {
       if (i === 2) {
         // 02:20 one session has gone quiet
         night(tl, 2, 0);
+        sweep(tl, 0.4);
         S.tester.state(tl, 'idle', 0.8);
+        const z = sign('zzz', 'tester'); show(tl, z, 1.0); hide(tl, z, 3.0);
+        tl.to(z, { y: -4, duration: 0.6, yoyo: true, repeat: 2, ease: 'sine.inOut' }, 1.3);
         P.m.fadeOld(tl, 1.2);
         P.m.say(tl, 'Runde 26: Tester har stått stille siden 02:14.', 1.4, { color: WARN });
         tl.call(() => alarm(2, 'Stått stille siden 02:14.', live), null, 1.4);
@@ -154,7 +238,9 @@ export default {
       if (i === 3) {
         // 03:30 RAM lock
         night(tl, 3, 0);
+        sweep(tl, 0.4);
         S.kamera.state(tl, 'block', 0.8);
+        const ram = sign('ram', 'kamera'); show(tl, ram, 1.0); hide(tl, ram, 3.9);
         P.m.fadeOld(tl, 1.2);
         P.m.say(tl, 'Runde 33: Kamera-API får ikke kjørt testene. For lite ledig minne.', 1.4, { color: WARN });
         P.m.tool(tl, 'Bash', 'ps: 2 dev-servere fra ferdige sessions', '6,1 GB', 2.4);
@@ -182,7 +268,9 @@ export default {
         night(tl, 5, 0);
         P.app.show(tl, 'master', 0.4);
         tl.to(P.mk, { opacity: 0, duration: 0.3 }, 0.4);
+        sweep(tl, 0.5);
         S.kamera.state(tl, 'block', 0.9);
+        const mail = sign('mail', 'kamera'); show(tl, mail, 1.1); hide(tl, mail, 3.2);
         P.m.fadeOld(tl, 1.2);
         P.m.say(tl, 'Runde 43: hjelperen til Kamera-API ble ferdig 04:32 uten å si fra.', 1.4, { color: WARN });
         tl.call(() => alarm(1, 'Hjelperen ble ferdig 04:32 uten å si fra.', live), null, 1.4);

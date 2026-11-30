@@ -10,8 +10,13 @@ import { codeApp } from '../engine/console.js';
   The failure case (a helper that finishes without reporting back while the lead waits) is
   the watchdog's job on the next slide (watchdog step 5), so it is told once, there.
 
+  Beside the app, the context as something you can see: the lead holds a tall pile of cards (the
+  conversation so far, one more per message and tool call); a helper gets one slip with its errand.
+  The answer comes back as one more card on the lead's pile.
+
   Layout zones (svg units):
     tip        x 80–540, y 110–260
+    piles      lead x 80–300, helper x 330–540: labels y 330, cards from y 354 (34 tall, 6 apart)
     app        x 560–1480, y 150–760: sessions x 562–732, conversation x 734–1238,
                helpers panel x 1240–1478 (each helper with its run time)
 */
@@ -38,6 +43,22 @@ export default {
 
     const reset = () => { svg.innerHTML = ''; P = {}; };
 
+    // a context card: what the agent carries with it
+    const CH = 34, CG = 6, LX = 80, LW = 220, HX = 330, HW = 210, CY = 354;
+    function card(x, y, w, label, { tone = 'var(--fg)', fill = '#1d1510', stroke = 'var(--deco)' } = {}) {
+      const g = D.g(svg, { 'data-unit': '' });
+      D.el('rect', { x, y, width: w, height: CH, rx: 6, style: `fill: ${fill}; stroke: ${stroke}`, 'stroke-width': 2 }, g);
+      D.text(g, x + 12, y + 22, label, 'cc', { style: `font: 700 13px var(--font-mono); fill: ${tone}` });
+      return g;
+    }
+    const leadCard = (tl, label, at, opts) => {
+      const n = P.lead.length, c = card(LX, CY + n * (CH + CG), LW, label, opts);
+      P.lead.push(c);
+      tl.fromTo(c, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, at);
+      tl.call(() => { P.count.textContent = `${P.lead.length} KORT`; }, null, at);
+      return c;
+    };
+
     const play = (i) => {
       const tl = gsap.timeline();
       if (i === 0) {
@@ -55,6 +76,15 @@ export default {
         t.tool(tl, 'Bash', 'npm test', '24 bestått', 2.5);
         t.ctx(tl, 180, 0.6, 2.4);
         P.t = t;
+        // the lead's context: what came before, then one card per message and tool call
+        P.lead = [];
+        const heads = D.g(svg, { 'data-unit': '' });
+        D.text(heads, LX, 330, 'LEADEN', 'lh', { style: 'font: 700 14px var(--font-mono); letter-spacing: .14em; fill: var(--accent-2)' });
+        P.count = D.text(heads, LX + LW, 330, '', 'lc', { 'text-anchor': 'end', style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
+        D.text(heads, HX, 330, 'HJELPEREN', 'hh', { style: 'font: 700 14px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
+        tl.fromTo(heads, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
+        ['CLAUDE.md', 'spec.html', 'Planen', 'Forrige oppgave'].forEach((l, k) => leadCard(tl, l, 0.35 + k * 0.08, { tone: 'var(--muted)' }));
+        [['Lag rapportsiden', 0.6], ['Read rapport.ts', 1.1], ['Edit rapport.ts', 1.8], ['Bash npm test', 2.5]].forEach(([l, at]) => leadCard(tl, l, at));
       }
 
       if (i === 1) {
@@ -68,6 +98,13 @@ export default {
         t.agent(tl, 'Finn DVR-innlogging', '3 verktøykall · 12s', 1.8, { result: 'Token i header, fornyes hver time.' });
         t.tool(tl, 'Edit', 'src/dvr.ts', '+12 −2', 2.6);
         t.ctx(tl, 210, 2.6, 0.6);
+        // the helper's whole context: one slip. Its answer joins the lead's pile.
+        const slip = card(HX, CY, HW, 'Finn DVR-innlogging', { fill: '#1f2420', stroke: '#3f5a48' });
+        tl.fromTo(slip, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3 }, 0.3);
+        const ans = card(HX, CY + CH + CG, HW, '✓ Token i header', { tone: '#8fe3a2', fill: '#1f2420', stroke: '#3f5a48' });
+        tl.fromTo(ans, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.7);
+        leadCard(tl, 'Svar: token i header', 1.9, { tone: '#8fe3a2' });
+        leadCard(tl, 'Edit dvr.ts', 2.6);
       }
 
       return tl;

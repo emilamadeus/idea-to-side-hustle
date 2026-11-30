@@ -71,7 +71,7 @@ export const HELP = {
     'Hver ny session leser den først, i alle prosjekter.',
   ],
   helpers: [
-    'Den har hele konteksten. Det har ikke en hjelper.',
+    'Leaden har hele konteksten. Det har ikke en hjelper.',
     'Hjelpere passer til research: kort oppdrag, raskt svar.',
   ],
   watchdog: [
