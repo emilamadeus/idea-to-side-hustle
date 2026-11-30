@@ -76,12 +76,12 @@ function css() {
     .lm .maplibregl-ctrl-attrib a { color: #8a7666; }
     .lm .maplibregl-ctrl-attrib-button { filter: invert(.6) sepia(1); }
     .lm-credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; font: 600 11px/1 var(--font-mono, monospace); color: #6f5e4e; pointer-events: none; }
-    .lm-pin { width: 16px; height: 16px; border-radius: 50%; /* no position here: MapLibre's absolute marker positioning must win */
-      background: radial-gradient(circle at 40% 35%, #ffe08a, #ff7a2f 60%); box-shadow: 0 0 0 3px #1a120c, 0 0 22px 7px rgba(255,122,47,.55); }
-    .lm-pin.done { background: radial-gradient(circle at 40% 35%, #e6ffef, #6fd497 60%); box-shadow: 0 0 0 3px #1a120c, 0 0 20px 6px rgba(111,212,151,.5); }
-    .lm-pin.fresh::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #ffb25e; animation: lm-ring 1.4s ease-out 3; opacity: 0; }
+    .lm-pin { width: 11px; height: 11px; border-radius: 50%; /* no position here: MapLibre's absolute marker positioning must win */
+      background: radial-gradient(circle at 40% 35%, #ffe08a, #ff7a2f 60%); box-shadow: 0 0 0 2.5px #1a120c, 0 0 12px 3px rgba(255,122,47,.5); }
+    .lm-pin.done { background: radial-gradient(circle at 40% 35%, #e6ffef, #6fd497 60%); box-shadow: 0 0 0 2.5px #1a120c, 0 0 12px 3px rgba(111,212,151,.45); }
+    .lm-pin.fresh::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid #ffb25e; animation: lm-ring 1.4s ease-out 3; opacity: 0; }
     @keyframes lm-ring { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(3.4); opacity: 0; } }
-    .lm-tag { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 11px; border-radius: 10px;
+    .lm-tag { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 11px; border-radius: 10px;
       background: rgba(26,15,9,.92); border: 2px solid #ff7a2f; color: #fff3e3; font: 700 15px/1.15 var(--font-display, sans-serif); transition: opacity .8s; }
     .lm-tag small { display: block; font: 600 12px/1.2 var(--font-mono, monospace); color: #b8a48e; }
     .lm-depot { display: grid; justify-items: center; gap: 4px; }
@@ -106,6 +106,8 @@ const hav = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 };
+
+const PAD = { top: 36, bottom: 40, left: 70, right: 70 }; // room for a pin's glow and the LAGER label
 
 export function liveMap(container, { depot }) {
   css();
@@ -173,7 +175,12 @@ export function liveMap(container, { depot }) {
     if (!map) return;
     const pts = [...pins.values()].map((p) => p.m.getLngLat().toArray());
     if (!pts.length) { map.easeTo({ center: [12, 64], zoom: 3.4, duration }); return; }
-    map.fitBounds(bounds(pts), { padding: 90, maxZoom: 13, duration, essential: true });
+    // orders spread over the country: show the whole of mainland Norway (Lindesnes to Nordkapp,
+    // Utsira to Kirkenes), not just the outermost pins, so no coast is cut off
+    const b = bounds(pts);
+    if (b.getNorth() - b.getSouth() > 3) { b.extend([4.5, 57.9]); b.extend([31.1, 71.2]); }
+    // Norway is tall and the panel wide: the height decides, so keep the padding above and below small
+    map.fitBounds(b, { padding: PAD, maxZoom: 13, duration, essential: true });
   }
 
   // drive the route: draw it as the truck goes, call onArrive(k) at each stop
@@ -186,7 +193,7 @@ export function liveMap(container, { depot }) {
     for (let i = 1; i < coords.length; i++) dist.push(dist[i - 1] + hav(coords[i - 1], coords[i]));
     const total = dist[dist.length - 1] || 1;
     map.getSource('route-all').setData(line(coords));
-    map.fitBounds(bounds(coords), { padding: 90, maxZoom: 13, duration: 1400, essential: true });
+    map.fitBounds(bounds(coords), { padding: PAD, maxZoom: 13, duration: 1400, essential: true });
     const el = document.createElement('div');
     el.className = 'lm-truck';
     el.innerHTML = TRUCK;
