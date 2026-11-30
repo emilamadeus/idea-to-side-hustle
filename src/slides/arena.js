@@ -297,7 +297,7 @@ export default {
         disc(x, y, Math.max(4, BR * s), b.o.color, '#1a120c', 2);
       }
       // players
-      const named = alive().length <= 24;
+      const tags = []; // names go on top, after every body, so no one covers a name
       for (const p of G.list) {
         if (!p.alive) continue;
         const sh = p.shake > 0 ? Math.sin(p.shake * 90) * 5 * (p.shake / 0.3) : 0;
@@ -318,12 +318,14 @@ export default {
         g2.beginPath(); g2.arc(x, y, r, 0, 6.2832); g2.lineWidth = 3; g2.strokeStyle = inkFor(p.color); g2.stroke();
         if (p.inv > 0 && G.phase === 'fight') { g2.beginPath(); g2.arc(x, y, r + 5, 0, 6.2832); g2.lineWidth = 2; g2.strokeStyle = `rgba(255,243,227,${p.inv / INV * 0.6})`; g2.stroke(); }
         if (G.winner === p) { g2.beginPath(); g2.arc(x, y, r + 10 + Math.sin(time * 5) * 3, 0, 6.2832); g2.lineWidth = 4; g2.strokeStyle = '#ffd23f'; g2.stroke(); }
-        if (named || G.winner === p) {
-          g2.font = '700 15px "Space Mono", monospace'; g2.textAlign = 'center';
-          g2.lineWidth = 5; g2.strokeStyle = 'rgba(22,16,11,.9)'; g2.strokeText(p.name, x, y - r - 12);
-          g2.fillStyle = '#fff3e3'; g2.fillText(p.name, x, y - r - 12);
-        }
+        tags.push([p.name, x, y - r - 12]);
       }
+      // every name, always: a little smaller while the arena is crowded
+      g2.font = `700 ${tags.length > 24 ? 13 : 15}px "Space Mono", monospace`; g2.textAlign = 'center';
+      g2.lineWidth = 5; g2.lineJoin = 'round'; g2.strokeStyle = 'rgba(22,16,11,.9)';
+      for (const [n, tx, ty] of tags) g2.strokeText(n, tx, ty);
+      g2.fillStyle = '#fff3e3';
+      for (const [n, tx, ty] of tags) g2.fillText(n, tx, ty);
       // hits, deaths, cheers, arrivals
       for (const f of G.fx) {
         const q = f.t / f.dur;
