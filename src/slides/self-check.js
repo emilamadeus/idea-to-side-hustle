@@ -34,7 +34,7 @@ const KUNDE = { hair: 'bun', hairColor: '#8a5a34', skin: '#e8b894', outfit: 'swe
 
 export default {
   id: 'self-check',
-  title: 'La AI-en sjekke sitt eget arbeid',
+  title: 'Agenten sjekker selv',
   steps: 3,
   thumbStep: 2,
   notes: [
@@ -124,9 +124,9 @@ export default {
 
     // one interruption: drive to the stop, the phone buzzes, open the page, answer, unload
     const ROUNDS = [
-      ['Ferdig!', 'btn', 'Nei, Bestill-knappen er kuttet på mobil.'],
-      ['Ferdig! Knappen er fikset.', 'price', 'Nå står prisen på 0 kr.'],
-      ['Ferdig! Prisen er fikset.', 'day', 'Levering på søndag? Vi kjører ikke da.'],
+      ['Ferdig! ✅ Siden er klar 🚀', 'btn', 'Nei, Bestill-knappen er kuttet på mobil.'],
+      ['Du har helt rett! Fikset ✅ Knappen fungerer perfekt nå 🚀', 'price', 'Nå står prisen på 0 kr.'],
+      ['Du har helt rett! ✅ Prisen er riktig. Alt er produksjonsklart 🚀', 'day', 'Levering på søndag? Vi kjører ikke da.'],
     ];
     const round = (tl, k, t) => {
       const [done, flaw, no] = ROUNDS[k];

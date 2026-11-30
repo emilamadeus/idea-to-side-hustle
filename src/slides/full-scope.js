@@ -311,7 +311,7 @@ export default {
       0: { label: 'REV A', msg: 'Lag et hus.', reply: 'Ferdig.' },
       1: { label: 'REV B', msg: 'Legg til garasje.', reply: 'Garasje lagt til.' },
       2: { label: 'REV C', msg: 'Og en andre etasje.', reply: 'Andre etasje lagt til.' },
-      3: { label: 'REV D', msg: 'Takterrasse med basseng.', reply: 'Takterrasse med basseng lagt til. Alt fungerer.' },
+      3: { label: 'REV D', msg: 'Takterrasse med basseng.', reply: 'Takterrasse med basseng lagt til ✅ Alt fungerer og er klart for produksjon 🚀' },
       4: { label: 'REV 0', msg: 'Hus med garasje, to etasjer og takterrasse med basseng.', reply: 'Ferdig.', fresh: true },
       6: { label: 'REV 1', msg: 'Kunden spør: kan bassenget være i kjelleren?', reply: null },
     };

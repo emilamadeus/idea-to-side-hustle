@@ -125,7 +125,7 @@ export default {
         const t = P.chat.think(tl, 2.9, 1.3);
         // the wrong button moves, confidently
         tl.to(P.ui.del, { x: 158, duration: 0.6, ease: 'power2.inOut' }, t);
-        P.chat.reply(tl, 'Fikset! Knappen er flyttet.', t + 0.6);
+        P.chat.reply(tl, 'Fikset! ✅ Knappen er flyttet, og alt ser perfekt ut på mobil 🚀', t + 0.6);
         tl.to(P.bug, { opacity: 1, duration: 0.25, repeat: 3, yoyo: true }, t + 1.2);
         tl.set(P.bug, { opacity: 1 }, t + 2.4);
       }

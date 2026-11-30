@@ -6,7 +6,8 @@ import { BARS, DONE } from '../engine/projectbars.js';
 /*
   Cold open, right after the title: where the journey starts and where it ended up.
     0. You, and the wish: one hobby project over the finish line (a checkered flag in a thought).
-    1. Fifteen projects later: one is over the line, fourteen stop just short of it. Then the
+    1. Fifteen projects later: one slides over the line; fourteen race for it, hit an invisible wall
+       just short and bounce back with a jolt. Then the
        promise: today one more launches, with the room as its customers (go-live pays it off).
 
   Layout zones (svg units):
@@ -90,8 +91,16 @@ export default {
           fills.push([f, BARS[k].v]);
           tl.fromTo(bar, { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4 + k * 0.05);
         }
-        // they all slow down just before the line; only one gets there
-        fills.forEach(([f, v], k) => tl.to(f, { attr: { width: (BW - 4) * v }, duration: k === DONE ? 2.2 : 1.8, ease: k === DONE ? 'power1.inOut' : 'expo.out' }, 1.2 + k * 0.04));
+        // fourteen race for the line, hit an invisible wall just short of it and bounce back with a
+        // jolt; the one that made it slides straight through
+        fills.forEach(([f, v], k) => {
+          const at = 1.2 + k * 0.07;
+          if (k === DONE) { tl.to(f, { attr: { width: BW - 4 }, duration: 2.2, ease: 'power1.inOut' }, at); return; }
+          const hit = at + 1.1;
+          tl.to(f, { attr: { width: (BW - 4) * Math.min(0.985, v + 0.03) }, duration: 1.1, ease: 'power2.in' }, at);
+          tl.to(f, { attr: { width: (BW - 4) * v }, duration: 0.6, ease: 'elastic.out(1, 0.35)' }, hit);
+          tl.to(f.parentNode, { x: -5, duration: 0.05, yoyo: true, repeat: 1, ease: 'power1.out' }, hit);
+        });
         const check = D.g(g, { 'data-unit': '' });
         D.el('circle', { cx: FINISH + 40, cy: BY + DONE * ROW + BH / 2, r: 16, style: 'fill: #8fe3a2; stroke: #1a120c', 'stroke-width': 2.5 }, check);
         D.p(check, `M${FINISH + 32} ${BY + DONE * ROW + 10} l6 6 l10 -11`, '', { style: 'fill: none; stroke: #1a120c', 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });

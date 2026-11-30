@@ -48,7 +48,7 @@ function specChip(g, x, y, w, h) {
 export default {
   id: 'planning',
   pocket: true, // its tip goes to the phones' list (see deck.js)
-  title: 'Planlegg først',
+  title: 'Agenten legger planen',
   steps: 3,
   notes: [
     'Én forespørsel om gangen, slik en gründer tenker dem: bestilling, abonnement, pause, én bydel. Hver river opp det som er bygget.',

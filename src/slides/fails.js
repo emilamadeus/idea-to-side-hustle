@@ -136,7 +136,7 @@ export default {
       };
       const stamps = () => [P.s1, P.s2, P.s3].filter(Boolean);
       if (i === 1) {
-        const t = fix('Fikset! Sender SMS-ene på nytt.', 0.1);
+        const t = fix('Fikset! ✅ SMS-ene sendes på nytt. Alt skal fungere nå 🚀', 0.1);
         // resent: the SMS card blinks, the day stays
         tl.to(P.rows[1].sms, { opacity: 0.2, duration: 0.15, yoyo: true, repeat: 3 }, t);
         P.s1 = stampAt(1, 32);
@@ -146,7 +146,7 @@ export default {
       }
 
       if (i === 2) {
-        const t = fix('Fikset! Bygger SMS-køen på nytt.', 0.1);
+        const t = fix('Du har helt rett! Fikset ✅ SMS-køen er bygget på nytt 🚀', 0.1);
         tl.to(P.rows.map((r) => r.sms), { opacity: 0.2, duration: 0.15, yoyo: true, repeat: 3 }, t);
         P.s2 = stampAt(2, 42);
         ctx.focus(tl, [P.chat.root, P.board, P.s1, P.s2, P.tok.grp], t);
@@ -156,7 +156,7 @@ export default {
 
       if (i === 3) {
         // a day later for everyone: Grünerløkka is right, Frogner now gets it on delivery day
-        const t = fix('Fikset! SMS-en sendes én dag senere.', 0.1);
+        const t = fix('Du har helt rett! ✅ SMS-en sendes én dag senere. Nå er alt riktig 🚀', 0.1);
         P.rows[1].sms.set(tl, 'Onsdag', true, t + 0.3);
         P.rows[1].tag.set(tl, null, t + 0.3);
         P.rows[0].sms.set(tl, 'Onsdag', false, t + 0.7);
