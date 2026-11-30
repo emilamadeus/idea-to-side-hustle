@@ -37,7 +37,7 @@ export default {
     'Et vanlig lysbilde prøver det denne har gjort.',
     'Denne presentasjonen er en nettside. Her er den, inni seg selv. Og telefonene deres lyser nå.',
     'Og den er tekst. Claude Code skriver og endrer alt.',
-    'Og alt dette er én nettside. Her er hele foredraget. Navnene deres er med. Klikk videre for prisene.',
+    'Og alt dette er én nettside. Her er hele foredraget. Navnene deres er med. Klikk videre for spørsmål.',
   ],
 
   create(ctx) {

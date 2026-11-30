@@ -45,7 +45,9 @@ import closing from './closing.js';
 //      `stage` so the corner marker shows where we are. Only slides that move the product forward.
 //   2. Arbeidsflyt: how you run the AI day to day (sessions, helpers, watchdog, remote, effort, work).
 //   3. Bak kulissene: side effects.
-//   4. Ekte prosjekter: the speaker's live sites, the Fab pack that sold, and the meta finale.
+//   4. Ekte prosjekter: the speaker's live sites, and what side projects did for him.
+// The ending, once and on the peak: the takeaways sheet, the room's awards, then the meta finale
+// (the deck is a web page; it zooms out to the whole talk with every name in it), then questions.
 // Slides in parts 2–4 get `part`, which the corner marker shows instead of the journey.
 // Callbacks that depend on order: full-scope "Alt fungerer." → fails "Fikset!"; helpers (research only) → watchdog (catches a helper that never reported back);
 //   watchdog 03:12 → always-working; side-quest's 80 % → asset-loop (right after it).
@@ -59,15 +61,16 @@ const STAGED = [
 const PARTS = [
   { name: 'Arbeidsflyt', slides: [kitchen, globalMd, helpers, watchdog, remote, effort, skills, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
-  { name: 'Ekte prosjekter', slides: [projects, knowAGuy, htmlDeck] }, // launch.js (the Fab shop page) folded into asset-loop's last step
+  { name: 'Ekte prosjekter', slides: [projects, knowAGuy] }, // launch.js (the Fab shop page) folded into asset-loop's last step
 ];
 export const slides = [
   title,
   opening, // cold open: the idea, and where it ended up
   ...STAGED.flatMap((group, k) => [chapter(k), ...group.map((s) => Object.assign(s, { stage: k }))]),
   ...PARTS.flatMap((p, k) => [part(k + 2, p.name, ['Reisen', ...PARTS.map((q) => q.name)]), ...p.slides.map((s) => Object.assign(s, { part: p.name }))]),
-  awards, // the room's own data, before the closing
   takeaways, // every standalone tip on one page
+  awards, // the room's own data
+  htmlDeck, // the finale: the deck zooms out to the whole talk, every name in it
   closing, // thanks, questions, and the room's day in numbers
 ];
 
