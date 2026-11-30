@@ -26,7 +26,9 @@ import { onRelay, relaySend, relayControl } from '../engine/relay.js';
     app        x 560–1480, y 170–760
     step 2     task arrow x 404–500 (y 440), notify arrow back (y 612); cloud x 470–1110, y 240–650:
                spinner y 360–470, status y 524, stage pills x 600–992 y 556–592, bar y 604;
-               ping/pong arrows x 1084–1194 (y 440 out, y 500 back); GitHub x 1206–1480, y 330–600
+               ping/pong arrows x 1084–1194 (y 440 out, y 500 back); GitHub x 1206–1480, y 330–600;
+               the laptop, closed and off, x 1250–1450, y 636–780 (label y 768)
+    step 1     link phone → laptop session x 402–554, y 464 ("SAMME SESSION" above); the Ja travels it
 */
 
 const AX = 560, AY = 170, AW = 920, AH = 590;
@@ -195,6 +197,13 @@ export default {
         const n = notif(P.ph.g, PY + 214, 'Kamera-API venter på deg', 'Kjøre migreringen mot prod?');
         tl.fromTo(n, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.35, ease: 'back.out(2)' }, 2.3);
         tl.to(P.ph.g, { x: 4, duration: 0.05, repeat: 7, yoyo: true }, 2.4);
+        // the phone is a remote control: a line to the very session on the laptop
+        const LY = PY + 216;
+        const link = D.g(svg, { 'data-bg': '' });
+        D.p(link, `M${PX + PW + 8} ${LY} H${AX - 6}`, '', { style: 'fill: none; stroke: var(--accent-2)', 'stroke-width': 3, 'stroke-dasharray': '7 6' });
+        D.text(link, (PX + PW + AX) / 2, LY - 14, 'SAMME SESSION', 'lk', { 'text-anchor': 'middle', style: 'font: 700 11px var(--font-mono); letter-spacing: .12em; fill: var(--accent-2)' });
+        tl.fromTo(link, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 2.4);
+        P.link = link;
         // tap the notification: it presses in, then the app opens on the same session
         tap(tl, PX + PW / 2, PY + 273, 2.85);
         tl.to(n, { scale: 0.96, svgOrigin: `${PX + PW / 2} ${PY + 273}`, duration: 0.1, yoyo: true, repeat: 1 }, 2.9);
@@ -214,21 +223,28 @@ export default {
         tl.to(yes, { scale: 0.92, transformOrigin: '50% 50%', duration: 0.1, yoyo: true, repeat: 1 }, 4.0);
         tl.call(() => { yesT.textContent = '✓ Ja'; qbox.setAttribute('style', `fill: #1f2a20; stroke: ${OK}`); }, null, 4.2);
         tl.to(no, { opacity: 0.3, duration: 0.3 }, 4.2);
+        // the answer travels the line to the laptop
+        const pk = D.g(svg, { 'data-bg': '', opacity: 0 });
+        D.p(pk, rr(-22, -13, 44, 26, [13, 13, 13, 13]), '', { style: 'fill: var(--accent)' });
+        D.text(pk, 0, 5, 'Ja', 'pk', { 'text-anchor': 'middle', style: 'font: 800 14px var(--font-display); fill: #1a120c' });
+        tl.fromTo(pk, { x: PX + PW + 30, y: LY, opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 4.25);
+        tl.to(pk, { x: AX - 30, duration: 0.45, ease: 'power1.inOut' }, 4.25);
+        tl.to(pk, { opacity: 0, duration: 0.12 }, 4.7);
         const you = D.g(a);
         D.p(you, rr(PX + PW - 18 - 64, PY + 262, 64, 34, [16, 16, 4, 16]), '', { style: 'fill: #3a2d22' });
         D.text(you, PX + PW - 50, PY + 285, 'Ja', 'pu', { 'text-anchor': 'middle', style: 'font: 400 16px var(--font-display); fill: #f3e9da' });
         tl.fromTo(you, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 4.3);
         // the laptop session gets the answer and carries on
-        P.L.k.user(tl, 'Ja (fra telefonen)', 4.3);
-        P.L.k.state(tl, 'work', 4.4);
-        P.run = P.L.k.spin(tl, 'Migrerer', 4.6, { from: 0, to: 30, dur: 1.0 });
-        P.run.end(tl, 5.7, '✓ Migrert', 'ok');
-        P.L.k.tool(tl, 'Bash', 'npm test', 'Kjører …', 6.0);
+        P.L.k.user(tl, 'Ja (fra telefonen)', 4.75);
+        P.L.k.state(tl, 'work', 4.85);
+        P.run = P.L.k.spin(tl, 'Migrerer', 5.05, { from: 0, to: 30, dur: 1.0 });
+        P.run.end(tl, 6.15, '✓ Migrert', 'ok');
+        P.L.k.tool(tl, 'Bash', 'npm test', 'Kjører …', 6.45);
         P.n = n;
         // focus: while the phone buzzes and you answer, the phone is the step; the laptop steps
         // back until the answer reaches it
-        ctx.focus(tl, [P.ph.g, P.att.g], 2.2);
-        ctx.focus(tl, [P.ph.g, P.att.g, P.L.app.root], 4.3);
+        ctx.focus(tl, [P.ph.g, P.att.g, link], 2.2);
+        ctx.focus(tl, [P.ph.g, P.att.g, P.L.app.root, link, pk], 4.2);
       }
 
       if (i === 2) {
@@ -236,7 +252,25 @@ export default {
         tl.to(tip, { opacity: 0, duration: 0.25 }, 0);
         tl.call(() => { tip.innerHTML = TIP2; }, null, 0.25);
         tl.to(tip, { opacity: 1, duration: 0.35 }, 0.3);
-        tl.to([P.L.app.root, P.att.g], { opacity: 0, duration: 0.4 }, 0);
+        tl.to([P.L.app.root, P.att.g, P.link].filter(Boolean), { opacity: 0, duration: 0.4 }, 0);
+        // the laptop is still there, in the corner: its screen goes dark, the lid closes. Nothing
+        // runs at home this time.
+        const lap = D.g(svg, { 'data-unit': '' });
+        const LX = 1250, LB = 728;
+        const lid = D.g(lap);
+        D.p(lid, rr(LX + 14, LB - 92, 172, 92, [8, 8, 0, 0]), '', { style: 'fill: #2a221c; stroke: var(--deco)', 'stroke-width': 3 });
+        const scr = D.el('rect', { x: LX + 26, y: LB - 82, width: 148, height: 76, rx: 3, style: 'fill: #3a3e46' }, lid);
+        D.p(lap, rr(LX, LB, 200, 14, [2, 2, 8, 8]), '', { style: 'fill: #2a221c; stroke: var(--deco)', 'stroke-width': 3 });
+        const pw = D.g(lap, { opacity: 0 });
+        D.p(pw, `M${LX + 100} ${LB - 40} m-9 -6 a13 13 0 1 0 18 0`, '', { style: 'fill: none; stroke: var(--muted)', 'stroke-width': 3, 'stroke-linecap': 'round' });
+        D.p(pw, `M${LX + 100} ${LB - 52} v12`, '', { style: 'fill: none; stroke: var(--muted)', 'stroke-width': 3, 'stroke-linecap': 'round' });
+        const offT = D.text(lap, LX + 100, LB + 40, 'MASKINEN: AV', 'mo', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); letter-spacing: .12em; fill: var(--muted)', opacity: 0 });
+        tl.fromTo(lap, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
+        tl.to(scr, { attr: { style: 'fill: #0a0908' }, duration: 0.4 }, 0.8);
+        tl.to(lid, { scaleY: 0.12, svgOrigin: `${LX + 100} ${LB}`, duration: 0.5, ease: 'power2.in' }, 1.3);
+        tl.to([pw, offT], { opacity: 1, duration: 0.3 }, 1.8);
+        tl.set(pw, { y: 34 }, 1.8); // the power mark sits on the closed lid
+        P.lap = lap;
         // the phone: a new session, in the cloud
         const a = P.ph.app;
         tl.to([...a.children].slice(5), { opacity: 0, duration: 0.3 }, 0.3);
