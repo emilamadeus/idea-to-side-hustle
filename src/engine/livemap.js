@@ -76,7 +76,7 @@ function css() {
     .lm .maplibregl-ctrl-attrib a { color: #8a7666; }
     .lm .maplibregl-ctrl-attrib-button { filter: invert(.6) sepia(1); }
     .lm-credit { position: absolute; right: 10px; bottom: 8px; z-index: 2; font: 600 11px/1 var(--font-mono, monospace); color: #6f5e4e; pointer-events: none; }
-    .lm-pin { width: 16px; height: 16px; border-radius: 50%; position: relative;
+    .lm-pin { width: 16px; height: 16px; border-radius: 50%; /* no position here: MapLibre's absolute marker positioning must win */
       background: radial-gradient(circle at 40% 35%, #ffe08a, #ff7a2f 60%); box-shadow: 0 0 0 3px #1a120c, 0 0 22px 7px rgba(255,122,47,.55); }
     .lm-pin.done { background: radial-gradient(circle at 40% 35%, #e6ffef, #6fd497 60%); box-shadow: 0 0 0 3px #1a120c, 0 0 20px 6px rgba(111,212,151,.5); }
     .lm-pin.fresh::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #ffb25e; animation: lm-ring 1.4s ease-out 3; opacity: 0; }
