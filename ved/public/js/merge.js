@@ -4,9 +4,9 @@
 //   lobby     the rules, and you are in (the phone joins by itself)
 //   your match   the opponent and three big moves; tap one before the time runs out (you may change)
 //   sitting out  an odd count: one player waits a round and goes on
-//   out / watching   predict who wins each match (the one with most right is Beste spå)
+//   out / watching   a quiet card: watch the TV
 //   result    your move against theirs; the end card shows the winner and how far you got
-//   relay → { type: 'mc', phase, last, age } · mc-round · mc-result · mc-end      phone → mjoin · mpick { k } · mguess { mid, w }
+//   relay → { type: 'mc', phase, last, age } · mc-round · mc-result · mc-end      phone → mjoin · mpick { k }
 // It reuses the arena's .ar styles (arena.js is loaded on the same page).
 const send = (m) => window.vedSend?.(m);
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
@@ -58,12 +58,6 @@ css.textContent = `
   .mc-duel i { font: 700 15px 'Space Mono', monospace; color: #c9ad92; font-style: normal; }
   .mc-res { font-weight: 800; font-size: clamp(34px, 11vw, 50px); letter-spacing: -.04em; line-height: .95; margin: 0; }
   .mc-res.win { color: #ffd23f; } .mc-res.lose { color: #c9ad92; }
-  .mc-list { display: grid; gap: 10px; }
-  .mc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .mc-row button { -webkit-tap-highlight-color: transparent; border: 0; border-radius: 14px; padding: 13px 10px; font: 700 16px 'Bricolage Grotesque', sans-serif; color: #fff3e3; background: #241a13;
-    box-shadow: 0 0 0 2px rgba(255,190,120,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
-  .mc-row button.on { background: #ffd23f; color: ${INK}; box-shadow: 0 0 0 2.5px ${INK}; }
-  .mc-row button.right { background: #8fe3a2; color: ${INK}; } .mc-row button.wrong { opacity: .45; }
   /* short screens: smaller moves, so all three fit without scrolling */
   @media (max-height: 740px) {
     .mc-moves { gap: 9px; }
@@ -72,7 +66,6 @@ css.textContent = `
     .mc-move b { font-size: 20px; } .mc-move small { font-size: 13px; }
     .mc-big { font-size: clamp(24px, 8vw, 32px); }
   }
-  .mc-tally { font: 700 13px 'Space Mono', monospace; letter-spacing: .14em; color: #ffd23f; }
 `;
 document.head.append(css);
 
@@ -85,9 +78,9 @@ function open(m) {
     root.className = 'ar mc';
     root.innerHTML = `<div class="ar-top"><div class="ar-who"><div class="ar-eye">Merge Conflict</div><div class="ar-name"><span>Turnering</span></div></div></div><div class="mc-body"></div>`;
     document.body.append(root);
-    M = { root, body: root.querySelector('.mc-body'), round: null, mine: null, guesses: new Map(), right: 0, out: false, timer: 0, end: false };
+    M = { root, body: root.querySelector('.mc-body'), round: null, mine: null, out: false, timer: 0, end: false };
   }
-  if (m.phase === 'lobby') { M.out = false; M.right = 0; M.guesses.clear(); lobby(); }
+  if (m.phase === 'lobby') { M.out = false; lobby(); }
   send({ type: 'mjoin' });
   if (m.last) {
     const age = Number(m.age) || 0;
@@ -136,37 +129,17 @@ function round(m) {
   }
   M.mine = null;
   if (m.bye === meId) { set(`<div class="mc-score">RUNDE ${m.r} AV ${m.of}</div><p class="mc-big">Du står over denne runden.</p><p class="mc-sub">Oddetall på banen. Du er videre.</p>${rules()}`); return; }
-  // out, or watching: predict each match
-  const rows = (m.m || []).slice(0, 12).map(([mid, , , an, bn]) => {
-    const g = M.guesses.get(mid);
-    return `<div class="mc-row" data-mid="${mid}"><button data-w="0" class="${g === 0 ? 'on' : ''}">${esc(an)}</button><button data-w="1" class="${g === 1 ? 'on' : ''}">${esc(bn)}</button></div>`;
-  }).join('');
-  set(`<div class="mc-score">${m.final ? 'FINALEN' : `RUNDE ${m.r} AV ${m.of}`}</div><div class="mc-vs"><p class="mc-big">${M.out ? 'Du er ute. Spå resten.' : 'Spå vinneren.'}</p><span class="mc-time"></span></div>
-    ${M.right ? `<div class="mc-tally">${M.right} RIKTIGE SÅ LANGT</div>` : ''}<div class="mc-list">${rows}</div>`);
-  M.body.querySelectorAll('.mc-row button').forEach((b) => b.addEventListener('click', () => {
-    const row = b.parentElement, mid = Number(row.dataset.mid), w = Number(b.dataset.w);
-    M.guesses.set(mid, w);
-    row.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    send({ type: 'mguess', mid, w }); buzz(10);
-  }));
-  tick(m.left, M.body.querySelector('.mc-time'));
+  // out, or joined too late: watch the TV
+  set(`<div class="mc-score">${m.final ? 'FINALEN' : `RUNDE ${m.r} AV ${m.of}`}</div><p class="mc-big">${M.out ? 'Du er ute.' : 'Turneringen er i gang.'}</p>
+    <p class="mc-sub">${M.out ? 'Se resten på TV-en.' : 'Se kampene på TV-en. Du er med i neste.'}</p>${rules()}`);
 }
 
 // ---------- the reveal ----------
 function result(m) {
   if (!M) return;
   clearInterval(M.timer);
-  // predictions: count the ones that came true
-  for (const [mid, , , w, , , done] of m.res || []) {
-    const g = M.guesses.get(mid);
-    if (g == null || !done || w < 0) continue;
-    if (g === w) M.right++;
-    M.guesses.delete(mid);
-    const row = M.body.querySelector(`.mc-row[data-mid="${mid}"]`);
-    row?.querySelectorAll('button').forEach((b) => b.classList.add(Number(b.dataset.w) === w ? 'right' : 'wrong'));
-  }
   const r = M.mine && (m.res || []).find((x) => x[0] === M.mine.mid);
-  if (!r) { const t = M.body.querySelector('.mc-tally'); if (t && M.right) t.textContent = `${M.right} RIKTIGE SÅ LANGT`; return; }
+  if (!r) return;
   const [, pa, pb, w, sa, sb, done] = r, iA = M.mine.iA, mine = iA ? pa : pb, theirs = iA ? pb : pa;
   const won = w === (iA ? 0 : 1), draw = w < 0;
   const head = draw ? '<p class="mc-res">Uavgjort.</p><p class="mc-sub">Velg igjen.</p>'
@@ -184,8 +157,7 @@ function end(m) {
   const me = m.winner && m.winner === meId;
   const mine = (m.ranks || []).find((x) => x[0] === meId);
   const far = mine && mine[1] > 0 ? `<p class="mc-sub">Du røk ut i runde ${mine[1]} av ${m.of}.</p>` : '';
-  const spa = m.spa ? `<p class="mc-sub">Beste spå: <b style="color:#fff3e3">${esc(m.spa[0])}</b>, ${m.spa[1]} riktige.${M.right ? ` Du hadde ${M.right}.` : ''}</p>` : '';
-  set(`<div class="mc-score">MERGET TIL MAIN</div><p class="mc-res ${me ? 'win' : ''}">${me ? 'Du vant.' : `${esc(m.name)} vant.`}</p>${far}${spa}<p class="mc-sub">Se opp på skjermen.</p>`);
+  set(`<div class="mc-score">MERGET TIL MAIN</div><p class="mc-res ${me ? 'win' : ''}">${me ? 'Du vant.' : `${esc(m.name)} vant.`}</p>${far}<p class="mc-sub">Se opp på skjermen.</p>`);
   if (me) buzz([80, 60, 80, 60, 300]);
   setTimeout(() => close(), 10000);
 }

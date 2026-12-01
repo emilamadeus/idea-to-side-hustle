@@ -13,19 +13,19 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
        in secret within 8 s (6 s after a draw; no pick: a random one; when every move is in, the
        reveal starts at once), then all matches reveal at once. A draw is
        played again at once. Winners go on; the last two play the final, best of three. Players who
-       are out predict each match; the one with most right is Beste spå.
+       are out watch the TV.
 
   Who decides what: the deck pairs, times and decides (so a deck reload ends it cleanly); the relay
   opens it on the phones and passes messages through.
     deck → mc-open · mc-round { r, of, final, left, m: [[mid, aId, bId, aName, bName, sa, sb]…], bye }
            mc-result { r, final, res: [[mid, pa, pb, w (0 a, 1 b, -1 draw), sa, sb, done]…] }
-           mc-end { winner, name, spa: [name, n], ranks: [[id, round out (0 = winner)]…], of }
-    deck ← mjoin { id } · mpick { id, k } · mguess { id, mid, w }
+           mc-end { winner, name, ranks: [[id, round out (0 = winner)]…], of }
+    deck ← mjoin { id } · mpick { id, k }
 
   Layout zones (svg units):
     tip       x 80–540, y 110–240
     rules     x 80–540, y 270–400 (three rows)
-    status    x 80–540: label y 452, clock y 540, ladder y 600–630, Beste spå y 690–716
+    status    x 80–540: label y 452, clock y 540, ladder y 600–630, last winner y 690–716 (lobby)
     matches   x 600–1500, y 125–760 (a grid of match cards; the final is one big card)
 */
 
@@ -63,7 +63,7 @@ export default {
   steps: 2,
   notes: [
     'Merge Conflict. Implement slår Refactor, Test slår Implement, Refactor slår Test. Telefonene blir med av seg selv.',
-    'Klikk for start. Åtte sekunder per valg, eller til alle har valgt, alle kamper samtidig. Finalen er best av tre. De som er ute, spår.',
+    'Klikk for start. Åtte sekunder per valg, eller til alle har valgt, alle kamper samtidig. Finalen er best av tre.',
   ],
 
   create(ctx) {
@@ -90,8 +90,8 @@ export default {
       P.lab = label(452, 'PÅ BANEN · 0');
       P.clock = D.text(svg, 80, 540, '', 'ck', { style: 'font: 700 72px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
       P.ladder = D.g(svg);
-      P.spaLab = label(690, '');
-      P.spa = D.text(svg, 80, 718, '', 'sp', { style: 'font: 700 22px var(--font-display); fill: var(--fg)' });
+      P.lastLab = label(690, '');
+      P.last = D.text(svg, 80, 718, '', 'sp', { style: 'font: 700 22px var(--font-display); fill: var(--fg)' });
     }
     function ladder() {
       P.ladder.innerHTML = '';
@@ -116,7 +116,7 @@ export default {
     const add = (id, { bot = false, name } = {}) => {
       if (G.players.has(id)) return;
       const q = personFor(id);
-      const p = { id, bot, name: name || q?.name || `Gjest ${G.players.size + 1}`, color: bot ? DOT[(G.players.size + 3) % DOT.length] : colorOf(q?.n || G.players.size + 1), out: -1, pred: 0 };
+      const p = { id, bot, name: name || q?.name || `Gjest ${G.players.size + 1}`, color: bot ? DOT[(G.players.size + 3) % DOT.length] : colorOf(q?.n || G.players.size + 1), out: -1 };
       G.players.set(id, p);
       if (G.phase === 'lobby') lobby();
     };
@@ -129,10 +129,6 @@ export default {
         if (mt.a.id === m.id) mt.pa = m.k; else mt.pb = m.k;
         mark(mt);
         allIn();
-      }
-      if (m.type === 'mguess' && G.phase === 'pick') {
-        const mt = G.play.find((x) => x.mid === m.mid);
-        if (mt && mt.a.id !== m.id && mt.b.id !== m.id) mt.guess.set(m.id, m.w);
       }
     });
 
@@ -271,7 +267,7 @@ export default {
         G.bye = alive.splice(i, 1)[0]; G.bye.byed = true;
       }
       G.cur = [];
-      for (let i = 0; i < alive.length; i += 2) G.cur.push({ mid: ++G.mid, a: alive[i], b: alive[i + 1], sa: 0, sb: 0, need: G.final ? 2 : 1, draws: 0, guess: new Map(), pa: null, pb: null });
+      for (let i = 0; i < alive.length; i += 2) G.cur.push({ mid: ++G.mid, a: alive[i], b: alive[i + 1], sa: 0, sb: 0, need: G.final ? 2 : 1, draws: 0, pa: null, pb: null });
       ladder();
       play(G.cur);
     }
@@ -310,13 +306,11 @@ export default {
         if (m.done) {
           m.w = m.sa > m.sb ? m.a : m.b;
           (m.w === m.a ? m.b : m.a).out = G.r + 1;
-          m.guess.forEach((g, id) => { if ((g ? m.b : m.a) === m.w) { const p = G.players.get(id); if (p) p.pred++; } });
         }
         reveal(m, w);
         return [m.mid, m.pa, m.pb, w, m.sa, m.sb, m.done ? 1 : 0];
       });
       send({ type: 'mc-result', r: G.r + 1, final: G.final ? 1 : 0, res });
-      showSpa();
       later(REVEAL, () => {
         const rest = list.filter((m) => !m.done);
         if (rest.length) return play(rest, true);
@@ -325,12 +319,6 @@ export default {
         later(300, round);
       });
     }
-    function showSpa() {
-      const best = [...G.players.values()].filter((p) => p.pred > 0).sort((a, b) => b.pred - a.pred)[0];
-      P.spaLab.textContent = best ? 'BESTE SPÅ' : '';
-      P.spa.textContent = best ? `${best.name} · ${best.pred} riktige` : '';
-      return best;
-    }
     function finish() {
       G.phase = 'done';
       const w = G.alive[0];
@@ -338,9 +326,8 @@ export default {
       G.r = G.counts.length - 1; ladder();
       P.lab.textContent = 'VINNEREN';
       P.clock.textContent = '';
-      const best = showSpa();
       memo = w?.name || null;
-      send({ type: 'mc-end', winner: w && !w.bot ? w.id : '', name: w?.name || '', spa: best ? [best.name, best.pred] : null, of: G.of,
+      send({ type: 'mc-end', winner: w && !w.bot ? w.id : '', name: w?.name || '', of: G.of,
         ranks: [...G.players.values()].map((p) => [p.id, p.out]) });
       // the winner, on a cleared field
       P.grid?.remove(); P.grid = null;
@@ -362,7 +349,7 @@ export default {
         G = { phase: 'lobby', live: isLive, players: new Map(), mid: 0, r: 0, counts: [], play: [] };
         side();
         if (isLive) tl.call(() => relaySend({ type: 'mc-open' }), null, 0.3);
-        else if (memo) { P.spaLab.textContent = 'SIST'; P.spa.textContent = memo; }
+        else if (memo) { P.lastLab.textContent = 'SIST'; P.last.textContent = memo; }
         lobby();
       }
       if (i === 1) {

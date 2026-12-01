@@ -51,8 +51,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← tio { phase, at, dur, now } and the deck's tio-* messages     phone → tin { x, y, b } · tab
             deck ← tin { id, x, y, b } · tab { id }      (Token.io, the break game)
     deck  → mc-open · mc-round { … } · mc-result { … } · mc-end { … }      (Merge Conflict, the break's tournament)
-            phone ← mc { phase, last } and the deck's mc-* messages     phone → mjoin · mpick { k } · mguess { mid, w }
-            deck ← mjoin { id } · mpick { id, k } · mguess { id, mid, w }
+            phone ← mc { phase, last } and the deck's mc-* messages     phone → mjoin · mpick { k }
+            deck ← mjoin { id } · mpick { id, k }
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }
             arena-roster { list } · arena-state { … } (passed straight to the phones)
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
@@ -447,13 +447,12 @@ export class Room {
     }
     if (['apos', 'afire', 'acheer'].includes(m.type) && a.voter && this.g?.kind === 'arena') return this.arenaPhone(ws, a, m);
     // Token.io: the stick (x, y in −100…100, b = boost) and the ability button, straight to the deck
-    // Merge Conflict: joining, the secret pick, a prediction; straight to the deck
-    if (['mjoin', 'mpick', 'mguess'].includes(m.type) && a.voter && this.g?.kind === 'mc') {
+    // Merge Conflict: joining and the secret pick, straight to the deck
+    if (['mjoin', 'mpick'].includes(m.type) && a.voter && this.g?.kind === 'mc') {
       const id = a.voter.slice(0, 6);
       const k = ['impl', 'test', 'refac'].includes(m.k) ? m.k : null;
       if (m.type === 'mjoin') this.send('deck', { type: 'mjoin', id });
       if (m.type === 'mpick' && k) this.send('deck', { type: 'mpick', id, k });
-      if (m.type === 'mguess') this.send('deck', { type: 'mguess', id, mid: Number(m.mid) || 0, w: m.w ? 1 : 0 });
       return;
     }
     if (['tin', 'tab'].includes(m.type) && a.voter && this.g?.kind === 'tio') {
