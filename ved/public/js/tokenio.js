@@ -60,6 +60,8 @@ css.textContent = `
 document.head.append(css);
 
 let T = null; // the running game on this phone
+// the end card closes itself after a while; a new round (Ny runde) cancels that and starts a fresh card
+let endT = 0;
 
 // two thumbs read as a pinch and quick taps as a double-tap: lock zooming while the game is open
 const vp = document.querySelector('meta[name=viewport]');
@@ -75,6 +77,8 @@ function noZoom(on) {
 const now = () => Date.now() + (T?.off || 0);
 
 function open(m) {
+  // a new lobby after a round: start clean, not on the old card
+  if (T && m.phase === 'lobby' && (T.ended || T.phase !== 'lobby')) close(true);
   if (T) return phase(m);
   window.vedWake?.('Token.io');
   const root = document.createElement('div');
@@ -107,6 +111,7 @@ function open(m) {
   sendIn(0); // joins the lobby
 }
 function close(fast) {
+  clearTimeout(endT); endT = 0;
   if (!T) return;
   window.vedWakeCancel?.();
   noZoom(false);
@@ -424,12 +429,13 @@ function card(html) {
 function end(m) {
   if (!T) return;
   if (!m.name) return close();              // the talk moved on mid-round
+  T.ended = true;
   const mine = (m.ranks || []).find((r) => r[0] === meId);
   const me = m.winner && m.winner === meId;
   const c = card(`<p class="ar-eye">Token.io</p><h2>${me ? 'Du vant.' : `${esc(m.name)} vant.`}</h2>
     ${mine ? `<div class="ar-place">${mine[1]}<small>av ${m.total}</small></div><p>${mine[2]}k tokens samlet.</p>` : ''}<p>Se opp på skjermen.</p>`);
   if (me) { c.classList.add('ar-win'); buzz([80, 60, 80, 60, 300]); }
-  setTimeout(() => close(), 9000);
+  endT = setTimeout(() => close(), 9000);
 }
 
 // ---------- messages ----------

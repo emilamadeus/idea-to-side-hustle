@@ -81,6 +81,8 @@ const heart = (lost) => `<svg viewBox="-17 -16 34 32"><path d="M0 13 C-14 3 -16 
   fill="${lost ? '#2a1d14' : '#ff5a1f'}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>${lost ? '<path d="M1 -6 L-3 0 L2 3 L-1 10" fill="none" stroke="#6b5a48" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M-8 -7 C-6 -9 -4 -9 -3 -8" fill="none" stroke="#ffd9a8" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
 
 let A = null; // the running arena on this phone
+// the end card closes itself after a while; a new round (Ny runde) cancels that and starts a fresh card
+let endT = 0;
 
 // While the arena is open the page cannot zoom: two thumbs (stick + fire) read as a pinch and
 // quick taps as a double-tap. The viewport is locked (which also snaps a zoomed page back), and
@@ -139,6 +141,7 @@ function open(m) {
 }
 
 function close(fast) {
+  clearTimeout(endT); endT = 0;
   if (!A) return;
   window.vedWakeCancel?.();
   noZoom(false);
@@ -403,13 +406,15 @@ function end(m) {
   const c = card(me ? '<p class="ar-eye">Arenaen</p><h2>Du vant.</h2><p>Se opp på skjermen.</p>'
     : `<p class="ar-eye">Arenaen</p><h2>${esc(m.name)} vant.</h2><p>Se opp på skjermen.</p>`);
   if (me) { c.classList.add('ar-win'); buzz([80, 60, 80, 60, 300]); }
-  setTimeout(() => close(), 7000);
+  endT = setTimeout(() => close(), 7000);
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- messages ----------
 const handle = (m) => {
   if (!m?.type) return;
+  // a new lobby after a round (or after this phone was out): start clean, not on the old card
+  if (m.type === 'arena' && A && m.phase === 'lobby' && (A.ended || A.dead || A.phase !== 'lobby')) close(true);
   if (m.type === 'arena') { if (!A) open(m); else phase(m); if (m.out) out(m.out); }
   if (m.type === 'arena-roster') roster(m);
   if (m.type === 'arena-state') state(m);

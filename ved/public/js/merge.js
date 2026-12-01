@@ -166,8 +166,12 @@ css.textContent = `
 document.head.append(css);
 
 let M = null; // the open game on this phone
+// the end card closes itself after a while; a new round (Ny runde) cancels that and starts a fresh card
+let endT = 0;
 
 function open(m) {
+  // a new lobby after a tournament: start clean, not on the old card
+  if (M && m.phase === 'lobby' && (M.end || M.round)) close(true);
   if (!M) {
     window.vedWake?.('Merge Conflict');
     const root = document.createElement('div');
@@ -188,6 +192,7 @@ function open(m) {
   }
 }
 function close(fast) {
+  clearTimeout(endT); endT = 0;
   if (!M) return;
   window.vedWakeCancel?.();
   clearInterval(M.timer);
@@ -281,6 +286,7 @@ function result(m) {
 function end(m) {
   if (!M) return;
   if (!m.name) return close();   // the talk closed it mid-tournament
+  M.end = true;
   clearInterval(M.timer);
   const me = m.winner && m.winner === meId;
   const mine = (m.ranks || []).find((x) => x[0] === meId);
@@ -292,7 +298,7 @@ function end(m) {
     <h2 class="mc-h">${me ? '<span class="mc-win-name">Du vant.</span>' : `<span class="mc-win-name">${esc(m.name)}</span> vant.`}</h2>
     ${far ? `<p class="mc-p">${far}</p>` : ''}<span class="mc-wait"><i></i>Se opp på skjermen</span></div>`, me ? 'win' : '');
   if (me) buzz([80, 60, 80, 60, 300]);
-  setTimeout(() => close(), 10000);
+  endT = setTimeout(() => close(), 10000);
 }
 
 // ---------- messages ----------
