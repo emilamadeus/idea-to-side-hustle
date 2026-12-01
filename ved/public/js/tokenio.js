@@ -9,7 +9,10 @@
 const W = 2000, H = 1400, START = 10, MAXCTX = 200;
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
-const POW = [['⚡', 'Cache'], ['×2', 'Token ×2'], ['🛡', 'Sandbox'], ['🤖', 'Hjelper'], ['🧹', '/clear'], ['💉', 'Injection'], ['✨', 'Make no mistakes'], ['📄', 'CLAUDE.md']];
+// [icon, name, what it does, seconds if it starts on pickup (else: the BRUK button)]; same words as src/slides/tokenio.js
+const POW = [['⚡', 'Cache', 'Tokens gjør deg ikke treg', 8], ['×2', 'Token ×2', 'Dobbelt så mange tokens', 8], ['🛡', 'Sandbox', 'Ingen kan spise deg', 5],
+  ['🤖', 'Hjelper', 'Samler for deg. Kommer kanskje tilbake', 0], ['🧹', '/clear', 'Agentene rundt deg mister konteksten', 0],
+  ['💉', 'Injection', 'Agentene rundt deg styrer baklengs', 0], ['✨', 'Make no mistakes', 'Gjør ingenting', 0], ['📄', 'CLAUDE.md', 'Trekker ekte tokens til deg', 6]];
 const MAG = 260, MAGV = 520; // CLAUDE.md's reach and pull speed (as in src/slides/tokenio.js)
 const radius = (m) => 14 + 7.5 * Math.sqrt(m);
 const LAT = 0.12; // about how far the laptop's picture is behind this phone, in seconds
@@ -40,7 +43,16 @@ css.textContent = `
   .tio-fx b.sb { color: #8fe3a2; box-shadow: 0 0 0 2.5px #8fe3a2, 0 6px 16px -6px #000; }
   @keyframes tio-fx { from { transform: scale(.4); opacity: 0; } }
   .tio-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%; pointer-events: none; padding: 10px 16px; border-radius: 14px;
-    background: #fff3e3; color: ${INK}; font-weight: 800; font-size: 17px; text-align: center; box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #000; animation: tio-toast 2.4s both; }
+    background: #fff3e3; color: ${INK}; font-weight: 800; font-size: 17px; line-height: 1.25; text-align: center; box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #000; animation: tio-toast var(--t, 2.4s) both; }
+  /* the lobby: what each power-up does */
+  .tio-rules { display: grid; gap: 10px; justify-items: center; max-width: 340px; }
+  .tio-rules b { font-weight: 800; font-size: 22px; line-height: 1.1; }
+  .tio-rules ul { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 5px; text-align: left; border-radius: 14px; background: rgba(22,16,11,.88); box-shadow: inset 0 0 0 2px rgba(255,190,120,.3); }
+  .tio-rules li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: baseline; font-size: 13.5px; line-height: 1.3; color: #c9ad92; }
+  .tio-rules li span:first-child { text-align: center; font-size: 15px; }
+  .tio-rules li strong { color: #fff3e3; }
+  .tio-rules li em { font-style: normal; font: 700 9.5px 'Space Mono', monospace; letter-spacing: .08em; color: ${INK}; background: #ffd23f; padding: 0 4px; border-radius: 4px; margin-left: 4px; }
+  @media (max-height: 700px) { .tio-rules ul { display: none; } }
   @keyframes tio-toast { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.9); } 10%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; } }
   .tio-btns { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .tio-btns .ar-fire { width: min(28vw, 112px); font-size: 17px; }
@@ -124,8 +136,9 @@ function phase(m) {
   if (m.at) T.at = m.at;
   if (m.dur) T.dur = m.dur;
   if (m.now) T.off = m.now - Date.now();
-  if (T.phase === 'lobby') say('<b>Du er en AI-agent.<br>Samle tokens. Spis de mindre.</b>');
-  if (T.phase === 'fight') { T.count = -1; T.joinedT = performance.now(); }
+  if (T.phase === 'lobby') say(`<div class="tio-rules"><b>Du er en AI-agent.<br>Samle tokens. Spis de mindre.</b>
+    <ul>${POW.map(([i, n, d, s]) => `<li><span>${i}</span><span><strong>${n}</strong>${s ? '' : '<em>BRUK</em>'} · ${d}</span></li>`).join('')}</ul></div>`);
+  if (T.phase === 'fight') { T.count = -1; T.joinedT = performance.now(); say(''); } // the lobby's list goes; the countdown follows
 }
 const say = (html) => { if (T) T.msg.innerHTML = html; };
 
@@ -414,8 +427,10 @@ function toast(m) {
   T.root.querySelector('.tio-toast')?.remove();
   const t = document.createElement('div');
   t.className = 'tio-toast'; t.textContent = m.text;
+  const ms = Math.min(4500, 2400 + m.text.length * 25); // long messages (what a power-up does) stay longer
+  t.style.setProperty('--t', ms + 'ms');
   T.root.querySelector('.ar-view').append(t);
-  setTimeout(() => t.remove(), 2500);
+  setTimeout(() => t.remove(), ms + 100);
   buzz([30, 30, 30]);
 }
 function card(html) {

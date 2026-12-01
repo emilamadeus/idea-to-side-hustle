@@ -36,16 +36,23 @@ import { startCue } from '../engine/startcue.js';
     board     x 80–540: label y 452, five rows y 492–668
     feed      x 80–540: three lines y 712–770
     arena     canvas x 600–1500, y 125–755 (the world 2000 × 1400 at 0.45)
+    lobby     legend over the field x 690–1410, y 150–~540; start cue x 820–1280, y 572–740
 */
 
 const W = 2000, H = 1400, MX = 600, MY = 125, SC = 0.45;
 const DUR = 100, FRIDAY = 15, MAXCTX = 200, START = 10, NTOK = 260, NPOW = 6;
 const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
 const colorOf = (n) => DOT[((n || 1) - 1 + DOT.length * 100) % DOT.length];
+// desc: what it does, in the words the TV legend and the phones use (ved/public/js/tokenio.js has the same)
 const POW = [
-  { k: 'cache', icon: '⚡', name: 'Cache' }, { k: 'mult', icon: '×2', name: 'Token ×2' }, { k: 'sandbox', icon: '🛡', name: 'Sandbox' },
-  { k: 'helper', icon: '🤖', name: 'Hjelper' }, { k: 'clear', icon: '🧹', name: '/clear' }, { k: 'inject', icon: '💉', name: 'Prompt injection' },
-  { k: 'noop', icon: '✨', name: 'Make no mistakes' }, { k: 'magnet', icon: '📄', name: 'CLAUDE.md' },
+  { k: 'cache', icon: '⚡', name: 'Cache', desc: 'Tokens gjør deg ikke treg' },
+  { k: 'mult', icon: '×2', name: 'Token ×2', desc: 'Dobbelt så mange tokens' },
+  { k: 'sandbox', icon: '🛡', name: 'Sandbox', desc: 'Ingen kan spise deg' },
+  { k: 'helper', icon: '🤖', name: 'Hjelper', desc: 'Samler for deg. Kommer kanskje tilbake' },
+  { k: 'clear', icon: '🧹', name: '/clear', desc: 'Agentene rundt deg mister konteksten' },
+  { k: 'inject', icon: '💉', name: 'Prompt injection', desc: 'Agentene rundt deg styrer baklengs' },
+  { k: 'noop', icon: '✨', name: 'Make no mistakes', desc: 'Gjør ingenting' },
+  { k: 'magnet', icon: '📄', name: 'CLAUDE.md', desc: 'Trekker ekte tokens til deg' },
 ];
 const AUTO = { cache: 8, mult: 8, sandbox: 5, magnet: 6 };
 const MAG = 260, MAGV = 520; // CLAUDE.md: reach beyond the agent's edge, pull speed (the phones use the same) // seconds; these start on pickup
@@ -53,6 +60,39 @@ const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280],
 const PROD = [890, 620, 220, 160];
 const radius = (m) => 14 + 7.5 * Math.sqrt(m); // 10k ≈ 38, 200k ≈ 120: the limit is three times as wide as a new agent
 let memo = null; // the last round's board, for reopening
+
+// the lobby's legend: what every power-up does, and the two things to avoid (over the field, lobby only)
+let legendCss = false;
+function legend(ctx) {
+  if (!legendCss) {
+    legendCss = true;
+    const css = document.createElement('style');
+    css.textContent = `
+      .tio-legend { position: absolute; left: calc(var(--u)*65.6); top: calc(var(--u)*9.4); width: calc(var(--u)*45); transform: translateX(-50%); box-sizing: border-box;
+        padding: calc(var(--u)*1.3) calc(var(--u)*1.6); border-radius: calc(var(--u)*1.1); background: rgba(22,16,11,.94); border: 2px solid var(--deco); }
+      .tio-legend h3 { margin: 0 0 calc(var(--u)*.3); font: 700 calc(var(--u)*1.05) var(--font-mono); letter-spacing: .2em; color: var(--fg); }
+      .tio-legend > p { margin: 0 0 calc(var(--u)*1); font: 600 calc(var(--u)*1.1) var(--font-display); color: var(--muted); }
+      .tio-legend ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*.7) calc(var(--u)*1.6); }
+      .tio-legend li { display: grid; grid-template-columns: calc(var(--u)*2.2) 1fr; align-items: center; gap: calc(var(--u)*.7); font: 600 calc(var(--u)*1.05)/1.2 var(--font-display); color: var(--muted); }
+      .tio-legend li > i { font-style: normal; font-size: calc(var(--u)*1.4); text-align: center; }
+      .tio-legend li b { color: var(--fg); font-weight: 800; }
+      .tio-legend li em { font-style: normal; font: 700 calc(var(--u)*.75) var(--font-mono); letter-spacing: .1em; color: #1a120c; background: var(--accent-2); padding: 0 calc(var(--u)*.35); border-radius: calc(var(--u)*.3); margin-left: calc(var(--u)*.3); }
+      .tio-legend li.bad b { color: #ff9cb8; }
+      .tio-legend .dot { display: inline-block; width: calc(var(--u)*.8); height: calc(var(--u)*.8); border-radius: 50%; background: #c9a6ff; }
+    `;
+    document.head.append(css);
+  }
+  const el = document.createElement('div');
+  el.className = 'tio-legend';
+  el.dataset.unit = '';
+  const item = (u) => `<li><i>${u.icon}</i><span><b>${u.name}</b>${AUTO[u.k] ? '' : '<em>BRUK</em>'}<br>${u.desc}${AUTO[u.k] ? ` · ${AUTO[u.k]} s` : ''}</span></li>`;
+  el.innerHTML = `<h3>POWER-UPS</h3><p>Noen virker med en gang. Andre bruker du med BRUK på telefonen.</p>
+    <ul>${POW.filter((u) => AUTO[u.k]).map(item).join('')}${POW.filter((u) => !AUTO[u.k]).map(item).join('')}
+      <li class="bad"><i><span class="dot"></span></i><span><b>Lilla tokens</b><br>Hallusinasjoner. Du krymper</span></li>
+      <li class="bad"><i>⛔</i><span><b>PROD</b><br>Ikke rør. Halve konteksten forsvinner</span></li></ul>`;
+  ctx.el.appendChild(el);
+  return el;
+}
 
 export default {
   id: 'tokenio',
@@ -239,13 +279,14 @@ export default {
             const k = POW[u.kind].k;
             p.fx[k] = Math.min(16, p.fx[k] + now);
             u.on = false; u.back = 4;
-            if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: `${POW[u.kind].name}: ${Math.ceil(p.fx[k])} s` }, relayControl);
+            if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: `${POW[u.kind].name}: ${POW[u.kind].desc.toLowerCase()} i ${Math.ceil(p.fx[k])} s` }, relayControl);
             continue;
           }
           // the rest: one held at a time; a new one replaces the one you held
           const old = p.held;
           p.held = u.kind; u.on = false; u.back = 4;
-          if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: old >= 0 && old !== u.kind ? `${POW[old].name} byttet mot ${POW[u.kind].name}` : `Du fikk ${POW[u.kind].name}` }, relayControl);
+          const what = `${POW[u.kind].name}: ${POW[u.kind].desc.toLowerCase()}. Trykk BRUK.`;
+          if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: old >= 0 && old !== u.kind ? `${POW[old].name} byttet. ${what}` : what }, relayControl);
         }
         // the context limit
         if (p.mass >= MAXCTX) { p.mass = 50; ev(`${p.name}: auto-compact`, p, 'Konteksten er full. Auto-compact.'); }
@@ -501,7 +542,7 @@ export default {
 
     // ---------- steps ----------
     const stop = () => { if (G && G.live && (G.phase === 'lobby' || G.phase === 'fight')) relaySend({ type: 'tio-end', winner: '', name: '', ranks: [] }); };
-    const reset = () => { stop(); P.cue?.el.remove(); svg.innerHTML = ''; P = {}; G = null; };
+    const reset = () => { stop(); P.cue?.el.remove(); P.legend?.remove(); svg.innerHTML = ''; P = {}; G = null; };
     const play = (i, instant) => {
       const tl = gsap.timeline();
       const live = !instant && !ctx.deck?.instant;
@@ -515,9 +556,11 @@ export default {
         if (live) tl.call(() => relaySend({ type: 'tio-open' }), null, 0.3);
         else if (memo) memo.forEach(([n, s, c], k) => { const p = add(`m${k}`, { name: n }); p.score = s; p.color = c; });
         P.cue = startCue(ctx, { x: 1050, y: 572, w: 460, line: 'Bli med fra telefonen på <b>ved.atladeus.com</b>' });
+        P.legend = legend(ctx);
       }
       if (i === 1) {
         P.cue?.hide();
+        P.legend?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => P.legend?.remove());
         if (!live || !G) return tl;
         // fewer than six agents: bots make up the field
         const names = ['Robo', 'Bit', 'Pixel', 'Chip', 'Byte', 'Kode'];
