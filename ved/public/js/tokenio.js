@@ -21,7 +21,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const css = document.createElement('style');
 css.textContent = `
   .tio-score { text-align: right; flex: none; }
-  .tio-score b { display: block; font: 700 30px/1 'Space Mono', monospace; letter-spacing: -.04em; color: #ffd23f; }
+  .tio-score b { display: block; font: 700 30px/1 'Space Mono', monospace; letter-spacing: -.04em; color: #ffd23f; transform-origin: 100% 50%; }
+  .tio-score b.bump { animation: tio-bump .6s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes tio-bump { 0% { transform: scale(1.6); color: #fff3e3; } }
+  .tio-gulp { position: absolute; inset: 0; pointer-events: none; border-radius: 12px; box-shadow: inset 0 0 0 4px var(--pc, #ff7a2f), inset 0 0 60px var(--pc, #ff7a2f); animation: tio-gulp .7s ease-out both; }
+  @keyframes tio-gulp { from { opacity: .9; } to { opacity: 0; } }
   .tio-score small { font: 700 10px 'Space Mono', monospace; letter-spacing: .2em; color: #c9ad92; }
   .tio-ctx { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font: 700 11px 'Space Mono', monospace; letter-spacing: .14em; color: #c9ad92; }
   .tio-ctx div { height: 12px; border-radius: 99px; background: #0f0a07; box-shadow: inset 0 0 0 2px rgba(255,190,120,.3); overflow: hidden; }
@@ -29,15 +33,28 @@ css.textContent = `
   .tio-ctx i.hot { background: #ff6f9c; }
   .tio-clock { position: absolute; top: 8px; left: 0; right: 0; text-align: center; pointer-events: none; font: 700 14px 'Space Mono', monospace; letter-spacing: .12em; color: #fff3e3; text-shadow: 0 1px 8px #000; }
   .tio-clock.fri { color: #ff5a1f; }
+  .tio-fx { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; pointer-events: none; }
+  .tio-fx b { min-width: 34px; height: 34px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; font: 800 15px 'Space Mono', monospace;
+    background: #241a13; color: #ffd23f; box-shadow: 0 0 0 2.5px #ffd23f, 0 6px 16px -6px #000; animation: tio-fx .35s cubic-bezier(.3,1.6,.5,1) both; }
+  .tio-fx b.sb { color: #8fe3a2; box-shadow: 0 0 0 2.5px #8fe3a2, 0 6px 16px -6px #000; }
+  @keyframes tio-fx { from { transform: scale(.4); opacity: 0; } }
   .tio-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%; pointer-events: none; padding: 10px 16px; border-radius: 14px;
     background: #fff3e3; color: ${INK}; font-weight: 800; font-size: 17px; text-align: center; box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #000; animation: tio-toast 2.4s both; }
   @keyframes tio-toast { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.9); } 10%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; } }
   .tio-btns { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .tio-btns .ar-fire { width: min(28vw, 112px); font-size: 17px; }
   .tio-btns .tio-boost { width: min(22vw, 86px); font-size: 14px; background: radial-gradient(circle at 40% 30%, #fff6c8 0 6%, #ffe27a 30%, #ffd23f 60%, #b8901a 100%); box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #ffd23f; }
-  .tio-ab { display: grid; place-items: center; line-height: 1.05; }
-  .tio-ab em { font-style: normal; font-size: 30px; display: block; }
-  .tio-ab small { font: 700 10px 'Space Mono', monospace; letter-spacing: .04em; display: block; max-width: 80%; margin: 2px auto 0; }
+  /* the ability button: quiet when empty (/compact), lit and pulsing when a power-up waits */
+  .tio-btns .tio-ab { display: grid; place-items: center; line-height: 1.05; color: #fff3e3;
+    background: radial-gradient(circle at 40% 30%, #4a3a2c 0 8%, #2e231a 60%, #1f1811 100%); box-shadow: 0 0 0 3px ${INK}, inset 0 0 0 2px rgba(255,190,120,.35), 0 14px 30px -12px #000; }
+  .tio-btns .tio-ab.ready { color: ${INK}; background: radial-gradient(circle at 40% 30%, #ffd9a8 0 6%, #ff8a3d 30%, #ff5a1f 60%, #c23a0b 100%);
+    box-shadow: 0 0 0 3px ${INK}, 0 0 0 9px rgba(255,90,31,.2), 0 18px 36px -10px #ff5a1f; animation: tio-ready 1.1s ease-in-out infinite; }
+  .tio-btns .tio-ab.ready.new { animation: tio-got .5s cubic-bezier(.3,1.8,.5,1), tio-ready 1.1s .5s ease-in-out infinite; }
+  @keyframes tio-ready { 50% { box-shadow: 0 0 0 3px ${INK}, 0 0 0 16px rgba(255,90,31,.08), 0 18px 44px -6px #ff5a1f; } }
+  @keyframes tio-got { from { transform: scale(.6); } }
+  .tio-ab em { font-style: normal; font-size: 34px; display: block; }
+  .tio-ab small { font: 700 10px 'Space Mono', monospace; letter-spacing: .04em; display: block; max-width: 84%; margin: 2px auto 0; }
+  .tio-ab .use { font: 800 13px 'Bricolage Grotesque', sans-serif; letter-spacing: .1em; display: block; margin-top: 2px; }
 `;
 document.head.append(css);
 
@@ -65,7 +82,7 @@ function open(m) {
     <div class="ar-top"><div class="ar-who"><div class="ar-eye">Token.io</div><div class="ar-name"><i></i><span>Du</span></div></div>
       <div class="tio-score"><b>0k</b><small>TOKENS</small></div></div>
     <div class="tio-ctx"><span>KONTEKST</span><div><i></i></div><span class="tio-n">10k</span></div>
-    <div class="ar-view"><canvas></canvas><div class="tio-clock"></div><div class="ar-msg"></div></div>
+    <div class="ar-view"><canvas></canvas><div class="tio-clock"></div><div class="tio-fx"></div><div class="ar-msg"></div></div>
     <div class="ar-pad"><div class="ar-stick"><div class="ar-puck"></div></div>
       <div class="tio-btns"><button class="ar-fire tio-boost" type="button">BOOST</button><button class="ar-fire tio-ab" type="button"></button></div></div>`;
   document.body.append(root);
@@ -73,7 +90,7 @@ function open(m) {
   T = {
     root, phase: m.phase, at: m.at || 0, dur: m.dur || 0, off: (m.now || Date.now()) - Date.now(),
     sx: 0, sy: 0, sendT: 0, last: '', roster: new Map(), myK: -1, ps: new Map(), toks: [], pows: [], helpers: [],
-    me: null, fl: 0, boostT: 0, left: -1, fri: 0, raf: 0, count: -1, watching: false, joinedT: performance.now(), held: -1, cd: 0, mass: START,
+    me: null, fl: 0, fx: '', eats: [], boostT: 0, left: -1, fri: 0, raf: 0, count: -1, watching: false, joinedT: performance.now(), held: -1, cd: 0, mass: START,
   };
   T.cv = root.querySelector('canvas'); T.g = T.cv.getContext('2d');
   T.msg = root.querySelector('.ar-msg'); T.clock = root.querySelector('.tio-clock');
@@ -136,8 +153,11 @@ function sendIn(b) {
   send({ type: 'tin', x, y, b: b ? 1 : 0 });
 }
 function showAbility() {
-  const h = T.held;
-  T.ab.innerHTML = h >= 0 ? `<span><em>${POW[h][0]}</em><small>${POW[h][1]}</small></span>` : '<span><small>/compact</small></span>';
+  const h = T.held, was = T.ab.dataset.h;
+  T.ab.innerHTML = h >= 0 ? `<span><em>${POW[h][0]}</em><small>${POW[h][1]}</small><span class="use">BRUK</span></span>` : '<span><small>/compact</small></span>';
+  T.ab.classList.toggle('ready', h >= 0);
+  if (h >= 0 && String(h) !== was) { T.ab.classList.remove('new'); void T.ab.offsetWidth; T.ab.classList.add('new'); buzz([20, 40, 20]); }
+  T.ab.dataset.h = h;
   T.ab.disabled = h < 0 && (T.cd || T.mass < 24);
 }
 
@@ -162,13 +182,17 @@ function frame(dt, time) {
   // the others: move on with their last speed until the next update, then ease onto it
   const e = 1 - Math.exp(-dt * 15), em = 1 - Math.exp(-dt * 10);
   T.ps.forEach((p, k) => {
-    p.dm += (p.mass - p.dm) * em;
+    // the drawn size follows on a spring: it overshoots a little when an agent grows
+    p.dmv = (p.dmv || 0) + ((p.mass - p.dm) * 140 - (p.dmv || 0) * 11) * dt;
+    p.dm = Math.max(1, p.dm + p.dmv * dt);
     if (k === T.myK) return;
     const age = Math.min(0.25, (nowT - p.at) / 1000);
     p.dx += (p.x + p.vx * age - p.dx) * e; p.dy += (p.y + p.vy * age - p.dy) * e;
   });
   for (const h of T.helpers) { h.dx += (h.x - h.dx) * e; h.dy += (h.y - h.dy) * e; }
   predict(dt, nowT);
+  for (const f of T.eats) f.t += dt;
+  T.eats = T.eats.filter((f) => f.t < 1.6);
   draw(time);
 }
 
@@ -260,6 +284,31 @@ function draw(time) {
     if (p.fl & 8) { g.lineWidth = 4 * u; g.strokeStyle = '#ff6f9c'; g.setLineDash([6 * u, 6 * u]); g.beginPath(); g.arc(p.dx, p.dy, r + 8 * u, time * 4, time * 4 + 5); g.stroke(); g.setLineDash([]); }
     if (p.fl & 16) { g.font = `800 ${16 * u}px "Space Mono", monospace`; g.fillStyle = '#ff6f9c'; g.fillText('429', p.dx, p.dy - r - 14 * u); }
   }
+  // swallows: pulled in, a ring, a burst, +Nk rising
+  for (const f of T.eats) {
+    const a = T.ps.get(f.a);
+    if (!a) continue;
+    const ar = radius(a.dm), q = Math.min(1, f.t / 0.4), e = q * q;
+    if (q < 1) { g.globalAlpha = 1 - q * 0.4; g.fillStyle = f.color; g.beginPath(); g.arc(f.x + (a.dx - f.x) * e, f.y + (a.dy - f.y) * e, f.r * (1 - e), 0, 6.2832); g.fill(); }
+    const k = (f.t - 0.32) / 0.7;
+    if (k > 0 && k < 1) {
+      const o = 1 - Math.pow(1 - k, 3);
+      g.globalAlpha = 1 - k; g.lineWidth = (6 * (1 - k) + 2) * u; g.strokeStyle = T.roster.get(f.a)?.color || '#fff3e3';
+      g.beginPath(); g.arc(a.dx, a.dy, ar + 10 * u + 90 * o, 0, 6.2832); g.stroke();
+      g.fillStyle = f.color;
+      for (let i = 0; i < 12; i++) { const an = i / 12 * 6.2832 + f.n; g.beginPath(); g.arc(a.dx + Math.cos(an) * (ar + 100 * o), a.dy + Math.sin(an) * (ar + 100 * o), (6 * (1 - k) + 2) * u, 0, 6.2832); g.fill(); }
+    }
+    const t2 = (f.t - 0.32) / 1.25;
+    if (t2 > 0 && t2 < 1) {
+      g.globalAlpha = t2 > 0.7 ? (1 - t2) / 0.3 : 1;
+      const fs = (f.a === T.myK ? 34 : 22) * u;
+      g.font = `800 ${fs}px "Bricolage Grotesque", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const ty = a.dy - ar - fs - 50 * u * (1 - Math.pow(1 - t2, 2));
+      g.lineWidth = fs * 0.25; g.lineJoin = 'round'; g.strokeStyle = '#16100b'; g.strokeText(`+${f.n}k`, a.dx, ty);
+      g.fillStyle = '#ffd23f'; g.fillText(`+${f.n}k`, a.dx, ty);
+    }
+    g.globalAlpha = 1;
+  }
   g.textBaseline = 'alphabetic';
   for (const [k, p] of list) {
     const name = k === T.myK ? 'Du' : T.roster.get(k)?.name || '';
@@ -298,6 +347,12 @@ function state(m) {
     else T.ps.set(k, { x, y, vx, vy, dx: x, dy: y, mass, dm: mass, score, fl, at });
     if (k === T.myK) {
       if (!T.me) T.me = { x, y, vx, vy };
+      // active effects: cache, ×2 and sandbox start on pickup and can run together
+      const fx = (fl & 2 ? 'c' : '') + (fl & 4 ? 'm' : '') + (fl & 1 ? 's' : '');
+      if (fx !== T.fx) {
+        T.fx = fx;
+        T.root.querySelector('.tio-fx').innerHTML = (fl & 2 ? '<b>⚡</b>' : '') + (fl & 4 ? '<b>×2</b>' : '') + (fl & 1 ? '<b class="sb">🛡</b>' : '');
+      }
       T.fl = fl;
       if (held !== T.held || !!cd !== !!T.cd || (mass >= 24) !== (T.mass >= 24)) { T.held = held; T.cd = cd; T.mass = mass; showAbility(); }
       T.mass = mass;
@@ -321,6 +376,19 @@ function state(m) {
   } else T.clock.textContent = '';
 }
 function tokens(m) { if (T) { T.toks = m.t || []; if (m.u) T.pows = m.u; } }
+function eat(m) {
+  if (!T) return;
+  T.eats.push({ a: m.a, x: m.x, y: m.y, r: m.r, n: m.n, color: T.roster.get(m.b)?.color || '#fff3e3', t: 0 });
+  const a = T.ps.get(m.a);
+  if (a) a.dmv = (a.dmv || 0) + m.n * 9; // the kick: the size overshoots, then settles
+  if (m.a !== T.myK) return;
+  // you ate: a buzz, a glow round the view and the score jumps
+  buzz([25, 30, 70]);
+  const v = T.root.querySelector('.ar-view'), gl = document.createElement('div');
+  gl.className = 'tio-gulp'; v.append(gl); setTimeout(() => gl.remove(), 800);
+  const sc = T.root.querySelector('.tio-score b');
+  sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+}
 function toast(m) {
   if (!T || m.id !== meId) return;
   T.root.querySelector('.tio-toast')?.remove();
@@ -357,6 +425,7 @@ const handle = (m) => {
   if (m.type === 'tio-state') state(m);
   if (m.type === 'tio-tok') tokens(m);
   if (m.type === 'tio-ev') toast(m);
+  if (m.type === 'tio-eat') eat(m);
   if (m.type === 'tio-end') end(m);
   if (m.type === 'room-reset' || m.type === 'reset') close(true);
 };

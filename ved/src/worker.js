@@ -47,7 +47,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
-    deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-roster / tio-ev (to every phone)
+    deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-tok / tio-roster / tio-ev / tio-eat (to every phone)
             phone ← tio { phase, at, dur, now } and the deck's tio-* messages     phone → tin { x, y, b } · tab
             deck ← tin { id, x, y, b } · tab { id }      (Token.io, the break game)
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }

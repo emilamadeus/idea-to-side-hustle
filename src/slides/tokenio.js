@@ -17,8 +17,9 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
     hallucinations  some tokens are not real (they flicker); one makes you smaller
     PROD            the database in the middle: touch it and lose half your context
     firewalls       walls nobody passes
-  Power-ups (one held at a time; the ability button uses it):
+  Power-ups. These start on pickup and run side by side (another of the same adds its time, up to 16 s):
     ⚡ cache 8 s (tokens don't slow you) · ×2 multiplier 8 s · 🛡 sandbox 5 s (nobody can absorb you)
+  These are held, one at a time (a new one replaces it), and the ability button uses it:
     🤖 hjelper 8 s (collects for you; sometimes never reports back) · 🧹 /clear (agents near you lose
     their context) · 💉 prompt injection 3 s (agents near you steer backwards) · ✨ make no mistakes
     (does nothing)
@@ -44,6 +45,7 @@ const POW = [
   { k: 'helper', icon: '🤖', name: 'Hjelper' }, { k: 'clear', icon: '🧹', name: '/clear' }, { k: 'inject', icon: '💉', name: 'Prompt injection' },
   { k: 'noop', icon: '✨', name: 'Make no mistakes' },
 ];
+const AUTO = { cache: 8, mult: 8, sandbox: 5 }; // seconds; these start on pickup
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
 const radius = (m) => 14 + 7.5 * Math.sqrt(m); // 10k ≈ 38, 200k ≈ 120: the limit is three times as wide as a new agent
@@ -69,7 +71,7 @@ export default {
     const svg = D.stage(el);
 
     let G = null, P = {};
-    const fresh = () => ({ phase: 'idle', t: 0, start: 0, end: 0, players: new Map(), list: [], toks: [], pows: [], helpers: [], feed: [], idx: 0, sendT: 0, tokT: 0, rosterT: 0, rosterDirty: true, live: false });
+    const fresh = () => ({ phase: 'idle', t: 0, start: 0, end: 0, players: new Map(), list: [], toks: [], pows: [], helpers: [], fx: [], feed: [], idx: 0, sendT: 0, tokT: 0, rosterT: 0, rosterDirty: true, live: false });
 
     // ---------- the world ----------
     const blocked = (x, y, r) => [...WALLS, PROD].some(([wx, wy, ww, wh]) => x > wx - r && x < wx + ww + r && y > wy - r && y < wy + wh + r);
@@ -86,7 +88,7 @@ export default {
         ...spot(45), vx: 0, vy: 0, sx: 0, sy: 0, mass: START, score: 0, boostT: 0, boosts: [], frozen: 0, held: -1,
         fx: { cache: 0, mult: 0, sandbox: 0, inject: 0 }, spawn: 1.5, cd: 0, prodT: 0, dx: 0, dy: 0, think: 0, goal: null,
       };
-      p.dx = p.x; p.dy = p.y;
+      p.dx = p.x; p.dy = p.y; p.dm = START; p.dmv = 0;
       G.players.set(id, p); G.list.push(p); G.rosterDirty = true;
       return p;
     };
@@ -147,7 +149,7 @@ export default {
       if (u.k === 'noop') { if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: 'MAKE NO MISTAKES' }, relayControl); return; }
       ev(`${p.name}: ${u.name}`);
     };
-    const respawn = (p) => { Object.assign(p, spot(45)); p.dx = p.x; p.dy = p.y; p.mass = START; p.spawn = 1.5; p.vx = p.vy = 0; };
+    const respawn = (p) => { Object.assign(p, spot(45)); p.dx = p.x; p.dy = p.y; p.mass = START; p.dm = START; p.dmv = 0; p.spawn = 1.5; p.vx = p.vy = 0; };
 
     // a bot: runs from bigger agents, hunts smaller ones, otherwise eats the nearest token
     const bot = (p, dt) => {
@@ -214,8 +216,17 @@ export default {
         }
         // power-ups
         for (const u of G.pows) {
-          // one held at a time: a new one replaces the one you held
           if (!u.on || Math.hypot(u.x - p.x, u.y - p.y) > r + 16) continue;
+          // cache, ×2 and sandbox start at once, side by side
+          const now = AUTO[POW[u.kind].k];
+          if (now) {
+            const k = POW[u.kind].k;
+            p.fx[k] = Math.min(16, p.fx[k] + now);
+            u.on = false; u.back = 4;
+            if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: `${POW[u.kind].name}: ${Math.ceil(p.fx[k])} s` }, relayControl);
+            continue;
+          }
+          // the rest: one held at a time; a new one replaces the one you held
           const old = p.held;
           p.held = u.kind; u.on = false; u.back = 4;
           if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: old >= 0 && old !== u.kind ? `${POW[old].name} byttet mot ${POW[u.kind].name}` : `Du fikk ${POW[u.kind].name}` }, relayControl);
@@ -228,6 +239,10 @@ export default {
         for (const a of G.list) for (const b of G.list) {
           if (a === b || b.spawn > 0 || b.fx.sandbox > 0 || a.mass < b.mass * 1.2) continue;
           if (Math.hypot(a.x - b.x, a.y - b.y) < radius(a.mass) - radius(b.mass) * 0.3) {
+            // the swallow: the smaller one is pulled in, the bigger one swells (see draw and the phones)
+            G.fx.push({ a, x: b.dx, y: b.dy, r: radius(b.dm), color: b.color, n: Math.round(b.mass), t: 0 });
+            relaySend({ type: 'tio-eat', a: a.k, b: b.k, n: Math.round(b.mass), x: Math.round(b.dx), y: Math.round(b.dy), r: Math.round(radius(b.dm)) }, relayControl);
+            a.dmv += b.mass * 9; // a kick: the size overshoots, then settles
             a.mass += b.mass; gain(a, b.mass);
             ev(`${a.name} absorberte ${b.name}`);
             if (!b.bot) relaySend({ type: 'tio-ev', id: b.id, text: `${a.name} absorberte deg` }, relayControl);
@@ -250,6 +265,7 @@ export default {
         if (G.t >= G.end) finish();
       }
       for (const p of G.list) { const e2 = 1 - Math.exp(-dt * 18); p.dx += (p.x - p.dx) * e2; p.dy += (p.y - p.dy) * e2; }
+      grow(dt);
       paintSide();
       send(dt);
     };
@@ -394,7 +410,7 @@ export default {
       // agents: big ones first, so small ones stay visible on top
       const order = [...G.list].sort((a, b) => b.mass - a.mass);
       for (const p of order) {
-        const x = X(p.dx), y = Y(p.dy), r = radius(p.mass) * SC;
+        const x = X(p.dx), y = Y(p.dy), r = radius(p.dm) * SC;
         g2.globalAlpha = p.spawn > 0 ? 0.5 + 0.5 * Math.abs(Math.sin(time * 10)) : 1;
         g2.fillStyle = p.color; g2.beginPath(); g2.arc(x, y, r, 0, 6.2832); g2.fill();
         g2.lineWidth = 2.5; g2.strokeStyle = inkFor(p.color); g2.stroke();
@@ -402,23 +418,62 @@ export default {
         if (p.fx.sandbox > 0) { g2.lineWidth = 3; g2.strokeStyle = '#8fe3a2'; g2.beginPath(); g2.arc(x, y, r + 5, 0, 6.2832); g2.stroke(); }
         if (p.fx.inject > 0) { g2.lineWidth = 3; g2.strokeStyle = '#ff6f9c'; g2.setLineDash([4, 4]); g2.beginPath(); g2.arc(x, y, r + 5, time * 4, time * 4 + 5); g2.stroke(); g2.setLineDash([]); }
         if (p.frozen > 0) { g2.fillStyle = '#ff6f9c'; g2.font = '800 13px "Space Mono", monospace'; g2.fillText('429', x, y - r - 10); }
+        else {
+          const on = [p.fx.cache > 0 && '⚡', p.fx.mult > 0 && '×2'].filter(Boolean).join(' ');
+          if (on) { g2.font = '700 13px sans-serif'; g2.fillStyle = '#ffd23f'; g2.fillText(on, x, y + r + 12); }
+        }
+      }
+      // swallows: pulled in, a ring, a burst, +Nk rising
+      for (const f of G.fx) {
+        const a = f.a, ax = X(a.dx), ay = Y(a.dy), ar = radius(a.dm) * SC;
+        const q = Math.min(1, f.t / 0.4), e = q * q;
+        if (q < 1) {
+          g2.globalAlpha = 1 - q * 0.4; g2.fillStyle = f.color;
+          g2.beginPath(); g2.arc(X(f.x) + (ax - X(f.x)) * e, Y(f.y) + (ay - Y(f.y)) * e, f.r * SC * (1 - e), 0, 6.2832); g2.fill();
+        }
+        const k = (f.t - 0.32) / 0.7;
+        if (k > 0 && k < 1) {
+          const o = 1 - Math.pow(1 - k, 3);
+          g2.globalAlpha = 1 - k; g2.lineWidth = 5 * (1 - k) + 2; g2.strokeStyle = a.color;
+          g2.beginPath(); g2.arc(ax, ay, ar + 8 + 46 * o, 0, 6.2832); g2.stroke();
+          g2.fillStyle = f.color;
+          for (let i = 0; i < 10; i++) { const an = i / 10 * 6.2832 + f.n; g2.beginPath(); g2.arc(ax + Math.cos(an) * (ar + 54 * o), ay + Math.sin(an) * (ar + 54 * o), 4 * (1 - k) + 1, 0, 6.2832); g2.fill(); }
+        }
+        const t2 = (f.t - 0.32) / 1.25;
+        if (t2 > 0 && t2 < 1) {
+          g2.globalAlpha = t2 > 0.7 ? (1 - t2) / 0.3 : 1;
+          g2.font = '800 24px "Bricolage Grotesque", sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+          const ty = ay - ar - 18 - 34 * (1 - Math.pow(1 - t2, 2));
+          g2.lineWidth = 6; g2.lineJoin = 'round'; g2.strokeStyle = '#16100b'; g2.strokeText(`+${f.n}k`, ax, ty);
+          g2.fillStyle = '#ffd23f'; g2.fillText(`+${f.n}k`, ax, ty);
+        }
+        g2.globalAlpha = 1;
       }
       // names on top of everything
       g2.textBaseline = 'alphabetic';
       if (G.phase === 'done') { g2.fillStyle = 'rgba(18,12,8,.72)'; g2.fillRect(MX, MY, W * SC, H * SC); return; }
       for (const p of order) {
-        const x = X(p.dx), y = Y(p.dy), r = radius(p.mass) * SC;
+        const x = X(p.dx), y = Y(p.dy), r = radius(p.dm) * SC;
         g2.font = `700 ${r > 16 ? 13 : 11}px "Space Mono", monospace`;
         g2.lineWidth = 4; g2.lineJoin = 'round'; g2.strokeStyle = 'rgba(22,16,11,.9)';
         const ty = r > 16 ? y + 4 : y - r - 6;
         g2.strokeText(p.name, x, ty); g2.fillStyle = '#fff3e3'; g2.fillText(p.name, x, ty);
       }
     };
+    // the drawn size follows the real one on a spring (it overshoots a little when you grow)
+    const grow = (dt) => {
+      for (const p of G.list) {
+        p.dmv += ((p.mass - p.dm) * 140 - p.dmv * 11) * dt;
+        p.dm = Math.max(1, p.dm + p.dmv * dt);
+      }
+    };
     let last = null;
     ctx.tick((time) => {
       if (!G) { draw(time); return; }
       const dt = last == null ? 0 : Math.min(0.05, time - last); last = time;
-      if (G.phase === 'lobby' || G.phase === 'fight') step(dt);
+      if (G.phase === 'lobby' || G.phase === 'fight') step(dt); else grow(dt);
+      for (const f of G.fx) f.t += dt;
+      G.fx = G.fx.filter((f) => f.t < 1.6);
       draw(time);
     });
 
