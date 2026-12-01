@@ -19,6 +19,7 @@ export function start(defs) {
           .map(([k, n, c]) => `<button data-t="${k}" style="--c:${c}">${n}</button>`).join('')}
       </span>
       <button class="pause-btn" title="Pause (K): alle telefoner viser nedtellingen">Pause</button>
+ <button class="pause-btn room-btn" title="Salen: alle som er med, hvem som er våkne, gi nytt navn, fjern, spotlight">Salen <b class="room-count">0</b></button>
       <button class="pause-btn sync-btn" title="Oppdater telefonene (U): de lastes på nytt og viser det dette steget skal vise">Oppdater telefoner</button>
       <button class="timer" title="Click to start/pause, double-click to reset">00:00</button>
       <div class="clock"></div>
@@ -36,6 +37,10 @@ export function start(defs) {
       </section>
     </main>
     <footer class="list"></footer>
+    <div class="room-panel">
+      <div class="rp-head"><div class="rp-cap">Salen</div><div class="rp-stats"></div><button class="rp-x">Lukk</button></div>
+      <div class="rp-list"></div>
+    </div>
     <div class="pause-panel">
       <div class="pp-cap">Pause</div>
       <div class="pp-time">5:00</div>
@@ -79,6 +84,59 @@ export function start(defs) {
   });
   markDesign(relayState.theme);
   onRelay((m) => { if (m.theme) markDesign(m.theme); });
+
+  // "Salen": everyone who joined, whether their phone is on and in front, and three actions each:
+  // spotlight (their phone lights up, the TV shows the name), a new name (sticks), remove (they can
+  // join again with a new name). The relay sends the list on every change (room-live).
+  let room = [];
+  const roomPanel = $('.room-panel'), roomList = $('.rp-list');
+  const escH = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let editing = null, arming = null, armT = 0;
+  const renderRoom = () => {
+    const on = room.filter((p) => p.on).length, awake = room.filter((p) => p.vis).length;
+    $('.room-count').textContent = String(room.length);
+    $('.rp-stats').innerHTML = `<span><b>${room.length}</b> med</span><span><b>${on}</b> tilkoblet</span><span class="${awake < on ? 'warn' : ''}"><b>${awake}</b> våkne</span>`;
+    if (!roomPanel.classList.contains('open')) return;
+    roomList.innerHTML = room.length ? room.map((p) => {
+      const st = p.vis ? 'awake' : p.on ? 'sleep' : 'off';
+      const name = editing === p.id
+        ? `<span class="rp-who"><input class="rp-in" maxlength="18" value="${escH(p.name)}"><button data-a="save">Lagre</button><button data-a="cancel">Avbryt</button></span>`
+        : `<span class="rp-who"><span class="rp-name">${escH(p.name || 'Gjest')}</span>${p.made ? '<em>laget navn</em>' : ''}${p.lock ? '<em>endret</em>' : ''}</span>`;
+      return `<div class="rp-row" data-id="${p.id}"><i class="rp-dot ${st}" title="${{ awake: 'Våken', sleep: 'Tilkoblet, i bakgrunnen', off: 'Ikke tilkoblet' }[st]}"></i><span class="rp-n">${p.n}</span>${name}
+        <span class="rp-acts">${editing === p.id ? '' : `<button data-a="spot" ${p.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === p.id ? 'arm' : ''}">${arming === p.id ? 'Sikker?' : 'Fjern'}</button>`}</span></div>`;
+    }).join('') : '<p class="rp-empty">Ingen har blitt med ennå. Telefonene dukker opp her når de blir med på ved.atladeus.com.</p>';
+    roomList.querySelector('.rp-in')?.focus();
+  };
+  onRelay((m) => { if (m.type === 'room-live') { room = m.list || []; renderRoom(); } });
+  relaySend({ type: 'room-live' });
+  $('.room-btn').addEventListener('click', () => {
+    roomPanel.classList.toggle('open');
+    // under the header, however many lines it wraps to (the Salen button stays reachable)
+    roomPanel.style.top = `${$('header').getBoundingClientRect().bottom}px`;
+    if (roomPanel.classList.contains('open')) relaySend({ type: 'room-live' });
+    renderRoom();
+  });
+  $('.rp-x').addEventListener('click', () => { roomPanel.classList.remove('open'); editing = null; });
+  roomList.addEventListener('click', (e) => {
+    const b = e.target.closest('button'), row = e.target.closest('.rp-row');
+    if (!b || !row) return;
+    const id = row.dataset.id, a = b.dataset.a;
+    if (a === 'spot') { relaySend({ type: 'spotlight', id }); b.textContent = 'Sendt'; setTimeout(renderRoom, 1500); return; }
+    if (a === 'rename') { editing = id; arming = null; }
+    if (a === 'cancel') editing = null;
+    if (a === 'save') { const v = row.querySelector('.rp-in').value.trim(); if (v) relaySend({ type: 'person-rename', id, name: v }); editing = null; }
+    if (a === 'remove') {
+      if (arming === id) { relaySend({ type: 'person-remove', id }); arming = null; }
+      else { arming = id; clearTimeout(armT); armT = setTimeout(() => { arming = null; renderRoom(); }, 3000); }
+    }
+    renderRoom();
+  });
+  roomList.addEventListener('keydown', (e) => {
+    if (!e.target.classList.contains('rp-in')) return;
+    e.stopPropagation(); // typing a name never drives the talk
+    if (e.key === 'Enter') e.target.parentElement.querySelector('[data-a="save"]').click();
+    if (e.key === 'Escape') { editing = null; renderRoom(); }
+  });
   app.querySelector('.zoom-btns').addEventListener('click', (e) => {
     const z = e.target.closest('button')?.dataset.z;
     if (z) sync.send({ type: 'cmd', action: z });

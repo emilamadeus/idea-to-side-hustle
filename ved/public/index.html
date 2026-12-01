@@ -604,7 +604,7 @@
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/api/ws?role=customer&voter=${voter}&id=${orders.map((o) => o.id).join(',')}`);
-    ws.onopen = () => live(true);
+    ws.onopen = () => { live(true); tellVis(); };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (Array.isArray(m.room)) window.vedRoomNow = m.room;
@@ -633,6 +633,9 @@
     };
     ws.onclose = () => { live(false); clearTimeout(wsTimer); wsTimer = setTimeout(connect, 1500); };
   }
+  // the presenter's room panel shows who has the page in front (awake) and who doesn't
+  const tellVis = () => window.vedSend({ type: 'vis', on: document.visibilityState === 'visible' });
+  document.addEventListener('visibilitychange', tellVis);
   function reconnect() { if (ws) { ws.onclose = null; ws.close(); } connect(); }
   fetch('/api/state').then((r) => r.json()).then((s) => { open = s.open; if (s.price) { PRICE = s.price; update(); } show(); window.vedHook?.({ theme: s.theme }); }).catch(() => show());
   // keep the screen awake while the page is open, so the phone is still here when the talk needs it
@@ -674,6 +677,7 @@
 <script type="module" src="/js/tokenio.js"></script>
 <script type="module" src="/js/merge.js"></script>
 <script type="module" src="/js/recap.js"></script>
+<script type="module" src="/js/spotlight.js"></script>
 <script type="module" src="/js/pause.js"></script>
 </body>
 </html>

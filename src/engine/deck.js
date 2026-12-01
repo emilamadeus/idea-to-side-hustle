@@ -1,6 +1,7 @@
 import { createZoom } from './zoom.js';
 import { createPause } from './pause.js';
 import { relaySend, roomCue, relayState, relayToast } from './relay.js';
+import { spotlightTV } from './spotlight.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createStage } from './stage.js';
@@ -81,6 +82,7 @@ export async function start(defs, role, theme) {
   deck.zoom = createZoom(deck, stage); // zoom-out: Z / Shift+Z / O / Esc
   deck.pause = createPause(deck, { makeCtx, layer: app.querySelector('.slides'), sync }); // the break: K
   relaySend({ type: 'deck-boot' }); // a fresh page: the relay ends the games the old page ran, and any pause
+  spotlightTV(app.querySelector('.slides')); // the console's spotlight: a name, large, over the slide
   bindKeys(deck, app);
   sync.on((m) => {
     if (m.type === 'hello') { deck.emit(); sync.send({ type: 'pause', ...deck.pause.state() }); }

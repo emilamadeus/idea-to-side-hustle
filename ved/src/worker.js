@@ -58,6 +58,12 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
             deck ← apos / afire { id, x, y, a } · acheer { id }
     deck  → sheet { n, total, part, title }    phone ← sheet { sheet } · state.sheet       the slide the talk is on
+ The room panel (the console's "Salen"):
+    deck  → room-live                        deck ← room-live { list: [{ id, name, n, on, vis }] } (also sent on every change)
+    deck  → person-rename { id, name }       the name sticks, also when that phone reconnects
+    deck  → person-remove { id }             gone from the room; that phone asks for a name again
+    deck  → spotlight { id }                 phone ← spotlight ("Du har ordet") · deck ← spotlight { p } (the TV shows the name)
+    phone → vis { on }                       the page is in front (on) or in the background
     deck  → recap                             "Din kveld" (the closing slide): every phone gets its own facts
                                              phone ← recap { facts } (also in state.recap after a reload)
     deck  → deck-boot                         a fresh deck page: the arena / Token.io it ran are gone (ended), no pause
@@ -231,7 +237,8 @@ export class Room {
     const ids = (url.searchParams.get('id') || '').split(',').map((x) => x.replace(/[^a-z0-9-]/gi, '').slice(0, 12)).filter(Boolean).slice(0, 8);
     const voter = (url.searchParams.get('voter') || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
     this.ctx.acceptWebSocket(server, role === 'deck' ? ['deck'] : ['cust', ...ids.map((x) => `c:${x}`)]);
-    server.serializeAttachment({ voter, chopT: 0, chopN: 0 });
+    server.serializeAttachment({ voter, chopT: 0, chopN: 0, vis: true });
+    if (role !== 'deck') this.liveSoon();
     server.send(JSON.stringify(role === 'deck'
       ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
       : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen }));
@@ -339,6 +346,35 @@ export class Room {
       this.send('deck', { type: 'awards', list });
       this.eachPhone((ws, v) => { const won = list.filter((a) => a.voter === v); if (won.length) ws.send(JSON.stringify({ type: 'award', titles: won.map((a) => a.title) })); });
     }
+    // the room panel
+    if (m.type === 'room-live') this.sendLive();
+    if (m.type === 'person-rename') {
+      const v = this.byShort(m.id), name = cleanName(m.name);
+      if (!v || !name) return;
+      Object.assign(this.people[v], { name, made: false, lock: true });
+      await this.ctx.storage.put('people', this.people);
+      const p = this.person(v);
+      this.send('deck', { type: 'joined', p, again: true });
+      this.send('cust', { type: 'room-joined', p });
+      this.eachPhone((ws, x) => { if (x === v) ws.send(JSON.stringify({ type: 'me', me: p, total: Object.keys(this.people).length })); });
+      this.sendLive();
+    }
+    if (m.type === 'person-remove') {
+      const v = this.byShort(m.id);
+      if (!v) return;
+      delete this.people[v];
+      await this.ctx.storage.put('people', this.people);
+      this.eachPhone((ws, x) => { if (x === v) ws.send(JSON.stringify({ type: 'room-reset', roomGen: this.roomGen })); });
+      this.send('cust', { type: 'room', room: this.roster() });
+      this.send('deck', { type: 'people', people: this.roster() });
+      this.sendLive();
+    }
+    if (m.type === 'spotlight') {
+      const v = this.byShort(m.id);
+      if (!v) return;
+      this.eachPhone((ws, x) => { if (x === v) ws.send(JSON.stringify({ type: 'spotlight' })); });
+      this.send('deck', { type: 'spotlight', p: this.person(v) });
+    }
     if (m.type === 'recap') {
       this.recapOn = true; await this.ctx.storage.put('recapOn', true);
       this.eachPhone((ws, v) => { if (v && this.people[v]) ws.send(JSON.stringify({ type: 'recap', facts: this.recapFor(v) })); });
@@ -422,7 +458,8 @@ export class Room {
       const name = cleanName(m.name);
       const known = this.people[a.voter];
       const p = known ?? { n: Object.keys(this.people).length + 1, t: Date.now(), chops: 0 };
-      if (name) { p.name = name; p.made = false; }
+      if (known?.lock) { /* the presenter renamed this one: keep it */ }
+      else if (name) { p.name = name; p.made = false; }
       else if (!(known?.made && known.name)) {
         // a made-up name, unique in the room (a reconnecting phone keeps the one it got)
         const taken = new Set(Object.entries(this.people).filter(([v]) => v !== a.voter).map(([, q]) => String(q.name || '').toLowerCase()));
@@ -433,8 +470,11 @@ export class Room {
       this.send('deck', { type: 'joined', p: this.person(a.voter), again: !!known });
       this.send('cust', { type: 'room-joined', p: this.person(a.voter) }); // the lobby on every phone
       ws.send(JSON.stringify({ type: 'me', me: this.person(a.voter), total: Object.keys(this.people).length }));
+      this.liveSoon();
       return;
     }
+    // the page went to the background, or came back (the panel shows who is awake)
+    if (m.type === 'vis') { a.vis = !!m.on; ws.serializeAttachment(a); this.liveSoon(); return; }
     if (['price', 'heal-circle', 'clicker-next', 'react', 'pick'].includes(m.type) && a.voter) return this.phoneGame(ws, a.voter, m);
     if (m.type === 'question' && a.voter) {
       // a question for the Q&A: kept short and clean, at most one every 3 s per phone, no name
@@ -548,6 +588,18 @@ export class Room {
     clearTimeout(this.noteTimer);
     this.noteTimer = setTimeout(() => this.ctx.storage.put('people', this.people), 600);
   }
+  // the room as the panel sees it: everyone who joined, if their phone is on the line, and if it is in front
+  liveList() {
+    const on = new Map();
+    for (const ws of this.ctx.getWebSockets('cust')) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.voter) on.set(a.voter, (on.get(a.voter) || false) || a.vis !== false);
+    }
+    return Object.entries(this.people).map(([v, p]) => ({ id: v.slice(0, 6), name: p.name || '', n: p.n, on: on.has(v), vis: !!on.get(v), made: !!p.made, lock: !!p.lock }))
+      .sort((x, y) => x.n - y.n);
+  }
+  sendLive() { clearTimeout(this.liveTimer); this.liveTimer = null; this.send('deck', { type: 'room-live', list: this.liveList() }); }
+  liveSoon() { if (!this.liveTimer) this.liveTimer = setTimeout(() => this.sendLive(), 800); }
   byShort(id) { id = String(id || '').slice(0, 6); return id ? Object.keys(this.people).find((x) => x.slice(0, 6) === id) : undefined; }
   // "Din kveld": one person's evening, as facts (the phone writes the sentences)
   recapFor(v) {
@@ -865,7 +917,7 @@ export class Room {
     return out;
   }
 
-  webSocketClose(ws, code) { try { ws.close(code, 'bye'); } catch {} }
+  webSocketClose(ws, code) { try { ws.close(code, 'bye'); } catch {} this.liveSoon(); }
 
   send(tag, msg) {
     const s = typeof msg === 'string' ? msg : JSON.stringify(msg);
