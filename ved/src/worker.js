@@ -186,6 +186,8 @@ export class Room {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/api/state') return json({ open: this.open, theme: this.theme, price: this.price });
+    // which code this room runs (npm run ved:deploy waits until it is the version just deployed)
+    if (url.pathname === '/api/version') return json({ id: this.env.CF_VERSION?.id || '' });
     if (url.pathname === '/api/order' && req.method === 'POST') return this.order(req);
     if (url.pathname === '/api/ws') return this.connect(url);
     return json({ error: 'not found' }, 404);
