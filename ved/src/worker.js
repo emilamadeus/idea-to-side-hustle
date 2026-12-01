@@ -47,6 +47,9 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
+    deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-roster / tio-ev (to every phone)
+            phone ← tio { phase, at, dur, now } and the deck's tio-* messages     phone → tin { x, y, b } · tab
+            deck ← tin { id, x, y, b } · tab { id }      (Token.io, the break game)
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }
             arena-roster { list } · arena-state { … } (passed straight to the phones)
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
@@ -286,6 +289,7 @@ export class Room {
     if (m.type === 'light-off') this.send('cust', { type: 'light-off' });
     if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'pick-start', 'pick-end', 'frame', 'frame-end'].includes(m.type)) await this.deckGame(m);
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
+    if (typeof m.type === 'string' && m.type.startsWith('tio-')) await this.tioDeck(m, raw);
     // the tip list on the phones: the talk starts (title's first click), then each tip slide adds one
     if (m.type === 'talk') {
       this.talk = !!m.on; await this.ctx.storage.put('talk', this.talk);
@@ -406,6 +410,12 @@ export class Room {
       return;
     }
     if (['apos', 'afire', 'acheer'].includes(m.type) && a.voter && this.g?.kind === 'arena') return this.arenaPhone(ws, a, m);
+    // Token.io: the stick (x, y in −100…100, b = boost) and the ability button, straight to the deck
+    if (['tin', 'tab'].includes(m.type) && a.voter && this.g?.kind === 'tio') {
+      const n = (x) => Math.max(-100, Math.min(100, Math.round(Number(x) || 0)));
+      this.send('deck', m.type === 'tab' ? { type: 'tab', id: a.voter.slice(0, 6) } : { type: 'tin', id: a.voter.slice(0, 6), x: n(m.x), y: n(m.y), b: m.b ? 1 : 0 });
+      return;
+    }
     if (m.type === 'watch-ack' && this.alert && !this.alert.acked && m.k === this.alert.k && this.people[a.voter]?.watch === m.k) {
       this.alert.acked = true;
       await this.ctx.storage.put('alert', this.alert);
@@ -489,6 +499,7 @@ export class Room {
     if (g.kind === 'react') return Date.now() - g.t < 10 * 60000 ? { type: 'react-start', ...g.card, mine: g.votes[v] ?? null } : null;
     if (g.kind === 'pick') return Date.now() - g.t < 15 * 60000 ? { type: 'pick-start', ...g.card, mine: g.votes[v] ?? null } : null;
     if (g.kind === 'arena') return { type: 'arena', phase: g.phase, R: g.R, at: g.at, now: Date.now(), out: g.out?.[v.slice(0, 6)] || null };
+    if (g.kind === 'tio') return { type: 'tio', phase: g.phase, at: g.at, dur: g.dur, now: Date.now() };
     return null;
   }
   async deckGame(m) {
@@ -636,6 +647,26 @@ export class Room {
   //   Phones own their position (so steering is instant there) and send it ~15 times a second;
   //   the deck decides every hit and sends the whole state back ~12 times a second.
   //   Inputs are never stored: only the phase changes are (the object may sleep between rounds).
+  // ---- Token.io (the break): the deck runs the game; the relay opens, starts and ends the round
+  // for the phones (and for a phone that reloads mid-round) and passes everything else through.
+  async tioDeck(m, raw) {
+    if (m.type === 'tio-open') {
+      this.g = { kind: 'tio', phase: 'lobby', at: 0, dur: 0 };
+      await this.saveGame();
+      this.send('cust', { type: 'tio', phase: 'lobby', now: Date.now() });
+      return;
+    }
+    if (this.g?.kind !== 'tio') return;
+    if (m.type === 'tio-go') {
+      this.g.phase = 'fight'; this.g.at = Date.now() + (Number(m.delay) || 0); this.g.dur = Number(m.dur) || 100000;
+      await this.saveGame();
+      this.send('cust', { type: 'tio', phase: 'fight', at: this.g.at, dur: this.g.dur, now: Date.now() });
+      return;
+    }
+    if (m.type === 'tio-end') { this.g = null; await this.saveGame(); }
+    this.send('cust', raw); // tio-state, tio-roster, tio-ev, tio-end: straight to every phone
+  }
+
   async arenaDeck(m, raw) {
     if (m.type === 'arena-open') {
       this.g = { kind: 'arena', phase: 'lobby', R: Number(m.R) || 400, at: 0, out: {} };

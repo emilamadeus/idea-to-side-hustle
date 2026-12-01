@@ -88,7 +88,7 @@ export async function start(defs, role, theme) {
     // the break: the console's pause controls; while paused, next/prev drive the pause (the arena)
     if (m.action === 'pause') { deck.pause.toggle(); return; }
     if (m.action === 'pause-min') { deck.pause.setMinutes(Number(m.min) || 0); return; }
-    if (m.action === 'pause-arena') { deck.pause.arena(); return; }
+    if (m.action === 'pause-arena') { deck.pause.game(m.game || 'arena'); return; }
     if (deck.pause.on && (m.action === 'next' || m.action === 'prev')) { if (m.action === 'next') deck.pause.next(); return; }
     if (deck.pause.on && m.action !== 'black') return;
     if (m.action === 'next') { if (!z.key({ key: 'ArrowRight' })) deck.next(); }

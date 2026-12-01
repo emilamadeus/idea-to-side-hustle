@@ -1,6 +1,9 @@
 import gsap from 'gsap';
 import { relaySend } from './relay.js';
 import arenaDef from '../slides/arena.js';
+import tioDef from '../slides/tokenio.js';
+
+const GAMES = { arena: arenaDef, tokenio: tioDef };
 
 /*
   The break. K (or the console's Pause button) lays a pause sheet over the slide; the slide stays
@@ -13,7 +16,9 @@ import arenaDef from '../slides/arena.js';
                 top of the pause, as a guest; → starts the fight, and after a round → (or the Ny runde
                 button) opens a new lobby; A again closes it. The arena slide itself stays where
                 it is in the talk and plays as usual when you get there.
-    → ← Space   while paused they drive the arena (if open) and nothing else
+    T           Token.io, the same way (src/slides/tokenio.js; not in the talk's order). One game at a
+                time: T while the arena is open swaps to Token.io.
+    → ← Space   while paused they drive the open game and nothing else
 
   The countdown is a ruler (0–10 minutes, 5 to start) under the clock: the handle shows the minutes left
   and moves as time runs; drag it to set the time. At zero the clock pulses: time to start.
@@ -43,7 +48,8 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     .pz-btn { position: absolute; left: 50%; transform: translateX(-50%); padding: calc(var(--u)*.9) calc(var(--u)*2.2); border-radius: 99px; cursor: pointer;
       background: #1d1510; border: 2px solid var(--deco); color: var(--fg); font: 700 calc(var(--u)*1.5) var(--font-mono); letter-spacing: .12em; user-select: none; }
     .pz-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .pause-sheet .pz-btn { top: calc(var(--u)*46.5); }
+    .pz-games { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--u)*46.5); display: flex; gap: calc(var(--u)*1.6); }
+    .pz-games .pz-btn { position: static; transform: none; }
     .pz-btn.again { z-index: 45; left: calc(var(--u)*5); transform: none; top: calc(var(--u)*46); background: var(--accent); border-color: #1a120c; color: #1a120c; }
     .pause-chip { position: absolute; left: 50%; top: calc(var(--u)*1.6); transform: translateX(-50%); z-index: 45; padding: calc(var(--u)*.5) calc(var(--u)*1.4);
       border-radius: 99px; background: #1d1510; border: 2px solid var(--deco); font: 700 calc(var(--u)*1.3) var(--font-mono); letter-spacing: .14em; color: var(--fg); }
@@ -58,7 +64,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     if (now - P.sentAt < 250) { P.pending = setTimeout(tell, 250); return; }
     P.sentAt = now;
     relaySend({ type: 'pause', on: P.on, left: Math.max(0, left()) });
-    sync?.send({ type: 'pause', on: P.on, until: P.until, arena: !!P.guest });
+    sync?.send({ type: 'pause', on: P.on, until: P.until, game: P.guest?.name || '' });
   };
 
   function ruler(svg) {
@@ -91,7 +97,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       <div class="pz-time"></div>
       <div class="pz-ruler" data-interactive><svg></svg></div>
       <div class="pz-back"></div>
-      <button class="pz-btn" data-interactive>Spill arenaen (A)</button>`;
+      <div class="pz-games"><button class="pz-btn" data-game="arena" data-interactive>Spill arenaen (A)</button><button class="pz-btn" data-game="tokenio" data-interactive>Spill Token.io (T)</button></div>`;
     layer.appendChild(el);
     const r = ruler(el.querySelector('.pz-ruler svg'));
     // drag the ruler: the minutes under the pointer become the time left
@@ -102,7 +108,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       return Math.max(0, Math.min(MAX, Math.round(((vx - r.x0) / (r.x1 - r.x0)) * MAX)));
     };
     let dragging = false;
-    el.querySelector('.pz-btn').addEventListener('click', () => arenaOpen());
+    el.querySelectorAll('.pz-games .pz-btn').forEach((b) => b.addEventListener('click', () => guestOpen(b.dataset.game)));
     area.addEventListener('pointerdown', (e) => { e.preventDefault(); dragging = true; area.setPointerCapture(e.pointerId); setMinutes(fromX(e.clientX)); });
     area.addEventListener('pointermove', (e) => { if (dragging) setMinutes(fromX(e.clientX)); });
     area.addEventListener('pointerup', () => { dragging = false; });
@@ -140,12 +146,13 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     render(); tell();
   }
 
-  // the arena as a guest on top of the pause: its own section, a ctx whose camera and particles
+  // a game as a guest on top of the pause: its own section, a ctx whose camera and particles
   // are left alone (the paused slide's world stays as it was)
-  function arenaOpen() {
+  function guestOpen(name) {
     if (P.guest) return;
+    const def = GAMES[name];
     const el = document.createElement('section');
-    el.className = 'slide slide-arena';
+    el.className = `slide slide-${def.id}`;
     el.style.zIndex = 42;
     el.style.background = 'var(--bg, #120905)';
     layer.appendChild(el);
@@ -153,8 +160,8 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     const quiet = Object.assign(Object.create(stage), { fly() {}, particles: Object.assign(Object.create(stage.particles), { morphTo() {} }) });
     const guestDeck = { instant: false, trackStep() {}, next() {}, step: 0 };
     const ctx = makeCtx({ el, stage: quiet, deck: guestDeck, preview: false });
-    const inst = arenaDef.create(ctx) || {};
-    P.guest = { el, ctx, inst, step: 0 };
+    const inst = def.create(ctx) || {};
+    P.guest = { name, el, ctx, inst, step: 0 };
     inst.enter?.({ step: 0, dir: 1 });
     gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.5 });
     if (P.el) P.el.el.style.visibility = 'hidden';
@@ -163,7 +170,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     layer.appendChild(P.chip);
     render(); tell();
   }
-  function arenaClose() {
+  function guestClose() {
     const g = P.guest;
     if (!g) return;
     P.guest = null;
@@ -173,8 +180,8 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     tell();
   }
   // a new round: a fresh lobby the phones join again
-  function again() { arenaClose(); arenaOpen(); }
-  function arenaNext() {
+  function again() { const n = P.guest?.name; guestClose(); if (n) guestOpen(n); }
+  function guestNext() {
     const g = P.guest;
     if (!g) return;
     if (g.inst.phase === 'done') return again();
@@ -199,7 +206,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
   }
   function stop() {
     if (!P.on) return;
-    arenaClose();
+    guestClose();
     P.on = false;
     clearInterval(P.timer);
     const el = P.el?.el; P.el = null;
@@ -213,8 +220,15 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     get on() { return P.on; },
     toggle() { if (P.on) stop(); else start(); },
     setMinutes,
-    arena() { if (!P.on) return; if (P.guest) arenaClose(); else arenaOpen(); },
-    next() { if (P.guest) arenaNext(); },
+    // open a game, close it, or swap to the other one
+    game(name = 'arena') {
+      if (!P.on || !GAMES[name]) return;
+      const was = P.guest?.name;
+      guestClose();
+      if (was !== name) guestOpen(name);
+    },
+    arena() { api.game('arena'); },
+    next() { if (P.guest) guestNext(); },
     // keys while paused; K starts it. Returns true when the key was used.
     key(e) {
       const k = e.key;
@@ -222,12 +236,13 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       if (!P.on) return false;
       if (k === 'ArrowUp') { setMinutes(Math.round(left() / 60000) + 1); return true; }
       if (k === 'ArrowDown') { setMinutes(Math.round(left() / 60000) - 1); return true; }
-      if (k === 'a' || k === 'A') { api.arena(); return true; }
+      if (k === 'a' || k === 'A') { api.game('arena'); return true; }
+      if (k === 't' || k === 'T') { api.game('tokenio'); return true; }
       if (['ArrowRight', 'PageDown', ' '].includes(k)) { api.next(); return true; }
       if (['ArrowLeft', 'PageUp', 'Home', 'End'].includes(k)) return true;
       return false;
     },
-    state() { return { on: P.on, until: P.until, arena: !!P.guest }; },
+    state() { return { on: P.on, until: P.until, game: P.guest?.name || '' }; },
   };
   return api;
 }

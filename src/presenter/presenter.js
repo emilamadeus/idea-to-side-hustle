@@ -42,6 +42,7 @@ export function start(defs) {
       <div class="pp-scale"><span>0</span><span>5</span><span>10 min</span></div>
       <div class="pp-row">
         <button class="pp-arena">Åpne arenaen</button>
+        <button class="pp-tio">Åpne Token.io</button>
         <button class="pp-go">Start kampen / ny runde (→)</button>
         <button class="pp-end">Fortsett foredraget (K)</button>
       </div>
@@ -91,15 +92,16 @@ export function start(defs) {
     sready.textContent = done ? 'KLAR' : '';
   };
   // the break: mirrors the audience window's pause; drag the slider to set the minutes left
-  let pause = { on: false, until: 0, arena: false };
+  let pause = { on: false, until: 0, game: '' };
   const pp = $('.pause-panel'), ppTime = $('.pp-time'), ppRange = $('.pp-range');
   const two = (n) => String(n).padStart(2, '0');
   let dragging = false;
   const showPause = () => {
     document.body.classList.toggle('paused', pause.on);
     $('.pause-btn').classList.toggle('on', pause.on);
-    $('.pp-arena').textContent = pause.arena ? 'Lukk arenaen (A)' : 'Åpne arenaen (A)';
-    $('.pp-go').style.display = pause.arena ? '' : 'none';
+    $('.pp-arena').textContent = pause.game === 'arena' ? 'Lukk arenaen (A)' : 'Åpne arenaen (A)';
+    $('.pp-tio').textContent = pause.game === 'tokenio' ? 'Lukk Token.io (T)' : 'Åpne Token.io (T)';
+    $('.pp-go').style.display = pause.game ? '' : 'none';
   };
   setInterval(() => {
     if (!pause.on) return;
@@ -112,7 +114,8 @@ export function start(defs) {
   ppRange.addEventListener('input', () => sync.send({ type: 'cmd', action: 'pause-min', min: Number(ppRange.value) }));
   $('.pause-btn').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
   $('.pp-end').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
-  $('.pp-arena').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena' }));
+  $('.pp-arena').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'arena' }));
+  $('.pp-tio').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }));
   $('.pp-go').addEventListener('click', () => sync.send({ type: 'cmd', action: 'next' }));
 
   sync.on((m) => {
@@ -194,6 +197,7 @@ export function start(defs) {
     if (pause.on) {
       // paused: arrows set the minutes, A opens/closes the arena, → starts its fight
       if (e.key === 'a' || e.key === 'A') send('pause-arena');
+      else if (e.key === 't' || e.key === 'T') { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const min = Math.round(Math.max(0, pause.until - Date.now()) / 60000) + (e.key === 'ArrowUp' ? 1 : -1);

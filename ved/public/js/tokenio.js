@@ -1,0 +1,318 @@
+// Token.io on the phone: a joystick, BOOST, the ability button, and a close view that follows your
+// own agent. The talk (src/slides/tokenio.js) runs the whole game, positions too: size decides
+// speed. The phone sends only the stick ~12 times a second (tin, with b:1 for a boost) and the
+// ability button (tab). It reuses the arena's .ar styles (arena.js is loaded on the same page).
+//   relay → { type: 'tio', phase, at, dur, now } · tio-roster · tio-state (10/s) · tio-tok (3/s)
+//           tio-ev { id, text } (yours: a toast) · tio-end { winner, name, ranks, total }
+const W = 2000, H = 1400, START = 10, MAXCTX = 200;
+const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
+const PROD = [890, 620, 220, 160];
+const POW = [['⚡', 'Cache'], ['×2', 'Token ×2'], ['🛡', 'Sandbox'], ['🤖', 'Hjelper'], ['🧹', '/clear'], ['💉', 'Injection'], ['✨', 'Make no mistakes']];
+const radius = (m) => 16 + 4.5 * Math.sqrt(m);
+const send = (m) => window.vedSend?.(m);
+const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
+const meId = (() => { try { return JSON.parse(localStorage.getItem('ved-voter') || '""').slice(0, 6); } catch { return ''; } })();
+const INK = '#1a120c';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const css = document.createElement('style');
+css.textContent = `
+  .tio-score { text-align: right; flex: none; }
+  .tio-score b { display: block; font: 700 30px/1 'Space Mono', monospace; letter-spacing: -.04em; color: #ffd23f; }
+  .tio-score small { font: 700 10px 'Space Mono', monospace; letter-spacing: .2em; color: #c9ad92; }
+  .tio-ctx { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font: 700 11px 'Space Mono', monospace; letter-spacing: .14em; color: #c9ad92; }
+  .tio-ctx div { height: 12px; border-radius: 99px; background: #0f0a07; box-shadow: inset 0 0 0 2px rgba(255,190,120,.3); overflow: hidden; }
+  .tio-ctx i { display: block; height: 100%; width: 5%; border-radius: 99px; background: #ffd23f; transition: width .2s, background .3s; }
+  .tio-ctx i.hot { background: #ff6f9c; }
+  .tio-clock { position: absolute; top: 8px; left: 0; right: 0; text-align: center; pointer-events: none; font: 700 14px 'Space Mono', monospace; letter-spacing: .12em; color: #fff3e3; text-shadow: 0 1px 8px #000; }
+  .tio-clock.fri { color: #ff5a1f; }
+  .tio-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%; pointer-events: none; padding: 10px 16px; border-radius: 14px;
+    background: #fff3e3; color: ${INK}; font-weight: 800; font-size: 17px; text-align: center; box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #000; animation: tio-toast 2.4s both; }
+  @keyframes tio-toast { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.9); } 10%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; } }
+  .tio-btns { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .tio-btns .ar-fire { width: min(28vw, 112px); font-size: 17px; }
+  .tio-btns .tio-boost { width: min(22vw, 86px); font-size: 14px; background: radial-gradient(circle at 40% 30%, #fff6c8 0 6%, #ffe27a 30%, #ffd23f 60%, #b8901a 100%); box-shadow: 0 0 0 3px ${INK}, 0 14px 30px -10px #ffd23f; }
+  .tio-ab { display: grid; place-items: center; line-height: 1.05; }
+  .tio-ab em { font-style: normal; font-size: 30px; display: block; }
+  .tio-ab small { font: 700 10px 'Space Mono', monospace; letter-spacing: .04em; display: block; max-width: 80%; margin: 2px auto 0; }
+`;
+document.head.append(css);
+
+let T = null; // the running game on this phone
+
+// two thumbs read as a pinch and quick taps as a double-tap: lock zooming while the game is open
+const vp = document.querySelector('meta[name=viewport]');
+const vp0 = vp?.getAttribute('content') || 'width=device-width, initial-scale=1, viewport-fit=cover';
+const stop = (e) => { if (T) e.preventDefault(); };
+const multi = (e) => { if (T && e.touches.length > 1) e.preventDefault(); };
+function noZoom(on) {
+  vp?.setAttribute('content', on ? 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' : vp0);
+  const f = on ? 'addEventListener' : 'removeEventListener';
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'touchmove'].forEach((t) => document[f](t, stop, { passive: false }));
+  document[f]('touchstart', multi, { passive: false });
+}
+const now = () => Date.now() + (T?.off || 0);
+
+function open(m) {
+  if (T) return phase(m);
+  window.vedWake?.('Token.io');
+  const root = document.createElement('div');
+  root.className = 'ar tio';
+  root.innerHTML = `
+    <div class="ar-top"><div class="ar-who"><div class="ar-eye">Token.io</div><div class="ar-name"><i></i><span>Du</span></div></div>
+      <div class="tio-score"><b>0k</b><small>TOKENS</small></div></div>
+    <div class="tio-ctx"><span>KONTEKST</span><div><i></i></div><span class="tio-n">10k</span></div>
+    <div class="ar-view"><canvas></canvas><div class="tio-clock"></div><div class="ar-msg"></div></div>
+    <div class="ar-pad"><div class="ar-stick"><div class="ar-puck"></div></div>
+      <div class="tio-btns"><button class="ar-fire tio-boost" type="button">BOOST</button><button class="ar-fire tio-ab" type="button"></button></div></div>`;
+  document.body.append(root);
+  noZoom(true);
+  T = {
+    root, phase: m.phase, at: m.at || 0, dur: m.dur || 0, off: (m.now || Date.now()) - Date.now(),
+    sx: 0, sy: 0, sendT: 0, last: '', roster: new Map(), myK: -1, ps: new Map(), toks: [], pows: [], helpers: [],
+    me: null, left: -1, fri: 0, raf: 0, count: -1, watching: false, joinedT: performance.now(), held: -1, cd: 0, mass: START,
+  };
+  T.cv = root.querySelector('canvas'); T.g = T.cv.getContext('2d');
+  T.msg = root.querySelector('.ar-msg'); T.clock = root.querySelector('.tio-clock');
+  T.puck = root.querySelector('.ar-puck'); T.ab = root.querySelector('.tio-ab'); T.boost = root.querySelector('.tio-boost');
+  stick(root.querySelector('.ar-stick'));
+  press(T.boost, () => { sendIn(1); buzz(15); });
+  press(T.ab, () => { send({ type: 'tab' }); buzz(10); });
+  showAbility();
+  phase(m);
+  let t0 = performance.now();
+  const loop = (t) => { if (!T) return; const dt = Math.min(0.05, (t - t0) / 1000); t0 = t; frame(dt, t / 1000); T.raf = requestAnimationFrame(loop); };
+  T.raf = requestAnimationFrame(loop);
+  sendIn(0); // joins the lobby
+}
+function close(fast) {
+  if (!T) return;
+  window.vedWakeCancel?.();
+  noZoom(false);
+  const r = T.root; cancelAnimationFrame(T.raf); T = null;
+  if (fast) { r.remove(); return; }
+  r.classList.add('out'); setTimeout(() => r.remove(), 500);
+}
+function phase(m) {
+  T.phase = m.phase;
+  if (m.at) T.at = m.at;
+  if (m.dur) T.dur = m.dur;
+  if (m.now) T.off = m.now - Date.now();
+  if (T.phase === 'lobby') say('<b>Du er en AI-agent.<br>Samle tokens. Spis de mindre.</b>');
+  if (T.phase === 'fight') { T.count = -1; T.joinedT = performance.now(); }
+}
+const say = (html) => { if (T) T.msg.innerHTML = html; };
+
+// ---------- controls ----------
+function stick(base) {
+  let id = null;
+  const move = (e) => {
+    const r = base.getBoundingClientRect(), max = r.width * 0.36;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    T.puck.style.transform = `translate(${dx}px, ${dy}px)`;
+    const dead = d / max < 0.12;
+    T.sx = dead ? 0 : dx / max; T.sy = dead ? 0 : dy / max;
+  };
+  base.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; base.setPointerCapture(id); T.puck.classList.add('held'); move(e); e.preventDefault(); });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === id && T) move(e); });
+  const up = (e) => { if (e.pointerId !== id || !T) return; id = null; T.sx = T.sy = 0; T.puck.classList.remove('held'); T.puck.style.transform = ''; };
+  base.addEventListener('pointerup', up); base.addEventListener('pointercancel', up);
+}
+function press(b, fn) {
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('down'); fn(); });
+  const up = () => b.classList.remove('down');
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function sendIn(b) {
+  const x = Math.round(T.sx * 100), y = Math.round(T.sy * 100), s = `${x},${y}`;
+  if (!b && s === T.last && T.sendT > -0.5) return;
+  T.last = s; T.sendT = 1 / 12;
+  send({ type: 'tin', x, y, b: b ? 1 : 0 });
+}
+function showAbility() {
+  const h = T.held;
+  T.ab.innerHTML = h >= 0 ? `<span><em>${POW[h][0]}</em><small>${POW[h][1]}</small></span>` : '<span><small>/compact</small></span>';
+  T.ab.disabled = h < 0 && (T.cd || T.mass < 24);
+}
+
+// ---------- each frame ----------
+function frame(dt, time) {
+  if (T.phase === 'fight') {
+    const left = Math.ceil((T.at - now()) / 1000);
+    if (left !== T.count && left >= 0 && left <= 3) {
+      T.count = left;
+      say(left > 0 ? `<b class="big">${left}</b>` : '<b class="big go">Kjør!</b>');
+      if (left === 0) buzz(60);
+    }
+    if (!T.watching && T.myK < 0 && T.roster.size && performance.now() - T.joinedT > 4000) {
+      T.watching = true;
+      card('<p class="ar-eye">Token.io</p><h2>Runden er i gang.</h2><p>Du er med i neste. Se på TV-en.</p>');
+    }
+  }
+  if (!T) return;
+  T.sendT -= dt;
+  if (T.sendT <= 0) sendIn(0);
+  const e = 1 - Math.exp(-dt * 12);
+  T.ps.forEach((p) => { p.dx += (p.x - p.dx) * e; p.dy += (p.y - p.dy) * e; p.dm += (p.mass - p.dm) * e; });
+  for (const h of T.helpers) { h.dx += (h.x - h.dx) * e; h.dy += (h.y - h.dy) * e; }
+  draw(time);
+}
+
+// ---------- drawing: a close view that follows your agent ----------
+function draw(time) {
+  const cv = T.cv, g = T.g, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const me = T.ps.get(T.myK);
+  const cx = me ? me.dx : W / 2, cy = me ? me.dy : H / 2;
+  // the bigger you are, the more you see
+  const span = me ? 520 + radius(me.dm) * 7 : 1400;
+  const s = (Math.min(cv.width, cv.height * 1.3)) / span, u = dpr / s;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#0d0906'; g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(s, 0, 0, s, cv.width / 2 - cx * s, cv.height / 2 - cy * s);
+  g.fillStyle = '#1f160f'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,190,120,.10)'; g.lineWidth = 1.5 * u;
+  for (let x = 0; x <= W; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.lineWidth = 3 * u; g.strokeStyle = T.fri ? '#ff5a1f' : 'rgba(255,190,120,.6)'; g.strokeRect(0, 0, W, H);
+  for (const [x, y, ww, hh] of WALLS) { g.fillStyle = '#3a2f26'; g.fillRect(x, y, ww, hh); g.lineWidth = 2 * u; g.strokeStyle = INK; g.strokeRect(x, y, ww, hh); }
+  const [px, py, pw, ph] = PROD;
+  g.fillStyle = '#4a1e24'; g.fillRect(px, py, pw, ph); g.lineWidth = 3 * u; g.strokeStyle = '#ff6f9c'; g.strokeRect(px, py, pw, ph);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ff9cb8'; g.font = '700 34px "Space Mono", monospace'; g.fillText('PROD', px + pw / 2, py + ph / 2 - 10);
+  g.font = '700 16px "Space Mono", monospace'; g.fillText('ALDRI RØR', px + pw / 2, py + ph / 2 + 22);
+  // tokens; the hallucinated ones flicker
+  const tr = Math.max(6, 3 * u);
+  for (let i = 0; i < T.toks.length; i += 3) {
+    const fake = T.toks[i + 2];
+    g.globalAlpha = fake ? 0.45 + 0.4 * Math.abs(Math.sin(time * 6 + T.toks[i])) : 1;
+    g.fillStyle = fake ? '#c9a6ff' : '#ffd23f';
+    g.beginPath(); g.arc(T.toks[i], T.toks[i + 1], tr, 0, 6.2832); g.fill();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < T.pows.length; i += 3) {
+    const x = T.pows[i], y = T.pows[i + 1], k = T.pows[i + 2];
+    g.fillStyle = '#241a13'; g.beginPath(); g.arc(x, y, 24, 0, 6.2832); g.fill();
+    g.lineWidth = 3 * u; g.strokeStyle = '#ffd23f'; g.stroke();
+    g.font = '24px sans-serif'; g.fillStyle = '#fff3e3'; g.fillText(POW[k][0], x, y + 1);
+  }
+  for (const hh of T.helpers) { g.fillStyle = T.roster.get(hh.k)?.color || '#fff3e3'; g.beginPath(); g.arc(hh.dx, hh.dy, 10, 0, 6.2832); g.fill(); g.lineWidth = 2 * u; g.strokeStyle = INK; g.stroke(); }
+  const list = [...T.ps.entries()].sort((a, b) => b[1].dm - a[1].dm);
+  for (const [k, p] of list) {
+    const r = radius(p.dm), col = T.roster.get(k)?.color || '#fff3e3';
+    g.globalAlpha = p.fl & 32 ? 0.5 + 0.5 * Math.abs(Math.sin(time * 10)) : 1;
+    g.fillStyle = col; g.beginPath(); g.arc(p.dx, p.dy, r, 0, 6.2832); g.fill();
+    g.lineWidth = (k === T.myK ? 4 : 2.5) * u; g.strokeStyle = k === T.myK ? '#fff3e3' : INK; g.stroke();
+    g.globalAlpha = 1;
+    if (p.fl & 1) { g.lineWidth = 4 * u; g.strokeStyle = '#8fe3a2'; g.beginPath(); g.arc(p.dx, p.dy, r + 8 * u, 0, 6.2832); g.stroke(); }
+    if (p.fl & 8) { g.lineWidth = 4 * u; g.strokeStyle = '#ff6f9c'; g.setLineDash([6 * u, 6 * u]); g.beginPath(); g.arc(p.dx, p.dy, r + 8 * u, time * 4, time * 4 + 5); g.stroke(); g.setLineDash([]); }
+    if (p.fl & 16) { g.font = `800 ${16 * u}px "Space Mono", monospace`; g.fillStyle = '#ff6f9c'; g.fillText('429', p.dx, p.dy - r - 14 * u); }
+  }
+  g.textBaseline = 'alphabetic';
+  for (const [k, p] of list) {
+    const name = k === T.myK ? 'Du' : T.roster.get(k)?.name || '';
+    const r = radius(p.dm), fs = (k === T.myK ? 14 : 12) * u;
+    g.font = `700 ${fs}px "Space Mono", monospace`;
+    const y = r > fs * 2 ? p.dy + fs * 0.35 : p.dy - r - 8 * u;
+    g.lineWidth = 4 * u; g.lineJoin = 'round'; g.strokeStyle = 'rgba(22,16,11,.9)'; g.strokeText(name, p.dx, y);
+    g.fillStyle = '#fff3e3'; g.fillText(name, p.dx, y);
+  }
+}
+
+// ---------- from the talk ----------
+function roster(m) {
+  if (!T) return;
+  T.roster = new Map(m.list.map(([k, id, name, color]) => [k, { id, name, color }]));
+  T.roster.forEach((r, k) => { if (r.id === meId) T.myK = k; });
+  const me = T.roster.get(T.myK);
+  // in the game after all: the "watch the TV" card goes
+  if (me && T.watching) { T.watching = false; T.root.querySelector('.ar-card')?.remove(); }
+  if (me) {
+    const n = T.root.querySelector('.ar-name');
+    n.querySelector('span').textContent = me.name;
+    n.querySelector('i').style.background = me.color;
+    T.root.style.setProperty('--pc', me.color);
+  }
+}
+function state(m) {
+  if (!T) return;
+  const seen = new Set();
+  for (let i = 0; i < m.p.length; i += 8) {
+    const [k, x, y, mass, score, fl, held, cd] = m.p.slice(i, i + 8);
+    seen.add(k);
+    const p = T.ps.get(k);
+    if (p) Object.assign(p, { x, y, mass, score, fl });
+    else T.ps.set(k, { x, y, dx: x, dy: y, mass, dm: mass, score, fl });
+    if (k === T.myK) {
+      if (held !== T.held || !!cd !== !!T.cd || (mass >= 24) !== (T.mass >= 24)) { T.held = held; T.cd = cd; T.mass = mass; showAbility(); }
+      T.mass = mass;
+      T.root.querySelector('.tio-score b').textContent = `${score}k`;
+      const f = T.root.querySelector('.tio-ctx i');
+      f.style.width = `${Math.min(100, (mass / MAXCTX) * 100)}%`;
+      f.classList.toggle('hot', mass > MAXCTX * 0.8);
+      T.root.querySelector('.tio-n').textContent = `${mass}k`;
+      T.boost.disabled = !!(fl & 16);
+    }
+  }
+  T.ps.forEach((_, k) => { if (!seen.has(k)) T.ps.delete(k); });
+  T.helpers = [];
+  for (let i = 0; i < (m.h || []).length; i += 3) T.helpers.push({ k: m.h[i], x: m.h[i + 1], y: m.h[i + 2], dx: m.h[i + 1], dy: m.h[i + 2] });
+  T.left = m.left; T.fri = m.fri;
+  if (m.left >= 0) {
+    const s = Math.ceil(m.left / 10);
+    T.clock.textContent = m.fri ? `FREDAGSDEPLOY · TOKENS ×2 · ${s}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    T.clock.classList.toggle('fri', !!m.fri);
+  } else T.clock.textContent = '';
+}
+function tokens(m) { if (T) { T.toks = m.t || []; T.pows = m.u || []; } }
+function toast(m) {
+  if (!T || m.id !== meId) return;
+  T.root.querySelector('.tio-toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'tio-toast'; t.textContent = m.text;
+  T.root.querySelector('.ar-view').append(t);
+  setTimeout(() => t.remove(), 2500);
+  buzz([30, 30, 30]);
+}
+function card(html) {
+  if (!T) return;
+  T.root.querySelector('.ar-card')?.remove();
+  const c = document.createElement('div');
+  c.className = 'ar-card'; c.innerHTML = html;
+  T.root.append(c);
+  return c;
+}
+function end(m) {
+  if (!T) return;
+  if (!m.name) return close();              // the talk moved on mid-round
+  const mine = (m.ranks || []).find((r) => r[0] === meId);
+  const me = m.winner && m.winner === meId;
+  const c = card(`<p class="ar-eye">Token.io</p><h2>${me ? 'Du vant.' : `${esc(m.name)} vant.`}</h2>
+    ${mine ? `<div class="ar-place">${mine[1]}<small>av ${m.total}</small></div><p>${mine[2]}k tokens samlet.</p>` : ''}<p>Se opp på skjermen.</p>`);
+  if (me) { c.classList.add('ar-win'); buzz([80, 60, 80, 60, 300]); }
+  setTimeout(() => close(), 9000);
+}
+
+// ---------- messages ----------
+const handle = (m) => {
+  if (!m?.type) return;
+  if (m.type === 'tio') open(m);
+  if (m.type === 'tio-roster') roster(m);
+  if (m.type === 'tio-state') state(m);
+  if (m.type === 'tio-tok') tokens(m);
+  if (m.type === 'tio-ev') toast(m);
+  if (m.type === 'tio-end') end(m);
+  if (m.type === 'room-reset' || m.type === 'reset') close(true);
+};
+const prev = window.vedHook;
+window.vedHook = (m) => {
+  prev?.(m);
+  handle(m);
+  if (m.type === 'state' && m.game?.type === 'tio') handle(m.game);
+};
+if (window.vedGameNow?.type === 'tio') handle(window.vedGameNow);
