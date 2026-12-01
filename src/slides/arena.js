@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { inkFor } from '../engine/draw.js';
 import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js';
+import { startCue } from '../engine/startcue.js';
 
 /*
   The arena (Bak kulissene, after the game): every phone is a controller. A joystick to move,
@@ -399,7 +400,7 @@ export default {
     const stop = () => {
       if (G && relayControl && (G.phase === 'lobby' || G.phase === 'fight') && G.live) relaySend({ type: 'arena-end', winner: '', name: '' });
     };
-    const reset = () => { stop(); svg.innerHTML = ''; P = {}; G = null; };
+    const reset = () => { stop(); P.cue?.el.remove(); svg.innerHTML = ''; P = {}; G = null; };
 
     const play = (i, instant) => {
       const tl = gsap.timeline();
@@ -418,8 +419,10 @@ export default {
         P.on = 0;
         tl.to(P, { on: 1, duration: 0.8 }, 0.5);
         if (live) tl.call(() => relaySend({ type: 'arena-open', R: G.R }), null, 0.6);
+        P.cue = startCue(ctx, { x: 1060, y: 540, w: 340 }); // waiting to start (the URL is on the left)
       }
       if (i === 1) {
+        P.cue?.hide();
         P.label.textContent = 'IGJEN';
         if (!live) {
           // going back: the last round's result, the arena empty

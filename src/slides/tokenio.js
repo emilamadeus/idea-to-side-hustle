@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { inkFor } from '../engine/draw.js';
 import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js';
+import { startCue } from '../engine/startcue.js';
 
 /*
   Token.io, the break's second game (not in the talk's order; the pause opens it with T or its
@@ -500,7 +501,7 @@ export default {
 
     // ---------- steps ----------
     const stop = () => { if (G && G.live && (G.phase === 'lobby' || G.phase === 'fight')) relaySend({ type: 'tio-end', winner: '', name: '', ranks: [] }); };
-    const reset = () => { stop(); svg.innerHTML = ''; P = {}; G = null; };
+    const reset = () => { stop(); P.cue?.el.remove(); svg.innerHTML = ''; P = {}; G = null; };
     const play = (i, instant) => {
       const tl = gsap.timeline();
       const live = !instant && !ctx.deck?.instant;
@@ -513,8 +514,10 @@ export default {
         side();
         if (live) tl.call(() => relaySend({ type: 'tio-open' }), null, 0.3);
         else if (memo) memo.forEach(([n, s, c], k) => { const p = add(`m${k}`, { name: n }); p.score = s; p.color = c; });
+        P.cue = startCue(ctx, { x: 1050, y: 572, w: 460, line: 'Bli med fra telefonen på <b>ved.atladeus.com</b>' });
       }
       if (i === 1) {
+        P.cue?.hide();
         if (!live || !G) return tl;
         // fewer than six agents: bots make up the field
         const names = ['Robo', 'Bit', 'Pixel', 'Chip', 'Byte', 'Kode'];

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js';
+import { startCue } from '../engine/startcue.js';
 
 /*
   Merge Conflict, the break's third game (not in the talk's order; the pause opens it with M or its
@@ -24,8 +25,9 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
 
   Layout zones (svg units):
     tip       x 80–540, y 110–240
-    rules     x 80–540, y 270–400 (three rows)
-    status    x 80–540: label y 452, clock y 540, ladder y 600–630, last winner y 690–716 (lobby)
+    rules     x 80–540, y 254–440 (a triangle: each move points at the one it beats)
+    status    x 80–540: label y 478, clock y 560, ladder y 612–646, last winner y 700–728 (lobby)
+    start cue over the field, x 820–1280, y 572–740 (lobby only)
     matches   x 600–1500, y 125–760 (a grid of match cards; the final is one big card)
 */
 
@@ -81,25 +83,41 @@ export default {
     // ---------- the left column ----------
     const label = (y, s, fill = 'var(--muted)') => D.text(svg, 80, y, s, 'tl', { style: `font: 700 16px var(--font-mono); letter-spacing: .16em; fill: ${fill}` });
     function side() {
-      KINDS.forEach((k, i) => {
-        const y = 296 + i * 46;
-        icon(svg, 96, y, 15, k);
-        const t = D.text(svg, 124, y + 6, '', 'rl', { style: 'font: 600 19px var(--font-display); fill: var(--muted)' });
-        t.innerHTML = `<tspan style="font-weight: 800; fill: var(--fg)">${NAME[k]}</tspan> slår ${NAME[BEATS[k]]}`;
-      });
-      P.lab = label(452, 'PÅ BANEN · 0');
-      P.clock = D.text(svg, 80, 540, '', 'ck', { style: 'font: 700 72px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
+      rules();
+      P.lab = label(478, 'PÅ BANEN · 0');
+      P.clock = D.text(svg, 80, 560, '', 'ck', { style: 'font: 700 72px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
       P.ladder = D.g(svg);
-      P.lastLab = label(690, '');
-      P.last = D.text(svg, 80, 718, '', 'sp', { style: 'font: 700 22px var(--font-display); fill: var(--fg)' });
+      P.lastLab = label(700, '');
+      P.last = D.text(svg, 80, 728, '', 'sp', { style: 'font: 700 22px var(--font-display); fill: var(--fg)' });
+    }
+    // the rules as a triangle (as on the phones): each move points at the one it beats
+    function rules() {
+      const g = D.g(svg, { 'data-unit': '' });
+      const P0 = { impl: [220, 292], refac: [322, 396], test: [118, 396] }, C = [220, 361], R = 19;
+      const arrow = (a, b) => {
+        const [x1, y1] = P0[a], [x2, y2] = P0[b], dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+        const sx = x1 + ux * (R + 8), sy = y1 + uy * (R + 8), ex = x2 - ux * (R + 11), ey = y2 - uy * (R + 11);
+        let ox = (sx + ex) / 2 - C[0], oy = (sy + ey) / 2 - C[1]; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
+        const mx = (sx + ex) / 2 + ox * 14, my = (sy + ey) / 2 + oy * 14, ang = Math.atan2(ey - my, ex - mx), h = 8;
+        const ink = { style: 'fill: none; stroke: #d1b493; stroke-linecap: round; stroke-linejoin: round', 'stroke-width': 2.5, 'data-bg': '' };
+        D.p(g, `M${sx} ${sy} Q${mx} ${my} ${ex} ${ey}`, '', ink);
+        D.p(g, `M${ex - h * Math.cos(ang - 0.5)} ${ey - h * Math.sin(ang - 0.5)} L${ex} ${ey} L${ex - h * Math.cos(ang + 0.5)} ${ey - h * Math.sin(ang + 0.5)}`, '', ink);
+        D.text(g, (mx + (sx + ex) / 2) / 2 + ox * 20, (my + (sy + ey) / 2) / 2 + oy * 20 + 5, 'SLÅR', 'sl', { 'text-anchor': 'middle', style: 'font: 700 12px var(--font-mono); letter-spacing: .12em; fill: var(--muted)' });
+      };
+      arrow('impl', 'refac'); arrow('refac', 'test'); arrow('test', 'impl');
+      KINDS.forEach((k) => {
+        const [x, y] = P0[k];
+        icon(g, x, y, R, k);
+        D.text(g, x, k === 'impl' ? y - R - 10 : y + R + 24, NAME[k], 'rn', { 'text-anchor': 'middle', style: 'font: 800 18px var(--font-display); fill: var(--fg)' });
+      });
     }
     function ladder() {
       P.ladder.innerHTML = '';
       G.counts.forEach((n, i) => {
         const x = 80 + i * 64, on = i === G.r, done = i < G.r;
         const g = D.g(P.ladder, { 'data-unit': '' });
-        D.el('rect', { x, y: 596, width: 52, height: 34, rx: 8, style: `fill: ${on ? 'var(--accent)' : '#1d1510'}; stroke: ${on ? '#1a120c' : 'var(--deco)'}`, 'stroke-width': 2, opacity: done ? 0.45 : 1 }, g);
-        D.text(g, x + 26, 619, String(n), 'lad', { 'text-anchor': 'middle', style: `font: 700 17px var(--font-mono); fill: ${on ? '#1a120c' : 'var(--fg)'}` });
+        D.el('rect', { x, y: 612, width: 52, height: 34, rx: 8, style: `fill: ${on ? 'var(--accent)' : '#1d1510'}; stroke: ${on ? '#1a120c' : 'var(--deco)'}`, 'stroke-width': 2, opacity: done ? 0.45 : 1 }, g);
+        D.text(g, x + 26, 635, String(n), 'lad', { 'text-anchor': 'middle', style: `font: 700 17px var(--font-mono); fill: ${on ? '#1a120c' : 'var(--fg)'}` });
       });
     }
     let clockT = null;
@@ -137,7 +155,7 @@ export default {
       P.lab.textContent = `PÅ BANEN · ${G.players.size}`;
       P.grid?.remove();
       P.grid = D.g(svg);
-      const list = [...G.players.values()].slice(0, 40), cols = 4, cw = (MW - 3 * 14) / 4, ch = 44;
+      const list = [...G.players.values()].slice(0, 32), cols = 4, cw = (MW - 3 * 14) / 4, ch = 44;
       list.forEach((p, i) => {
         const x = MX + (i % cols) * (cw + 14), y = MY + Math.floor(i / cols) * (ch + 12);
         const g = D.g(P.grid, { 'data-unit': '' });
@@ -341,7 +359,7 @@ export default {
 
     // ---------- steps ----------
     const stop = () => { if (G?.live && G.phase !== 'done' && G.phase !== 'idle') relaySend({ type: 'mc-end', name: '' }); };
-    const reset = () => { stop(); stopTimers(); svg.innerHTML = ''; P = {}; G = null; };
+    const reset = () => { stop(); stopTimers(); P.cue?.el.remove(); svg.innerHTML = ''; P = {}; G = null; };
     const playStep = (i, instant) => {
       const tl = gsap.timeline();
       const isLive = !instant && !ctx.deck?.instant;
@@ -351,8 +369,10 @@ export default {
         if (isLive) tl.call(() => relaySend({ type: 'mc-open' }), null, 0.3);
         else if (memo) { P.lastLab.textContent = 'SIST'; P.last.textContent = memo; }
         lobby();
+        P.cue = startCue(ctx, { x: 1050, y: 572, w: 460, line: 'Bli med fra telefonen på <b>ved.atladeus.com</b>' });
       }
       if (i === 1) {
+        P.cue?.hide();
         if (!isLive || !G || G.phase !== 'lobby') return tl;
         start();
       }

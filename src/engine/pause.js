@@ -163,7 +163,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     layer.appendChild(el);
     const stage = deck.stage;
     const quiet = Object.assign(Object.create(stage), { fly() {}, particles: Object.assign(Object.create(stage.particles), { morphTo() {} }) });
-    const guestDeck = { instant: false, trackStep() {}, next() {}, step: 0 };
+    const guestDeck = { instant: false, trackStep() {}, next() { guestNext(); }, step: 0 }; // next: a game's start button
     const ctx = makeCtx({ el, stage: quiet, deck: guestDeck, preview: false });
     const inst = def.create(ctx) || {};
     P.guest = { name, el, ctx, inst, step: 0 };
