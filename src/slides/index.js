@@ -42,7 +42,6 @@ import closing from './closing.js';
 import finish from './finish.js';
 import interview from './interview.js';
 import eyes from './eyes.js';
-import diff from './diff.js';
 
 // Story order: the journey, three parts and a closing.
 //   1. The journey from idea to launch, five stages; each opens with chapter(k) and its slides get
@@ -60,7 +59,7 @@ const STAGED = [
   [validate, price],                            // Idé (the room sets the price)
   [spec, fullScope, interview, planning, mdFiles], // Plan (full scope says you need every requirement; the interview is how you get them)
   [readyToBuild, prototypes, visualRef, goal, commits],  // Bygg
-  [selfCheck, eyes, heal, show, fails, diff],   // Kvalitet (the room circles the bugs; diff calls back to fails' deleted test)
+  [selfCheck, eyes, heal, show, fails],         // Kvalitet (the room circles the bugs)
   [ship, goLive],                               // Lansering
 ];
 const PARTS = [

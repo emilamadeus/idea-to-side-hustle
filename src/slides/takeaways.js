@@ -26,7 +26,7 @@ const STAGES = [
   { stage: 'Idé', tips: ['Sjekk ideen før du starter'] },
   { stage: 'Plan', tips: ['La agenten føre en levende spec', 'Definer hele scopet før du starter', 'La agenten intervjue deg først', 'La agenten legge planen', 'Del opp instruksjonsfilene'] },
   { stage: 'Bygg', tips: ['Se flere forslag før du velger retning', 'Lag et referansebilde før du bygger', 'Beskriv målet, ikke veien', 'Commit etter hvert steg'] },
-  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Gi agenten øyne', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer', 'Les diffen, ikke oppsummeringen'] },
+  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Gi agenten øyne', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer'] },
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [

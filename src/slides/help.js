@@ -13,11 +13,6 @@ export const HELP = {
     'Uten skjermbilde gjetter den hvordan siden ser ut.',
     'Se, sammenlign, rett. Den ser også feil den lagde selv.',
   ],
-  diff: [
-    'Oppsummeringen er det agenten tror den gjorde.',
-    'Diffen er det den faktisk gjorde.',
-    'Se etter slettede tester og filer du ikke ba om.',
-  ],
   'md-files': [
     'Det som lyser, er det Claude leser. Det koster tokens.',
     '0 filer: uten kart leter den gjennom hele koden.',
