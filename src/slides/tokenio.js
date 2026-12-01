@@ -25,7 +25,7 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
 
   Who decides what: the deck runs everything (positions too: size decides speed); phones send the
   stick ~12 times a second (tin) and the ability button (tab); the deck sends the state 10 times a
-  second (tio-state), tokens every 0.3 s, the roster and personal events (tio-ev). Bots fill up to six.
+  second (tio-state: agents with their speed, power-ups), tokens every 0.25 s, the roster and personal events (tio-ev). Bots fill up to six.
 
   Layout zones (svg units):
     tip       x 80–540, y 110–240
@@ -46,7 +46,7 @@ const POW = [
 ];
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
-const radius = (m) => 16 + 4.5 * Math.sqrt(m);
+const radius = (m) => 14 + 7.5 * Math.sqrt(m); // 10k ≈ 38, 200k ≈ 120: the limit is three times as wide as a new agent
 let memo = null; // the last round's board, for reopening
 
 export default {
@@ -83,7 +83,7 @@ export default {
       const k = G.idx++;
       const p = {
         k, id, name: name || `Agent ${k + 1}`, bot, color: bot ? DOT[(k + 3) % DOT.length] : colorOf(n || k + 1),
-        ...spot(30), vx: 0, vy: 0, sx: 0, sy: 0, mass: START, score: 0, boostT: 0, boosts: [], frozen: 0, held: -1,
+        ...spot(45), vx: 0, vy: 0, sx: 0, sy: 0, mass: START, score: 0, boostT: 0, boosts: [], frozen: 0, held: -1,
         fx: { cache: 0, mult: 0, sandbox: 0, inject: 0 }, spawn: 1.5, cd: 0, prodT: 0, dx: 0, dy: 0, think: 0, goal: null,
       };
       p.dx = p.x; p.dy = p.y;
@@ -147,7 +147,7 @@ export default {
       if (u.k === 'noop') { if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: 'MAKE NO MISTAKES' }, relayControl); return; }
       ev(`${p.name}: ${u.name}`);
     };
-    const respawn = (p) => { Object.assign(p, spot(30)); p.dx = p.x; p.dy = p.y; p.mass = START; p.spawn = 1.5; p.vx = p.vy = 0; };
+    const respawn = (p) => { Object.assign(p, spot(45)); p.dx = p.x; p.dy = p.y; p.mass = START; p.spawn = 1.5; p.vx = p.vy = 0; };
 
     // a bot: runs from bigger agents, hunts smaller ones, otherwise eats the nearest token
     const bot = (p, dt) => {
@@ -214,9 +214,11 @@ export default {
         }
         // power-ups
         for (const u of G.pows) {
-          if (!u.on || p.held >= 0 || Math.hypot(u.x - p.x, u.y - p.y) > r + 16) continue;
+          // one held at a time: a new one replaces the one you held
+          if (!u.on || Math.hypot(u.x - p.x, u.y - p.y) > r + 16) continue;
+          const old = p.held;
           p.held = u.kind; u.on = false; u.back = 4;
-          if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: `Du fikk ${POW[u.kind].name}` }, relayControl);
+          if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: old >= 0 && old !== u.kind ? `${POW[old].name} byttet mot ${POW[u.kind].name}` : `Du fikk ${POW[u.kind].name}` }, relayControl);
         }
         // the context limit
         if (p.mass >= MAXCTX) { p.mass = 50; ev(`${p.name}: auto-compact`, p, 'Konteksten er full. Auto-compact.'); }
@@ -264,15 +266,17 @@ export default {
         relaySend({ type: 'tio-roster', list: G.list.map((p) => [p.k, p.id, p.name, p.color]) }, relayControl);
       }
       if (G.tokT <= 0) {
-        G.tokT = 0.3;
-        relaySend({ type: 'tio-tok', t: G.toks.filter((t) => t.on).flatMap((t) => [r(t.x), r(t.y), t.fake ? 1 : 0]), u: G.pows.filter((u) => u.on).flatMap((u) => [r(u.x), r(u.y), u.kind]) }, relayControl);
+        G.tokT = 0.25;
+        relaySend({ type: 'tio-tok', t: G.toks.filter((t) => t.on).flatMap((t) => [r(t.x), r(t.y), t.fake ? 1 : 0]) }, relayControl);
       }
       if (G.sendT <= 0) {
         G.sendT = 0.1;
         const fl = (p) => (p.fx.sandbox > 0 ? 1 : 0) | (p.fx.cache > 0 ? 2 : 0) | (p.fx.mult > 0 ? 4 : 0) | (p.fx.inject > 0 ? 8 : 0) | (p.frozen > 0 ? 16 : 0) | (p.spawn > 0 ? 32 : 0);
         relaySend({
           type: 'tio-state', left: fight() ? Math.max(0, r((G.end - G.t) * 10)) : -1, fri: friday() ? 1 : 0,
-          p: G.list.flatMap((p) => [p.k, r(p.x), r(p.y), r(p.mass), r(p.score), fl(p), p.held, p.cd > 0 ? 1 : 0]),
+          // the speed lets phones move agents on between updates
+          p: G.list.flatMap((p) => [p.k, r(p.x), r(p.y), r(p.mass), r(p.score), fl(p), p.held, p.cd > 0 ? 1 : 0, r(p.vx), r(p.vy)]),
+          u: G.pows.filter((u) => u.on).flatMap((u) => [r(u.x), r(u.y), u.kind]),
           h: G.helpers.flatMap((h) => [h.o.k, r(h.x), r(h.y)]),
         }, relayControl);
       }

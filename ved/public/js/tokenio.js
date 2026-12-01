@@ -2,13 +2,16 @@
 // own agent. The talk (src/slides/tokenio.js) runs the whole game, positions too: size decides
 // speed. The phone sends only the stick ~12 times a second (tin, with b:1 for a boost) and the
 // ability button (tab). It reuses the arena's .ar styles (arena.js is loaded on the same page).
-//   relay → { type: 'tio', phase, at, dur, now } · tio-roster · tio-state (10/s) · tio-tok (3/s)
+//   relay → { type: 'tio', phase, at, dur, now } · tio-roster · tio-state (10/s) · tio-tok (4/s)
 //           tio-ev { id, text } (yours: a toast) · tio-end { winner, name, ranks, total }
+//   Your own agent is predicted here (it moves at once) and pulled softly onto the laptop's
+//   position; the others move on with their last speed between updates.
 const W = 2000, H = 1400, START = 10, MAXCTX = 200;
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
 const POW = [['⚡', 'Cache'], ['×2', 'Token ×2'], ['🛡', 'Sandbox'], ['🤖', 'Hjelper'], ['🧹', '/clear'], ['💉', 'Injection'], ['✨', 'Make no mistakes']];
-const radius = (m) => 16 + 4.5 * Math.sqrt(m);
+const radius = (m) => 14 + 7.5 * Math.sqrt(m);
+const LAT = 0.12; // about how far the laptop's picture is behind this phone, in seconds
 const send = (m) => window.vedSend?.(m);
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
 const meId = (() => { try { return JSON.parse(localStorage.getItem('ved-voter') || '""').slice(0, 6); } catch { return ''; } })();
@@ -70,13 +73,13 @@ function open(m) {
   T = {
     root, phase: m.phase, at: m.at || 0, dur: m.dur || 0, off: (m.now || Date.now()) - Date.now(),
     sx: 0, sy: 0, sendT: 0, last: '', roster: new Map(), myK: -1, ps: new Map(), toks: [], pows: [], helpers: [],
-    me: null, left: -1, fri: 0, raf: 0, count: -1, watching: false, joinedT: performance.now(), held: -1, cd: 0, mass: START,
+    me: null, fl: 0, boostT: 0, left: -1, fri: 0, raf: 0, count: -1, watching: false, joinedT: performance.now(), held: -1, cd: 0, mass: START,
   };
   T.cv = root.querySelector('canvas'); T.g = T.cv.getContext('2d');
   T.msg = root.querySelector('.ar-msg'); T.clock = root.querySelector('.tio-clock');
   T.puck = root.querySelector('.ar-puck'); T.ab = root.querySelector('.tio-ab'); T.boost = root.querySelector('.tio-boost');
   stick(root.querySelector('.ar-stick'));
-  press(T.boost, () => { sendIn(1); buzz(15); });
+  press(T.boost, () => { sendIn(1); buzz(15); if (T.me && !(T.fl & 16) && T.boostT <= 0) T.boostT = 0.45; });
   press(T.ab, () => { send({ type: 'tab' }); buzz(10); });
   showAbility();
   phase(m);
@@ -155,10 +158,50 @@ function frame(dt, time) {
   if (!T) return;
   T.sendT -= dt;
   if (T.sendT <= 0) sendIn(0);
-  const e = 1 - Math.exp(-dt * 12);
-  T.ps.forEach((p) => { p.dx += (p.x - p.dx) * e; p.dy += (p.y - p.dy) * e; p.dm += (p.mass - p.dm) * e; });
+  const nowT = performance.now();
+  // the others: move on with their last speed until the next update, then ease onto it
+  const e = 1 - Math.exp(-dt * 15), em = 1 - Math.exp(-dt * 10);
+  T.ps.forEach((p, k) => {
+    p.dm += (p.mass - p.dm) * em;
+    if (k === T.myK) return;
+    const age = Math.min(0.25, (nowT - p.at) / 1000);
+    p.dx += (p.x + p.vx * age - p.dx) * e; p.dy += (p.y + p.vy * age - p.dy) * e;
+  });
   for (const h of T.helpers) { h.dx += (h.x - h.dx) * e; h.dy += (h.y - h.dy) * e; }
+  predict(dt, nowT);
   draw(time);
+}
+
+// your own agent moves here at once, with the same rules as the laptop (speed by size, boost,
+// cache, injection, frozen, walls); the laptop's position pulls it back softly, and snaps it
+// when they disagree a lot (absorbed, respawned, /clear)
+function predict(dt, nowT) {
+  const p = T.ps.get(T.myK), me = T.me;
+  if (!p || !me) return;
+  T.boostT = Math.max(0, T.boostT - dt);
+  const moving = T.phase === 'lobby' || T.phase === 'fight';
+  if (moving) {
+    const m = T.fl & 2 ? START : p.mass;
+    let v = 330 * Math.pow(START / m, 0.33) * (T.boostT > 0 ? 2.1 : 1);
+    if (T.fl & 16) v = 0;
+    const sgn = T.fl & 8 ? -1 : 1, a = 1 - Math.exp(-dt * 8), r = radius(p.mass);
+    me.vx += (T.sx * sgn * v - me.vx) * a; me.vy += (T.sy * sgn * v - me.vy) * a;
+    me.x = Math.max(r, Math.min(W - r, me.x + me.vx * dt));
+    me.y = Math.max(r, Math.min(H - r, me.y + me.vy * dt));
+    for (const [wx, wy, ww, wh] of WALLS) {
+      const cx = Math.max(wx, Math.min(wx + ww, me.x)), cy = Math.max(wy, Math.min(wy + wh, me.y));
+      const d = Math.hypot(me.x - cx, me.y - cy), rr = r * 0.6;
+      if (d < rr) {
+        if (d > 0.01) { me.x = cx + (me.x - cx) / d * rr; me.y = cy + (me.y - cy) / d * rr; }
+        else me.y = me.y < wy + wh / 2 ? wy - rr : wy + wh + rr;
+      }
+    }
+  }
+  const age = Math.min(0.25, (nowT - p.at) / 1000) + LAT;
+  const tx = p.x + p.vx * age, ty = p.y + p.vy * age, err = Math.hypot(tx - me.x, ty - me.y);
+  if (err > 240 || !moving) { me.x = tx; me.y = ty; }
+  else { const c = 1 - Math.exp(-dt * 3); me.x += (tx - me.x) * c; me.y += (ty - me.y) * c; }
+  p.dx = me.x; p.dy = me.y;
 }
 
 // ---------- drawing: a close view that follows your agent ----------
@@ -188,7 +231,10 @@ function draw(time) {
   g.font = '700 16px "Space Mono", monospace'; g.fillText('ALDRI RØR', px + pw / 2, py + ph / 2 + 22);
   // tokens; the hallucinated ones flicker
   const tr = Math.max(6, 3 * u);
+  const mp = T.ps.get(T.myK), mr = mp ? radius(mp.dm) : 0;
+  const under = (x, y, pad = 0) => mp && Math.abs(x - mp.dx) < mr + pad && Math.abs(y - mp.dy) < mr + pad && Math.hypot(x - mp.dx, y - mp.dy) < mr + pad;
   for (let i = 0; i < T.toks.length; i += 3) {
+    if (under(T.toks[i], T.toks[i + 1])) continue;
     const fake = T.toks[i + 2];
     g.globalAlpha = fake ? 0.45 + 0.4 * Math.abs(Math.sin(time * 6 + T.toks[i])) : 1;
     g.fillStyle = fake ? '#c9a6ff' : '#ffd23f';
@@ -197,6 +243,7 @@ function draw(time) {
   g.globalAlpha = 1;
   for (let i = 0; i < T.pows.length; i += 3) {
     const x = T.pows[i], y = T.pows[i + 1], k = T.pows[i + 2];
+    if (under(x, y, 16)) continue;
     g.fillStyle = '#241a13'; g.beginPath(); g.arc(x, y, 24, 0, 6.2832); g.fill();
     g.lineWidth = 3 * u; g.strokeStyle = '#ffd23f'; g.stroke();
     g.font = '24px sans-serif'; g.fillStyle = '#fff3e3'; g.fillText(POW[k][0], x, y + 1);
@@ -242,13 +289,16 @@ function roster(m) {
 function state(m) {
   if (!T) return;
   const seen = new Set();
-  for (let i = 0; i < m.p.length; i += 8) {
-    const [k, x, y, mass, score, fl, held, cd] = m.p.slice(i, i + 8);
+  const at = performance.now();
+  for (let i = 0; i < m.p.length; i += 10) {
+    const [k, x, y, mass, score, fl, held, cd, vx, vy] = m.p.slice(i, i + 10);
     seen.add(k);
     const p = T.ps.get(k);
-    if (p) Object.assign(p, { x, y, mass, score, fl });
-    else T.ps.set(k, { x, y, dx: x, dy: y, mass, dm: mass, score, fl });
+    if (p) Object.assign(p, { x, y, vx, vy, mass, score, fl, at });
+    else T.ps.set(k, { x, y, vx, vy, dx: x, dy: y, mass, dm: mass, score, fl, at });
     if (k === T.myK) {
+      if (!T.me) T.me = { x, y, vx, vy };
+      T.fl = fl;
       if (held !== T.held || !!cd !== !!T.cd || (mass >= 24) !== (T.mass >= 24)) { T.held = held; T.cd = cd; T.mass = mass; showAbility(); }
       T.mass = mass;
       T.root.querySelector('.tio-score b').textContent = `${score}k`;
@@ -259,6 +309,7 @@ function state(m) {
       T.boost.disabled = !!(fl & 16);
     }
   }
+  if (m.u) T.pows = m.u;
   T.ps.forEach((_, k) => { if (!seen.has(k)) T.ps.delete(k); });
   T.helpers = [];
   for (let i = 0; i < (m.h || []).length; i += 3) T.helpers.push({ k: m.h[i], x: m.h[i + 1], y: m.h[i + 2], dx: m.h[i + 1], dy: m.h[i + 2] });
@@ -269,7 +320,7 @@ function state(m) {
     T.clock.classList.toggle('fri', !!m.fri);
   } else T.clock.textContent = '';
 }
-function tokens(m) { if (T) { T.toks = m.t || []; T.pows = m.u || []; } }
+function tokens(m) { if (T) { T.toks = m.t || []; if (m.u) T.pows = m.u; } }
 function toast(m) {
   if (!T || m.id !== meId) return;
   T.root.querySelector('.tio-toast')?.remove();
