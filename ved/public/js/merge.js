@@ -28,15 +28,17 @@ const icon = (k, cls = '') => `<svg class="mc-ic ${cls}" viewBox="-26 -26 52 52"
 
 const css = document.createElement('style');
 css.textContent = `
-  .mc-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+  /* the padding (taken back by the margin) keeps the buttons' outline and shadow inside the scroll area */
+  .mc-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; padding: 6px; margin: -6px; }
   .mc-ic { width: 40px; height: 40px; flex: none; overflow: visible; }
   .mc-rules { display: grid; gap: 10px; margin: 6px 0; }
   .mc-rules div { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #c9ad92; }
   .mc-rules b { color: #fff3e3; }
   .mc-big { font-weight: 800; font-size: clamp(28px, 9vw, 40px); line-height: 1.02; letter-spacing: -.03em; margin: 4px 0 0; }
   .mc-sub { color: #c9ad92; font-size: 16px; margin: 0; }
-  .mc-vs { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .mc-vs .mc-big { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc-vs { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .mc-vs .mc-big { min-width: 0; overflow-wrap: anywhere; } /* a long name wraps instead of ending in … */
+  .mc-vs .mc-time { margin-top: 6px; }
   .mc-time { font: 700 34px/1 'Space Mono', monospace; color: #ffd23f; flex: none; }
   .mc-score { font: 700 15px 'Space Mono', monospace; letter-spacing: .12em; color: #ff7a2f; }
   .mc-moves { display: grid; gap: 12px; margin-top: auto; }
@@ -62,6 +64,14 @@ css.textContent = `
     box-shadow: 0 0 0 2px rgba(255,190,120,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
   .mc-row button.on { background: #ffd23f; color: ${INK}; box-shadow: 0 0 0 2.5px ${INK}; }
   .mc-row button.right { background: #8fe3a2; color: ${INK}; } .mc-row button.wrong { opacity: .45; }
+  /* short screens: smaller moves, so all three fit without scrolling */
+  @media (max-height: 740px) {
+    .mc-moves { gap: 9px; }
+    .mc-move { padding: 10px 14px; gap: 12px; border-radius: 16px; }
+    .mc-move .mc-ic { width: 42px; height: 42px; }
+    .mc-move b { font-size: 20px; } .mc-move small { font-size: 13px; }
+    .mc-big { font-size: clamp(24px, 8vw, 32px); }
+  }
   .mc-tally { font: 700 13px 'Space Mono', monospace; letter-spacing: .14em; color: #ffd23f; }
 `;
 document.head.append(css);

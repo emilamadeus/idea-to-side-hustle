@@ -20,6 +20,8 @@ const GAMES = { arena: arenaDef, tokenio: tioDef, merge: mergeDef };
     T           Token.io, the same way (src/slides/tokenio.js; not in the talk's order).
     M           Merge Conflict, the same way (src/slides/merge.js): → starts the tournament.
                 One game at a time: another game's key swaps to it.
+    Esc         from a game back to the pause sheet (or click the ← PAUSE chip at the top, or the
+                game's key again)
     → ← Space   while paused they drive the open game and nothing else
 
   The countdown is a ruler (0–10 minutes, 5 to start) under the clock: the handle shows the minutes left
@@ -54,7 +56,8 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     .pz-games .pz-btn { position: static; transform: none; }
     .pz-btn.again { z-index: 45; left: calc(var(--u)*5); transform: none; top: calc(var(--u)*46); background: var(--accent); border-color: #1a120c; color: #1a120c; }
     .pause-chip { position: absolute; left: 50%; top: calc(var(--u)*1.6); transform: translateX(-50%); z-index: 45; padding: calc(var(--u)*.5) calc(var(--u)*1.4);
-      border-radius: 99px; background: #1d1510; border: 2px solid var(--deco); font: 700 calc(var(--u)*1.3) var(--font-mono); letter-spacing: .14em; color: var(--fg); }
+      border-radius: 99px; background: #1d1510; border: 2px solid var(--deco); font: 700 calc(var(--u)*1.3) var(--font-mono); letter-spacing: .14em; color: var(--fg); cursor: pointer; }
+    .pause-chip:hover { border-color: var(--accent); color: var(--accent); }
   `;
   document.head.append(css);
 
@@ -129,7 +132,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       run.setAttribute('d', `M${r.x0} ${r.y} H${x}`);
       knob.setAttribute('transform', `translate(${x} ${r.y})`);
     }
-    if (P.chip) P.chip.textContent = `PAUSE · ${fmt(ms)}`;
+    if (P.chip) P.chip.textContent = `← PAUSE · ${fmt(ms)}`;
     // a round is over: offer the next one
     const g = P.guest;
     if (g && !g.again && g.inst.phase === 'done') {
@@ -167,9 +170,13 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     inst.enter?.({ step: 0, dir: 1 });
     gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.5 });
     if (P.el) P.el.el.style.visibility = 'hidden';
+    // back to the pause sheet: click this chip, press Esc, or the game's key again
     P.chip = document.createElement('div');
     P.chip.className = 'pause-chip';
-    layer.appendChild(P.chip);
+    P.chip.dataset.interactive = '';
+    P.chip.title = 'Tilbake til pausen (Esc)';
+    P.chip.addEventListener('click', () => guestClose());
+    el.appendChild(P.chip); // inside the guest's .slide: only there do [data-interactive] elements take clicks
     render(); tell();
   }
   function guestClose() {
@@ -241,6 +248,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       if (k === 'a' || k === 'A') { api.game('arena'); return true; }
       if (k === 't' || k === 'T') { api.game('tokenio'); return true; }
       if (k === 'm' || k === 'M') { api.game('merge'); return true; }
+      if (k === 'Escape' && P.guest) { guestClose(); return true; } // a game → back to the pause sheet
       if (['ArrowRight', 'PageDown', ' '].includes(k)) { api.next(); return true; }
       if (['ArrowLeft', 'PageUp', 'Home', 'End'].includes(k)) return true;
       return false;

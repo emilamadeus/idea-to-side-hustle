@@ -205,6 +205,7 @@ export function start(defs) {
       if (e.key === 'a' || e.key === 'A') send('pause-arena');
       else if (e.key === 't' || e.key === 'T') { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }); }
       else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: 'merge' }); }
+      else if (e.key === 'Escape' && pause.game) { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: pause.game }); } // back to the pause sheet
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const min = Math.round(Math.max(0, pause.until - Date.now()) / 60000) + (e.key === 'ArrowUp' ? 1 : -1);
