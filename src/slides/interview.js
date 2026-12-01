@@ -12,7 +12,8 @@ import { relayState } from '../engine/relay.js';
     1. Attempt 2 (new session): "Intervju meg først, ett spørsmål om gangen." One question at a
        time; each answer fills its field, green. The price is the one the room set (price.js).
     2. The question you hadn't thought of: what if the customer isn't home? The last field fills,
-       the card is stamped KLAR FOR SPEC (the next slide is the living spec).
+       the card is stamped KLAR FOR SPEC: the answers go into the living spec (shown two slides back).
+  Comes after full-scope: that slide says you need every requirement at once; this is how you get them.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240

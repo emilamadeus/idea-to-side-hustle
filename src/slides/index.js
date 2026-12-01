@@ -58,7 +58,7 @@ import diff from './diff.js';
 //   watchdog 03:12 → always-working; side-quest's 80 % → asset-loop (right after it).
 const STAGED = [
   [validate, price],                            // Idé (the room sets the price)
-  [interview, spec, fullScope, planning, mdFiles], // Plan (the interview comes before any spec)
+  [spec, fullScope, interview, planning, mdFiles], // Plan (full scope says you need every requirement; the interview is how you get them)
   [readyToBuild, prototypes, visualRef, goal, commits],  // Bygg
   [selfCheck, eyes, heal, show, fails, diff],   // Kvalitet (the room circles the bugs; diff calls back to fails' deleted test)
   [ship, goLive],                               // Lansering
