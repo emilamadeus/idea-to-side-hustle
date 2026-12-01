@@ -19,6 +19,7 @@ import { onRelay, relaySend, relayState, relayControl } from '../engine/relay.js
     firewalls       walls nobody passes
   Power-ups. These start on pickup and run side by side (another of the same adds its time, up to 16 s):
     ⚡ cache 8 s (tokens don't slow you) · ×2 multiplier 8 s · 🛡 sandbox 5 s (nobody can absorb you)
+    📄 CLAUDE.md 6 s (a magnet for the right context: real tokens nearby drift in, the fake ones stay)
   These are held, one at a time (a new one replaces it), and the ability button uses it:
     🤖 hjelper 8 s (collects for you; sometimes never reports back) · 🧹 /clear (agents near you lose
     their context) · 💉 prompt injection 3 s (agents near you steer backwards) · ✨ make no mistakes
@@ -43,9 +44,10 @@ const colorOf = (n) => DOT[((n || 1) - 1 + DOT.length * 100) % DOT.length];
 const POW = [
   { k: 'cache', icon: '⚡', name: 'Cache' }, { k: 'mult', icon: '×2', name: 'Token ×2' }, { k: 'sandbox', icon: '🛡', name: 'Sandbox' },
   { k: 'helper', icon: '🤖', name: 'Hjelper' }, { k: 'clear', icon: '🧹', name: '/clear' }, { k: 'inject', icon: '💉', name: 'Prompt injection' },
-  { k: 'noop', icon: '✨', name: 'Make no mistakes' },
+  { k: 'noop', icon: '✨', name: 'Make no mistakes' }, { k: 'magnet', icon: '📄', name: 'CLAUDE.md' },
 ];
-const AUTO = { cache: 8, mult: 8, sandbox: 5 }; // seconds; these start on pickup
+const AUTO = { cache: 8, mult: 8, sandbox: 5, magnet: 6 };
+const MAG = 260, MAGV = 520; // CLAUDE.md: reach beyond the agent's edge, pull speed (the phones use the same) // seconds; these start on pickup
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
 const radius = (m) => 14 + 7.5 * Math.sqrt(m); // 10k ≈ 38, 200k ≈ 120: the limit is three times as wide as a new agent
@@ -86,7 +88,7 @@ export default {
       const p = {
         k, id, name: name || `Agent ${k + 1}`, bot, color: bot ? DOT[(k + 3) % DOT.length] : colorOf(n || k + 1),
         ...spot(45), vx: 0, vy: 0, sx: 0, sy: 0, mass: START, score: 0, boostT: 0, boosts: [], frozen: 0, held: -1,
-        fx: { cache: 0, mult: 0, sandbox: 0, inject: 0 }, spawn: 1.5, cd: 0, prodT: 0, dx: 0, dy: 0, think: 0, goal: null,
+        fx: { cache: 0, mult: 0, sandbox: 0, inject: 0, magnet: 0 }, spawn: 1.5, cd: 0, prodT: 0, dx: 0, dy: 0, think: 0, goal: null,
       };
       p.dx = p.x; p.dy = p.y; p.dm = START; p.dmv = 0;
       G.players.set(id, p); G.list.push(p); G.rosterDirty = true;
@@ -177,6 +179,19 @@ export default {
     const step = (dt) => {
       G.t += dt;
       const on = fight();
+      // CLAUDE.md: the real tokens near the agent drift in; the fake ones stay where they are
+      if (on) for (const p of G.list) {
+        if (p.fx.magnet <= 0) continue;
+        const R = radius(p.mass) + MAG;
+        for (const t of G.toks) {
+          if (!t.on || t.fake) continue;
+          const dx = p.x - t.x, dy = p.y - t.y;
+          if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
+          const d = Math.hypot(dx, dy);
+          if (d > R || d < 1) continue;
+          const v = Math.min(d, MAGV * dt); t.x += dx / d * v; t.y += dy / d * v;
+        }
+      }
       for (const p of G.list) {
         if (p.bot && on) bot(p, dt);
         for (const k in p.fx) p.fx[k] = Math.max(0, p.fx[k] - dt);
@@ -287,7 +302,7 @@ export default {
       }
       if (G.sendT <= 0) {
         G.sendT = 0.1;
-        const fl = (p) => (p.fx.sandbox > 0 ? 1 : 0) | (p.fx.cache > 0 ? 2 : 0) | (p.fx.mult > 0 ? 4 : 0) | (p.fx.inject > 0 ? 8 : 0) | (p.frozen > 0 ? 16 : 0) | (p.spawn > 0 ? 32 : 0);
+        const fl = (p) => (p.fx.sandbox > 0 ? 1 : 0) | (p.fx.cache > 0 ? 2 : 0) | (p.fx.mult > 0 ? 4 : 0) | (p.fx.inject > 0 ? 8 : 0) | (p.frozen > 0 ? 16 : 0) | (p.spawn > 0 ? 32 : 0) | (p.fx.magnet > 0 ? 64 : 0);
         relaySend({
           type: 'tio-state', left: fight() ? Math.max(0, r((G.end - G.t) * 10)) : -1, fri: friday() ? 1 : 0,
           // the speed lets phones move agents on between updates
@@ -416,10 +431,16 @@ export default {
         g2.lineWidth = 2.5; g2.strokeStyle = inkFor(p.color); g2.stroke();
         g2.globalAlpha = 1;
         if (p.fx.sandbox > 0) { g2.lineWidth = 3; g2.strokeStyle = '#8fe3a2'; g2.beginPath(); g2.arc(x, y, r + 5, 0, 6.2832); g2.stroke(); }
+        if (p.fx.magnet > 0) {
+          // the magnet's reach, inside the field only
+          g2.save(); g2.beginPath(); g2.rect(MX, MY, W * SC, H * SC); g2.clip();
+          g2.lineWidth = 2.5; g2.strokeStyle = 'rgba(255,210,63,.55)'; g2.setLineDash([4, 7]); g2.lineDashOffset = -time * 20;
+          g2.beginPath(); g2.arc(x, y, r + MAG * SC, 0, 6.2832); g2.stroke(); g2.restore();
+        }
         if (p.fx.inject > 0) { g2.lineWidth = 3; g2.strokeStyle = '#ff6f9c'; g2.setLineDash([4, 4]); g2.beginPath(); g2.arc(x, y, r + 5, time * 4, time * 4 + 5); g2.stroke(); g2.setLineDash([]); }
         if (p.frozen > 0) { g2.fillStyle = '#ff6f9c'; g2.font = '800 13px "Space Mono", monospace'; g2.fillText('429', x, y - r - 10); }
         else {
-          const on = [p.fx.cache > 0 && '⚡', p.fx.mult > 0 && '×2'].filter(Boolean).join(' ');
+          const on = [p.fx.cache > 0 && '⚡', p.fx.mult > 0 && '×2', p.fx.magnet > 0 && '📄'].filter(Boolean).join(' ');
           if (on) { g2.font = '700 13px sans-serif'; g2.fillStyle = '#ffd23f'; g2.fillText(on, x, y + r + 12); }
         }
       }

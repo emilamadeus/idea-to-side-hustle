@@ -9,7 +9,8 @@
 const W = 2000, H = 1400, START = 10, MAXCTX = 200;
 const WALLS = [[420, 330, 40, 320], [1440, 230, 320, 40], [1340, 1050, 40, 280], [260, 1060, 320, 40]];
 const PROD = [890, 620, 220, 160];
-const POW = [['⚡', 'Cache'], ['×2', 'Token ×2'], ['🛡', 'Sandbox'], ['🤖', 'Hjelper'], ['🧹', '/clear'], ['💉', 'Injection'], ['✨', 'Make no mistakes']];
+const POW = [['⚡', 'Cache'], ['×2', 'Token ×2'], ['🛡', 'Sandbox'], ['🤖', 'Hjelper'], ['🧹', '/clear'], ['💉', 'Injection'], ['✨', 'Make no mistakes'], ['📄', 'CLAUDE.md']];
+const MAG = 260, MAGV = 520; // CLAUDE.md's reach and pull speed (as in src/slides/tokenio.js)
 const radius = (m) => 14 + 7.5 * Math.sqrt(m);
 const LAT = 0.12; // about how far the laptop's picture is behind this phone, in seconds
 const send = (m) => window.vedSend?.(m);
@@ -190,6 +191,19 @@ function frame(dt, time) {
     p.dx += (p.x + p.vx * age - p.dx) * e; p.dy += (p.y + p.vy * age - p.dy) * e;
   });
   for (const h of T.helpers) { h.dx += (h.x - h.dx) * e; h.dy += (h.y - h.dy) * e; }
+  // CLAUDE.md: pull the real tokens here too, so they glide in between the token lists
+  if (T.phase === 'fight') T.ps.forEach((p) => {
+    if (!(p.fl & 64)) return;
+    const R = radius(p.mass) + MAG;
+    for (let i = 0; i < T.toks.length; i += 3) {
+      if (T.toks[i + 2]) continue;
+      const dx = p.dx - T.toks[i], dy = p.dy - T.toks[i + 1];
+      if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
+      const d = Math.hypot(dx, dy);
+      if (d > R || d < 1) continue;
+      const v = Math.min(d, MAGV * dt); T.toks[i] += dx / d * v; T.toks[i + 1] += dy / d * v;
+    }
+  });
   predict(dt, nowT);
   for (const f of T.eats) f.t += dt;
   T.eats = T.eats.filter((f) => f.t < 1.6);
@@ -281,6 +295,7 @@ function draw(time) {
     g.lineWidth = (k === T.myK ? 4 : 2.5) * u; g.strokeStyle = k === T.myK ? '#fff3e3' : INK; g.stroke();
     g.globalAlpha = 1;
     if (p.fl & 1) { g.lineWidth = 4 * u; g.strokeStyle = '#8fe3a2'; g.beginPath(); g.arc(p.dx, p.dy, r + 8 * u, 0, 6.2832); g.stroke(); }
+    if (p.fl & 64) { g.lineWidth = 3 * u; g.strokeStyle = 'rgba(255,210,63,.45)'; g.setLineDash([5 * u, 10 * u]); g.lineDashOffset = -time * 40 * u; g.beginPath(); g.arc(p.dx, p.dy, r + MAG, 0, 6.2832); g.stroke(); g.setLineDash([]); }
     if (p.fl & 8) { g.lineWidth = 4 * u; g.strokeStyle = '#ff6f9c'; g.setLineDash([6 * u, 6 * u]); g.beginPath(); g.arc(p.dx, p.dy, r + 8 * u, time * 4, time * 4 + 5); g.stroke(); g.setLineDash([]); }
     if (p.fl & 16) { g.font = `800 ${16 * u}px "Space Mono", monospace`; g.fillStyle = '#ff6f9c'; g.fillText('429', p.dx, p.dy - r - 14 * u); }
   }
@@ -348,10 +363,10 @@ function state(m) {
     if (k === T.myK) {
       if (!T.me) T.me = { x, y, vx, vy };
       // active effects: cache, ×2 and sandbox start on pickup and can run together
-      const fx = (fl & 2 ? 'c' : '') + (fl & 4 ? 'm' : '') + (fl & 1 ? 's' : '');
+      const fx = (fl & 2 ? 'c' : '') + (fl & 4 ? 'm' : '') + (fl & 1 ? 's' : '') + (fl & 64 ? 'd' : '');
       if (fx !== T.fx) {
         T.fx = fx;
-        T.root.querySelector('.tio-fx').innerHTML = (fl & 2 ? '<b>⚡</b>' : '') + (fl & 4 ? '<b>×2</b>' : '') + (fl & 1 ? '<b class="sb">🛡</b>' : '');
+        T.root.querySelector('.tio-fx').innerHTML = (fl & 2 ? '<b>⚡</b>' : '') + (fl & 4 ? '<b>×2</b>' : '') + (fl & 1 ? '<b class="sb">🛡</b>' : '') + (fl & 64 ? '<b>📄</b>' : '');
       }
       T.fl = fl;
       if (held !== T.held || !!cd !== !!T.cd || (mass >= 24) !== (T.mass >= 24)) { T.held = held; T.cd = cd; T.mass = mass; showAbility(); }

@@ -1,6 +1,6 @@
 import { createZoom } from './zoom.js';
 import { createPause } from './pause.js';
-import { relaySend, roomCue } from './relay.js';
+import { relaySend, roomCue, relayState, relayToast } from './relay.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createStage } from './stage.js';
@@ -80,6 +80,7 @@ export async function start(defs, role, theme) {
   buildOverview(deck, app.querySelector('.overview'));
   deck.zoom = createZoom(deck, stage); // zoom-out: Z / Shift+Z / O / Esc
   deck.pause = createPause(deck, { makeCtx, layer: app.querySelector('.slides'), sync }); // the break: K
+  relaySend({ type: 'deck-boot' }); // a fresh page: the relay ends the games the old page ran, and any pause
   bindKeys(deck, app);
   sync.on((m) => {
     if (m.type === 'hello') { deck.emit(); sync.send({ type: 'pause', ...deck.pause.state() }); }
@@ -88,6 +89,7 @@ export async function start(defs, role, theme) {
     // the break: the console's pause controls; while paused, next/prev drive the pause (the arena)
     if (m.action === 'pause') { deck.pause.toggle(); return; }
     if (m.action === 'pause-min') { deck.pause.setMinutes(Number(m.min) || 0); return; }
+    if (m.action === 'phones-sync') { deck.syncPhones(); return; }
     if (m.action === 'pause-arena') { deck.pause.game(m.game || 'arena'); return; }
     if (deck.pause.on && (m.action === 'next' || m.action === 'prev')) { if (m.action === 'next') deck.pause.next(); return; }
     if (deck.pause.on && m.action !== 'black') return;
@@ -174,6 +176,26 @@ class Deck {
 
   // swap: the old slide is removed at once and the new one starts without the handover (used by
   // the zoom-out, where the old slide must not flash up on the way into another one)
+  // "update phones" (U, or the console's button): the current step is entered again (earlier steps
+  // silently, this one live and jumped to its end), between sync-start and sync-end. The relay keeps
+  // an activity this slide opened (votes and all, also from an earlier step) and closes any other.
+  // Then every phone reloads.
+  // While paused only the pause is sent again.
+  syncPhones() {
+    if (this.preview) return;
+    relaySend({ type: 'sync-start' });
+    if (this.pause?.on) { this.pause.resend(); relaySend({ type: 'sync-end', keep: true }); }
+    else {
+      const i = this.index, st = this.step;
+      this.index = -1; // so go() enters the slide again instead of returning early
+      this.resync = true;
+      this.go(i, st, { dir: 1, swap: true });
+      this.resync = false;
+      setTimeout(() => relaySend({ type: 'sync-end' }), 1500);
+    }
+    relayToast(relayState.connected ? 'Telefonene oppdateres' : 'Telefonene oppdateres (når koblingen er oppe)');
+  }
+
   go(index, step = 0, { dir, swap = false } = {}) {
     index = Math.max(0, Math.min(this.defs.length - 1, index));
     step = Math.max(0, Math.min(this.stepsOf(index) - 1, step));
@@ -482,7 +504,7 @@ function bindKeys(deck, app) {
     const k = e.key;
     // the break (K): while it is on, it takes the keys it needs and keeps the talk where it is
     if (deck.pause?.key(e)) { e.preventDefault(); return; }
-    if (deck.pause?.on && !['b', 'B', '.', 'f', 'F', 'p', 'P', 'h', 'H'].includes(k)) return;
+    if (deck.pause?.on && !['b', 'B', '.', 'f', 'F', 'p', 'P', 'h', 'H', 'u', 'U'].includes(k)) return;
     if (/^\d$/.test(k)) { digits += k; jump.textContent = `→ ${digits}`; jump.classList.add('on'); return; }
     if (k === 'Enter' && digits && !deck.zoom?.level) {
       deck.go(Number(digits) - 1, 0);
@@ -506,6 +528,7 @@ function bindKeys(deck, app) {
       case 'Escape': if (deck.back()) break; deck.zoom.close(); toggleOverview(deck, false); break;
       case 'b': case 'B': case '.': deck.toggleBlack(); break;
       case 'h': case 'H': document.body.classList.toggle('hud-off'); break;
+      case 'u': case 'U': deck.syncPhones(); break; // update phones: they reload and match this step
       case 'f': case 'F':
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen();

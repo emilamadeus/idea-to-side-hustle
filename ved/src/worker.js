@@ -55,6 +55,10 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
             deck ← apos / afire { id, x, y, a } · acheer { id }
     deck  → sheet { n, total, part, title }    phone ← sheet { sheet } · state.sheet       the slide the talk is on
+    deck  → deck-boot                         a fresh deck page: the arena / Token.io it ran are gone (ended), no pause
+    deck  → sync-start · sync-end            "update phones" (U): between the two the deck replays the current step;
+                                             an activity it opens again keeps its data, any other one is closed;
+                                             then phone ← resync (every phone reloads and gets the state fresh)
     deck  → pause { on, left }                 phone ← pause { on, left } · state.pause      the break's countdown (ms left)
     deck  → stack · stack-end                  phone ← stack · stack-end   the launch stack as a card (no links, no wake-up), until stack-end
     deck  → talk { on } · tip { id, n, total, part, text, em }   phone ← talk { on, tips } · tip { tip } · state.talk/tips
@@ -230,13 +234,22 @@ export class Room {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     if (!this.ctx.getTags(ws).includes('deck')) return this.fromPhone(ws, m); // phones: vote and chop only
+    // every activity remembers which sheet opened it ("update phones" keeps only the current one's)
+    const g0 = this.g;
+    await this.fromDeck(m, raw);
+    if (this.g && this.g !== g0 && this.g.sheet == null) { this.g.sheet = this.sheet?.n ?? 0; await this.saveGame(); }
+  }
+
+  async fromDeck(m, raw) {
+    // during "update phones" the replayed slide's cleanup must not end what it is about to keep
+    if (this.sync && ((/-end$/.test(m.type) && !/^(arena|tio|sync)-/.test(m.type)) || ['price-close', 'vote-close', 'light-off'].includes(m.type))) return;
     if (m.type === 'open' || m.type === 'close') {
       this.open = m.type === 'open';
       await this.ctx.storage.put('open', this.open);
       this.send('cust', { type: 'state', open: this.open });
       this.send('deck', { type: 'state', open: this.open });
     }
-    if (m.type === 'vote-open') {
+    if (m.type === 'vote-open' && !(this.sync && this.vote.phase === 'open')) {
       this.vote = { phase: 'open', votes: {}, chops: {}, contenders: [...THEMES], endsAt: 0, winner: null };
       await this.saveVote();
     }
@@ -300,6 +313,8 @@ export class Room {
       this.sheet = { n: Number(m.n) || 0, total: Number(m.total) || 0, part: clean(m.part, 30), title: clean(m.title, 60) };
       await this.ctx.storage.put('sheet', this.sheet);
       this.send('cust', { type: 'sheet', sheet: this.sheet });
+      // the talk moved on: whatever the break was, it is over
+      if (this.pause?.on) await this.pauseOff();
     }
     if (m.type === 'tip' && m.id) {
       const clean = (v, n) => String(v ?? '').slice(0, n);
@@ -329,6 +344,20 @@ export class Room {
       await this.ctx.storage.put('orders', this.orders);
       this.send('cust', { type: 'reset', shopGen: this.shopGen });
       this.send('deck', { type: 'snapshot', open: this.open, orders: [] });
+    }
+    // a fresh deck page: the games it simulated died with the old page, and it starts unpaused
+    if (m.type === 'deck-boot') {
+      if (this.g?.kind === 'arena') { this.g = null; await this.saveGame(); this.send('cust', { type: 'arena-end', winner: '', name: '' }); }
+      if (this.g?.kind === 'tio') { this.g = null; await this.saveGame(); this.send('cust', { type: 'tio-end', winner: '', name: '', ranks: [] }); }
+      if (this.pause?.on) await this.pauseOff();
+    }
+    // update phones: the deck replays its current step between these two (see the top)
+    if (m.type === 'sync-start') this.sync = { before: this.g, kept: false };
+    if (m.type === 'sync-end') {
+      // an activity from another sheet than the one the talk is on is stale: closed
+      if (this.sync && !m.keep && this.g && this.g === this.sync.before && !this.sync.kept && this.g.sheet !== this.sheet?.n) { this.g = null; await this.saveGame(); }
+      this.sync = null;
+      this.send('cust', { type: 'resync' });
     }
     // the break: every phone shows the countdown; the presenter can drag it while it runs
     if (m.type === 'pause') {
@@ -503,6 +532,22 @@ export class Room {
     return null;
   }
   async deckGame(m) {
+    // during "update phones": the activity that is already running is kept, with its votes
+    if (this.sync && this.g && this.g === this.sync.before) {
+      const same = { 'price-open': 'price', 'heal-start': 'heal', 'clicker-start': 'clicker', 'react-start': 'react', 'pick-start': 'pick', 'frame': 'frame' }[m.type];
+      const id = this.g.card?.id;
+      if (same && same === this.g.kind && (!id || id === String(m.id ?? '').slice(0, 24)) && (m.type !== 'frame' || this.g.url === m.url)) {
+        this.sync.kept = true;
+        // the replayed slide counts from zero: send it the votes it already had
+        const g = this.g;
+        for (const [v, b] of Object.entries(g.votes || {})) {
+          if (g.kind === 'pick') this.send('deck', { type: 'pick-vote', id: g.card.id, p: this.who(v), b, prev: null });
+          if (g.kind === 'react') this.send('deck', { type: 'react-vote', id: g.card.id, p: this.who(v), b, prev: null });
+          if (g.kind === 'price') this.send('deck', { type: 'price-vote', p: this.who(v), kr: b });
+        }
+        return;
+      }
+    }
     if (m.type === 'price-open') {
       this.g = { kind: 'price', votes: {} };
       await this.saveGame();
@@ -714,10 +759,15 @@ export class Room {
   // ---- the room ----
   person(v) { const p = this.people[v]; return p && { id: v.slice(0, 6), name: p.name || '', n: p.n, made: !!p.made }; }
   // the break as a phone sees it: time left rather than a clock time (phones' clocks differ);
-  // a break that ended over half an hour ago is over
+  // a break whose time ran out over a minute ago is over
+  async pauseOff() {
+    this.pause = { on: false, until: 0 };
+    await this.ctx.storage.put('pause', this.pause);
+    this.send('cust', { type: 'pause', on: false });
+  }
   pauseFor() {
     const p = this.pause;
-    if (!p?.on || Date.now() - p.until > 30 * 60000) return null;
+    if (!p?.on || Date.now() - p.until > 60000) return null;
     return { on: true, left: Math.max(0, p.until - Date.now()) };
   }
   roster() { return Object.keys(this.people).map((v) => this.person(v)).sort((a, b) => a.n - b.n); }

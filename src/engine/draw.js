@@ -201,6 +201,15 @@ export function stepper(ctx, { reset, play }) {
     tl?.progress(1);
     // audit mode, or landing from the zoom-out (settle): jump to the end state
     if (ctx.deck?.instant || ctx.deck?.settle) animate = false;
+    // "update phones" (deck.syncPhones): earlier steps silently, this one live (its relay commands
+    // go out), then jumped to its end
+    if (ctx.deck?.resync) {
+      reset();
+      for (let i = 0; i < n; i++) run(i, true);
+      run(n, false).progress(1);
+      tl = null; current = n;
+      return;
+    }
     if (current === -1 && animate && n === 0) reset();
     if (animate && n === current + 1) { tl = run(n, false); current = n; ctx.deck?.trackStep?.(tl); return; }
     reset();

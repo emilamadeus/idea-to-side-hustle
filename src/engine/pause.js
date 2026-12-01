@@ -243,6 +243,8 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       return false;
     },
     state() { return { on: P.on, until: P.until, game: P.guest?.name || '' }; },
+    // tell the relay again (the console's "update phones" while paused)
+    resend() { P.sentAt = 0; tell(); },
   };
   return api;
 }

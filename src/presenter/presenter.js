@@ -19,6 +19,7 @@ export function start(defs) {
           .map(([k, n, c]) => `<button data-t="${k}" style="--c:${c}">${n}</button>`).join('')}
       </span>
       <button class="pause-btn" title="Pause (K): alle telefoner viser nedtellingen">Pause</button>
+      <button class="pause-btn sync-btn" title="Oppdater telefonene (U): de lastes på nytt og viser det dette steget skal vise">Oppdater telefoner</button>
       <button class="timer" title="Click to start/pause, double-click to reset">00:00</button>
       <div class="clock"></div>
     </header>
@@ -98,7 +99,7 @@ export function start(defs) {
   let dragging = false;
   const showPause = () => {
     document.body.classList.toggle('paused', pause.on);
-    $('.pause-btn').classList.toggle('on', pause.on);
+    $('.pause-btn:not(.sync-btn)').classList.toggle('on', pause.on);
     $('.pp-arena').textContent = pause.game === 'arena' ? 'Lukk arenaen (A)' : 'Åpne arenaen (A)';
     $('.pp-tio').textContent = pause.game === 'tokenio' ? 'Lukk Token.io (T)' : 'Åpne Token.io (T)';
     $('.pp-go').style.display = pause.game ? '' : 'none';
@@ -112,7 +113,8 @@ export function start(defs) {
   ppRange.addEventListener('pointerdown', () => { dragging = true; });
   window.addEventListener('pointerup', () => { dragging = false; });
   ppRange.addEventListener('input', () => sync.send({ type: 'cmd', action: 'pause-min', min: Number(ppRange.value) }));
-  $('.pause-btn').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
+  $('.pause-btn:not(.sync-btn)').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
+  $('.sync-btn').addEventListener('click', () => sync.send({ type: 'cmd', action: 'phones-sync' }));
   $('.pp-end').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
   $('.pp-arena').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'arena' }));
   $('.pp-tio').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }));
@@ -194,6 +196,7 @@ export function start(defs) {
     const send = (action) => { e.preventDefault(); sync.send({ type: 'cmd', action }); };
     if (e.target?.closest?.('input')) return;
     if (e.key === 'k' || e.key === 'K') { send('pause'); return; }
+    if (e.key === 'u' || e.key === 'U') { send('phones-sync'); return; }
     if (pause.on) {
       // paused: arrows set the minutes, A opens/closes the arena, → starts its fight
       if (e.key === 'a' || e.key === 'A') send('pause-arena');

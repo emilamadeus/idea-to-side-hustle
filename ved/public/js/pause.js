@@ -2,6 +2,8 @@
 // (and may drag while it runs). It sits over the dim talk page and any open card, but under the
 // arena (z 35), which the presenter can open during the break.
 //   relay → { type: 'pause', on, left }   left: ms until the talk starts again
+//   15 s after the countdown reaches zero the screen goes away by itself (the relay also ends the
+//   break when the talk moves to another slide).
 // Messages come through window.vedHook; a state that arrived before this script loaded is in
 // window.vedPauseNow.
 const css = document.createElement('style');
@@ -35,6 +37,8 @@ function render() {
   el.classList.toggle('zero', left <= 0);
   const at = new Date(until);
   el.querySelector('p').textContent = left > 0 ? `Vi starter igjen kl. ${two(at.getHours())}:${two(at.getMinutes())}` : 'Vi starter nå. Finn plassen din.';
+  // the time ran out: after a short while the phone goes back to the talk by itself
+  if (left <= 0 && Date.now() - until > 15000) hide();
 }
 function show(left) {
   until = Date.now() + Math.max(0, Number(left) || 0);

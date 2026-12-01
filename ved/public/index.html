@@ -622,6 +622,8 @@
         store.set('ved-shop-gen', m.shopGen);
         if (m.type !== 'reset' && orders.length) { store.del('ved-orders'); store.del('ved-order'); store.del('ved-msgs'); location.reload(); return; }
       }
+      // the presenter's "update phones": reload and take the state fresh (spread out a little)
+      if (m.type === 'resync') { setTimeout(() => location.reload(), Math.random() * 1200); return; }
       if (m.type === 'reset') { store.del('ved-orders'); store.del('ved-order'); store.del('ved-msgs'); location.reload(); }
       // the vote and the look (js/vote.js, which may load after the first message: it replays vedLast)
       if (m.vote || m.theme) window.vedLast = { ...(window.vedLast || {}), ...(m.vote ? { vote: m.vote } : {}), ...(m.theme ? { theme: m.theme } : {}) };

@@ -87,6 +87,7 @@ export function onRelay(fn) { subs.add(fn); return () => subs.delete(fn); }
 //   C  close the shop (phones show "Åpner straks")
 //   V  reset the vote and the site's look (back to Varm peis)
 //   N  empty the room: everyone who joined is gone, and open phones ask for a name again
+export function relayToast(text) { toast(text); }
 function toast(text) {
   const t = document.createElement('div');
   t.textContent = text;
