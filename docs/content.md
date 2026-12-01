@@ -61,6 +61,13 @@ Point: scope changes the core implementation. Step-by-step on a big task means e
   2. Rewind. One prompt with the full scope, REV 0. The same requirements become one clean house, built in one go, lifted into 3D.
   3. REV 1 from the customer: "Kan bassenget være i kjelleren?" The 3D house cracks down the middle and the pool drops out.
 
+## Let the agent interview you first [agreed] — built (src/slides/interview.js), Plan, before the living spec
+Point: a one-line request gets filled with guesses; asked to interview you first, the agent turns your answers into the requirements, and asks the question you hadn't thought of.
+- A card: VEDABONNEMENTET with five fields (Hvor ofte, Hvor, Betaling, Ikke hjemme, Pris).
+- Attempt 1: "Lag et vedabonnement." Every field filled by the agent itself and tagged pink ANTATT (Hver uke, Hele Norge, Kort på nett, 199 kr); Ikke hjemme MANGLER. "Ferdig! 🚀"
+- Attempt 2 (new session): "Jeg vil lage et vedabonnement. Intervju meg først, ett spørsmål om gangen." One question at a time; each answer fills its field green. The price is the one the room set.
+- Step 3: "Hva skjer hvis kunden ikke er hjemme?" (the one you hadn't thought of). "Sett veden ved døra." The card is stamped KLAR FOR SPEC; the next slide is the living spec.
+
 ## The living spec file [given]
 - Built: src/slides/spec.js. The example spec is the firewood subscription (Vedabonnement): order page, summer pause, an SMS the day before delivery (blocked on the route plan per district), Vipps.
 Point: for bigger work, the AI keeps an HTML spec up to date as it works: titles, expandable detail, hidden agent-only instructions, done/blocked/dependencies with reasons, a copy-status button per task.
@@ -189,6 +196,16 @@ Point: the AI checks the result before you do. Every "Ferdig!" that isn't finish
 - Attempt 1: you are out delivering firewood (four stops: Majorstua, Frogner, Grünerløkka, Sagene) while the AI builds the order page. At each stop the phone buzzes "Ferdig!", you open the page and it's broken (Bestill cut off on mobil, price 0 kr, delivery on a Sunday); "Nei, …". The last stop comes after dark, the customer waiting in the doorway.
 - Attempt 2 (new session): "Sjekk den selv på mobil og kjør bestillingstesten før du sier ferdig." The truck drives the whole route; a background panel shows the AI catching the same three faults itself. One notification at the end, the page is right. "Ja."
 
+## Give the agent eyes [agreed] — built (src/slides/eyes.js), Kvalitet, after self-check
+Point: self-check is whether it works; this is whether it looks right, and only a screenshot shows that. The callback is visual-ref's reference image.
+- Attempt 1: "Gjør forsiden lik referansebildet." (the reference attached). It reads the code: "Ferdig! ✅ Siden matcher referansen 🚀". Beside the reference, the page plainly differs: a square blue default button, the headline in the default serif, the fireplace picture cut off. Pencil: "Den har aldri sett siden."
+- Attempt 2 (new session): "Ta skjermbilde av siden, sammenlign med referansen, og rett til de er like." Round 1: a flash, three rings, three fixes; the bigger headline pushed the button down over the ratings. Round 2: one ring (the one it made itself), one fix. Round 3: likt referansen.
+
+## Read the diff, not the summary [agreed] — built (src/slides/diff.js), Kvalitet, last
+Point: the summary is what the agent believes it did; the diff is what it did. Two cases, one after the other, a chip at the top for each.
+- Case 1 (the callback to fails, where a fix deleted the failing test): "Fikset! ✅ Alle tester er grønne. Klar for produksjon 🚀", a glowing Merge button. The diff, opened: three lines of fix, and tests/sms-dag.test.js with 38 deleted lines. Stamp SLETTET TESTEN; Merge greys out. "Hvorfor er testen slettet?" "Du har helt rett!"
+- Case 2: "Ferdig ✅ Endret bare SMS-tidspunktet." The diff also changes config/prod.env: the production database swapped for localhost. Stamp RØRTE PRODUKSJON. "ALDRI RØR PRODUKSJON!!! ALDRI!!!" (md-files' CLAUDE.md line).
+
 ## Batched planning [given]
 - Built: src/slides/planning.js.
 Point: scope up a batch of tasks before any implementation. Always run in auto mode (avoids accidentally implementing while in plan mode); tell the agent in words that it is only planning. It should only ask about product decisions, or when it can't give the best answer itself.
@@ -278,9 +295,9 @@ Each stage opens with a divider slide (src/slides/chapter.js); every slide shows
 Title: "Fra idé til lansering, med AI".
 0. Cold open (src/slides/opening.js; the bars are src/engine/projectbars.js, four named: Huset, Ønskelista, Smarthjemmet, Spillet at 80 %, which light up in a small copy on projects and game-ref): "Jeg ville finne ut om AI kunne bidra til et hobbyprosjekt." The wish (a finish flag in a thought), then 15 projects as progress bars: one over the finish line, fourteen stopping just short. Below the bars, the promise: "I dag lanserer vi ett, med dere som kunder." No mention of the game here.
 1. Idé: validate the idea (src/slides/validate.js: first the idea itself, drawn: a truck loaded with logs drives up to a city house and unloads them at the door, one by one; below, every 14 days all winter; then the everyday idea is run through four checks one card at a time: customer, willingness to pay, competition, can you build and deliver. The last one comes back yellow: winter only, so start small. Then the bigger picture: AI covers every link of the value chain with little capital, but everyone gets the same tools, so the market fills up; the openings are a niche or a product that reaches very many customers. Illustrative answers)
-2. Plan: living spec → full scope → batched planning → instruction files
+2. Plan: interview first → living spec → full scope → batched planning → instruction files
 3. Bygg: ready to build (src/slides/ready-to-build.js: a checklist, all ticked: Hva vi skal lage, Hvem er kundene?, Kjernefunksjon, Levende kravspec, Instruksjonsarkitektur; stamped GODKJENT FOR BYGGING, then "Start.") → prototypes → visual references → describe the goal → commit after every step
-4. Kvalitet: self-check → show, don't describe → where it fails
+4. Kvalitet: self-check → give it eyes → the room circles the bugs → show, don't describe → where it fails → read the diff
 5. Lansering [built and deployed to https://ved.atladeus.com: src/slides/go-live.js + ved/ (Cloudflare Worker, `npm --prefix ved run deploy`); the deck's relay key lives in .env.local (not committed); keys: R recorded orders (on the go-live slide); on every slide X empties the shop, C closes it, V resets the vote and the look]: the jaw drop. The firewood business becomes real and the audience are its first customers. "Gå live" button: the frame falls away, the address bar flips from localhost to a real domain. A big QR code, "Bestill ved." The audience order on the real deployed Varm peis site (pick a district, optional first name; no payment, no personal data). The audience type any address in Norway (suggestions from Kartverket). On the TV a live map (MapLibre, OpenFreeMap tiles in the talk's colours) pins each address and eases to frame them all; the truck drives a route along real roads (OSRM through the relay). Each phone gets "Veden kommer i morgen" as an on-page/push message (the Kvalitet bug, working). Needs: deployed site, a small realtime relay (serverless + SSE/websocket), a map scene; fallback key replays a recorded batch if the network fails. This is also where the audience phone participation goes.
 Part 2, Arbeidsflyt (divider "Del 2"): parallel sessions → global CLAUDE.md → model and effort → helpers → watchdog → skills → remote and cloud sessions → follow the gateway team (app slides broken up by drawn ones)
 Part 3, Bak kulissene (divider "Del 3"): side quest → Claude ↔ ChatGPT loop (Fab) → the same trick in the game (references → Unreal) → always working

@@ -40,6 +40,9 @@ import ship from './ship.js';
 import awards from './awards.js';
 import closing from './closing.js';
 import finish from './finish.js';
+import interview from './interview.js';
+import eyes from './eyes.js';
+import diff from './diff.js';
 
 // Story order: the journey, three parts and a closing.
 //   1. The journey from idea to launch, five stages; each opens with chapter(k) and its slides get
@@ -55,9 +58,9 @@ import finish from './finish.js';
 //   watchdog 03:12 → always-working; side-quest's 80 % → asset-loop (right after it).
 const STAGED = [
   [validate, price],                            // Idé (the room sets the price)
-  [spec, fullScope, planning, mdFiles],         // Plan
+  [interview, spec, fullScope, planning, mdFiles], // Plan (the interview comes before any spec)
   [readyToBuild, prototypes, visualRef, goal, commits],  // Bygg
-  [selfCheck, heal, show, fails],               // Kvalitet (the room circles the bugs)
+  [selfCheck, eyes, heal, show, fails, diff],   // Kvalitet (the room circles the bugs; diff calls back to fails' deleted test)
   [ship, goLive],                               // Lansering
 ];
 const PARTS = [

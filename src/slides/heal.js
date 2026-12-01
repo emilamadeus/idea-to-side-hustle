@@ -122,7 +122,7 @@ export default {
       P.pg = page(svg, G, 'tv');
       tl.fromTo(P.pg.g, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 0.3);
       const c = D.g(svg, { 'data-unit': '' });
-      D.text(c, 80, 330, 'FUNNET', 'cl', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--accent)' });
+      D.text(c, 80, 320, 'FUNNET', 'cl', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--accent)' });
       P.found = D.text(c, 80, 412, '', 'cf', { style: 'font: 800 84px var(--font-display); letter-spacing: -.04em; fill: var(--fg)' });
       D.text(c, 80, 490, 'FORSØK', 'ct', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
       P.tries = D.text(c, 80, 564, '', 'cn', { style: 'font: 800 64px var(--font-display); letter-spacing: -.04em; fill: var(--muted)' });

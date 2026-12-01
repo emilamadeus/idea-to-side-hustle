@@ -4,6 +4,20 @@
   null = no line on that step. Keep them short and concrete; never restate the picture.
 */
 export const HELP = {
+  interview: [
+    'Uten spørsmål fyller agenten hullene med gjetninger.',
+    'Ett spørsmål om gangen: svarene blir kravene.',
+    'Det beste spørsmålet er det du ikke hadde tenkt på.',
+  ],
+  eyes: [
+    'Uten skjermbilde gjetter den hvordan siden ser ut.',
+    'Se, sammenlign, rett. Den ser også feil den lagde selv.',
+  ],
+  diff: [
+    'Oppsummeringen er det agenten tror den gjorde.',
+    'Diffen er det den faktisk gjorde.',
+    'Se etter slettede tester og filer du ikke ba om.',
+  ],
   'md-files': [
     'Det som lyser, er det Claude leser. Det koster tokens.',
     '0 filer: uten kart leter den gjennom hele koden.',

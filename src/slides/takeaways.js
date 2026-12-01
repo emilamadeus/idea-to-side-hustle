@@ -17,16 +17,16 @@ import { relaySend, onRelay } from '../engine/relay.js';
   Layout zones (svg units):
     tip      x 80–540, y 110–240
     route    y 290 (truck above it, y 200–290 with its Christmas tree), stations at the column centres
-    columns  five, 288 wide, centres x 224 … 1376: label y 334, tags from y 352 (264 wide, ≤ 4)
+    columns  five, 288 wide, centres x 224 … 1376: label y 334, tags from y 352 (264 × 56, 6 apart, ≤ 5: to y 656)
     strip    y 660–790: label x 80–280, chips x 300–1270 in three rows
     counts   step 1: a badge on each picked tip's top-right corner (overlaps its edge on purpose)
 */
 
 const STAGES = [
   { stage: 'Idé', tips: ['Sjekk ideen før du starter'] },
-  { stage: 'Plan', tips: ['La agenten føre en levende spec', 'Definer hele scopet før du starter', 'La agenten legge planen', 'Del opp instruksjonsfilene'] },
+  { stage: 'Plan', tips: ['La agenten intervjue deg først', 'La agenten føre en levende spec', 'Definer hele scopet før du starter', 'La agenten legge planen', 'Del opp instruksjonsfilene'] },
   { stage: 'Bygg', tips: ['Se flere forslag før du velger retning', 'Lag et referansebilde før du bygger', 'Beskriv målet, ikke veien', 'Commit etter hvert steg'] },
-  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer'] },
+  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Gi agenten øyne', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer', 'Les diffen, ikke oppsummeringen'] },
   { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
 ];
 const REST = [
@@ -35,7 +35,7 @@ const REST = [
 ];
 const ROUTE = 290, X0 = 100, X1 = 1500;
 const cx = (k) => 224 + k * 288;
-const TW = 264, TH = 64, TG = 10, TY = 352;
+const TW = 264, TH = 56, TG = 6, TY = 352; // five tags fit above the strip (Plan and Kvalitet have five)
 const INK = '#1a120c';
 
 // words into lines of at most n characters
@@ -69,9 +69,9 @@ export default {
       const g = D.g(parent, { 'data-unit': '' });
       const box = D.el('rect', { x, y, width: TW, height: TH, rx: 8, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, g);
       P.items.push({ k: String(n), label: text, box, x, y, w: TW });
-      D.text(g, x + 16, y + 26, String(n).padStart(2, '0'), 'tn', { style: 'font: 700 14px var(--font-mono); fill: var(--accent-2)' });
+      D.text(g, x + 16, y + 24, String(n).padStart(2, '0'), 'tn', { style: 'font: 700 14px var(--font-mono); fill: var(--accent-2)' });
       const lines = wrap(text, 22);
-      lines.slice(0, 2).forEach((l, i) => D.text(g, x + 50, y + (lines.length > 1 ? 27 + i * 22 : 38), l, 'tt', { style: 'font: 700 18px var(--font-display); fill: var(--fg)' }));
+      lines.slice(0, 2).forEach((l, i) => D.text(g, x + 50, y + (lines.length > 1 ? 24 + i * 21 : 34), l, 'tt', { style: 'font: 700 18px var(--font-display); fill: var(--fg)' }));
       return g;
     };
 
