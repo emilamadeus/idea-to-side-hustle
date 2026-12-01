@@ -225,7 +225,7 @@ export default {
         // tokens
         for (const t of G.toks) {
           if (!t.on || Math.abs(t.x - p.x) > r || Math.abs(t.y - p.y) > r || Math.hypot(t.x - p.x, t.y - p.y) > r) continue;
-          if (t.fake) { p.mass = Math.max(START, p.mass - 6); if (!p.bot) relaySend({ type: 'tio-ev', id: p.id, text: 'Hallusinasjon! Den var ikke ekte.' }, relayControl); }
+          if (t.fake) p.mass = Math.max(START, p.mass - 6); // no message: it happens too often; the context bar shows it
           else { p.mass += 2; gain(p, 2); }
           newTok(t);
         }
