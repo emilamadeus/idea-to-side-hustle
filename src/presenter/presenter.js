@@ -44,6 +44,7 @@ export function start(defs) {
       <div class="pp-row">
         <button class="pp-arena">Åpne arenaen</button>
         <button class="pp-tio">Åpne Token.io</button>
+        <button class="pp-mc">Åpne Merge Conflict</button>
         <button class="pp-go">Start kampen / ny runde (→)</button>
         <button class="pp-end">Fortsett foredraget (K)</button>
       </div>
@@ -102,6 +103,7 @@ export function start(defs) {
     $('.pause-btn:not(.sync-btn)').classList.toggle('on', pause.on);
     $('.pp-arena').textContent = pause.game === 'arena' ? 'Lukk arenaen (A)' : 'Åpne arenaen (A)';
     $('.pp-tio').textContent = pause.game === 'tokenio' ? 'Lukk Token.io (T)' : 'Åpne Token.io (T)';
+    $('.pp-mc').textContent = pause.game === 'merge' ? 'Lukk Merge Conflict (M)' : 'Åpne Merge Conflict (M)';
     $('.pp-go').style.display = pause.game ? '' : 'none';
   };
   setInterval(() => {
@@ -118,6 +120,7 @@ export function start(defs) {
   $('.pp-end').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause' }));
   $('.pp-arena').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'arena' }));
   $('.pp-tio').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }));
+  $('.pp-mc').addEventListener('click', () => sync.send({ type: 'cmd', action: 'pause-arena', game: 'merge' }));
   $('.pp-go').addEventListener('click', () => sync.send({ type: 'cmd', action: 'next' }));
 
   sync.on((m) => {
@@ -201,6 +204,7 @@ export function start(defs) {
       // paused: arrows set the minutes, A opens/closes the arena, → starts its fight
       if (e.key === 'a' || e.key === 'A') send('pause-arena');
       else if (e.key === 't' || e.key === 'T') { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: 'tokenio' }); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); sync.send({ type: 'cmd', action: 'pause-arena', game: 'merge' }); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const min = Math.round(Math.max(0, pause.until - Date.now()) / 60000) + (e.key === 'ArrowUp' ? 1 : -1);

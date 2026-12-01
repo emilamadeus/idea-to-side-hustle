@@ -50,6 +50,9 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-tok / tio-roster / tio-ev / tio-eat (to every phone)
             phone ← tio { phase, at, dur, now } and the deck's tio-* messages     phone → tin { x, y, b } · tab
             deck ← tin { id, x, y, b } · tab { id }      (Token.io, the break game)
+    deck  → mc-open · mc-round { … } · mc-result { … } · mc-end { … }      (Merge Conflict, the break's tournament)
+            phone ← mc { phase, last } and the deck's mc-* messages     phone → mjoin · mpick { k } · mguess { mid, w }
+            deck ← mjoin { id } · mpick { id, k } · mguess { id, mid, w }
     deck  → arena-open { R } · arena-go { delay } · arena-out { id, rank, total, by } · arena-end { winner, name }
             arena-roster { list } · arena-state { … } (passed straight to the phones)
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
@@ -305,6 +308,7 @@ export class Room {
     if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'pick-start', 'pick-end', 'frame', 'frame-end'].includes(m.type)) await this.deckGame(m);
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
     if (typeof m.type === 'string' && m.type.startsWith('tio-')) await this.tioDeck(m, raw);
+    if (typeof m.type === 'string' && m.type.startsWith('mc-')) await this.mcDeck(m, raw);
     // the tip list on the phones: the talk starts (title's first click), then each tip slide adds one
     if (m.type === 'talk') {
       this.talk = !!m.on; await this.ctx.storage.put('talk', this.talk);
@@ -351,6 +355,7 @@ export class Room {
     if (m.type === 'deck-boot') {
       if (this.g?.kind === 'arena') { this.g = null; await this.saveGame(); this.send('cust', { type: 'arena-end', winner: '', name: '' }); }
       if (this.g?.kind === 'tio') { this.g = null; await this.saveGame(); this.send('cust', { type: 'tio-end', winner: '', name: '', ranks: [] }); }
+      if (this.g?.kind === 'mc') { this.g = null; await this.saveGame(); this.send('cust', { type: 'mc-end', name: '' }); }
       if (this.pause?.on) await this.pauseOff();
     }
     // update phones: the deck replays its current step between these two (see the top)
@@ -442,6 +447,15 @@ export class Room {
     }
     if (['apos', 'afire', 'acheer'].includes(m.type) && a.voter && this.g?.kind === 'arena') return this.arenaPhone(ws, a, m);
     // Token.io: the stick (x, y in −100…100, b = boost) and the ability button, straight to the deck
+    // Merge Conflict: joining, the secret pick, a prediction; straight to the deck
+    if (['mjoin', 'mpick', 'mguess'].includes(m.type) && a.voter && this.g?.kind === 'mc') {
+      const id = a.voter.slice(0, 6);
+      const k = ['impl', 'test', 'refac'].includes(m.k) ? m.k : null;
+      if (m.type === 'mjoin') this.send('deck', { type: 'mjoin', id });
+      if (m.type === 'mpick' && k) this.send('deck', { type: 'mpick', id, k });
+      if (m.type === 'mguess') this.send('deck', { type: 'mguess', id, mid: Number(m.mid) || 0, w: m.w ? 1 : 0 });
+      return;
+    }
     if (['tin', 'tab'].includes(m.type) && a.voter && this.g?.kind === 'tio') {
       const n = (x) => Math.max(-100, Math.min(100, Math.round(Number(x) || 0)));
       this.send('deck', m.type === 'tab' ? { type: 'tab', id: a.voter.slice(0, 6) } : { type: 'tin', id: a.voter.slice(0, 6), x: n(m.x), y: n(m.y), b: m.b ? 1 : 0 });
@@ -531,6 +545,7 @@ export class Room {
     if (g.kind === 'pick') return Date.now() - g.t < 15 * 60000 ? { type: 'pick-start', ...g.card, mine: g.votes[v] ?? null } : null;
     if (g.kind === 'arena') return { type: 'arena', phase: g.phase, R: g.R, at: g.at, now: Date.now(), out: g.out?.[v.slice(0, 6)] || null };
     if (g.kind === 'tio') return { type: 'tio', phase: g.phase, at: g.at, dur: g.dur, now: Date.now() };
+    if (g.kind === 'mc') return { type: 'mc', phase: g.phase, last: g.last || null, age: g.lastAt ? Date.now() - g.lastAt : 0 }; // age: how old last is, so a countdown in it can be shortened
     return null;
   }
   async deckGame(m) {
@@ -696,6 +711,18 @@ export class Room {
   //   Inputs are never stored: only the phase changes are (the object may sleep between rounds).
   // ---- Token.io (the break): the deck runs the game; the relay opens, starts and ends the round
   // for the phones (and for a phone that reloads mid-round) and passes everything else through.
+  // ---- Merge Conflict (the break): the deck pairs, times and decides; the relay opens it on the
+  // phones, keeps the latest round (a phone that reloads gets it) and passes the rest through.
+  async mcDeck(m, raw) {
+    if (m.type === 'mc-open') {
+      this.g = { kind: 'mc', phase: 'lobby', last: null }; await this.saveGame();
+      this.send('cust', { type: 'mc', phase: 'lobby', last: null, now: Date.now() }); return;
+    }
+    if (this.g?.kind !== 'mc') return;
+    if (m.type === 'mc-round' || m.type === 'mc-result') { this.g.phase = 'play'; this.g.last = m; this.g.lastAt = Date.now(); await this.saveGame(); }
+    if (m.type === 'mc-end') { this.g = null; await this.saveGame(); }
+    this.send('cust', raw);
+  }
   async tioDeck(m, raw) {
     if (m.type === 'tio-open') {
       this.g = { kind: 'tio', phase: 'lobby', at: 0, dur: 0 };

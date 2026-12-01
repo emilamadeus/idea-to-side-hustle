@@ -63,8 +63,8 @@ connect();
 
 // The TV's cue that a room activity is open: a yellow phone cell in the title block. It follows
 // the commands that open and close an activity on the phones; a slide without def.room clears it.
-const CUE_ON = ['price-open', 'heal-start', 'clicker-start', 'arena-open', 'vote-open', 'sudden-start', 'watch-start', 'react-start', 'pick-start', 'tio-open', 'frame'];
-const CUE_OFF = ['price-close', 'heal-end', 'clicker-end', 'arena-end', 'vote-close', 'watch-end', 'reset', 'people-reset', 'react-end', 'pick-end', 'tio-end', 'frame-end'];
+const CUE_ON = ['price-open', 'heal-start', 'clicker-start', 'arena-open', 'vote-open', 'sudden-start', 'watch-start', 'react-start', 'pick-start', 'tio-open', 'mc-open', 'frame'];
+const CUE_OFF = ['price-close', 'heal-end', 'clicker-end', 'arena-end', 'vote-close', 'watch-end', 'reset', 'people-reset', 'react-end', 'pick-end', 'tio-end', 'mc-end', 'frame-end'];
 export function roomCue(on) {
   if (typeof document === 'undefined') return;
   document.body.classList.toggle('room-on', !!on);

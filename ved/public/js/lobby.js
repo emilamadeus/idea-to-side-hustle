@@ -66,6 +66,7 @@ css.textContent = `
   .lb-block b { display: block; font-weight: 700; font-size: 12px; color: #fff3e3; letter-spacing: .04em; white-space: nowrap; }
   .lb-block .y b { color: #ffd23f; }
   .lb-block .w { min-width: 0; } .lb-block .w b { overflow: hidden; text-overflow: ellipsis; }
+  .lb-block .me { max-width: 40vw; min-width: 0; } .lb-block .me b { overflow: hidden; text-overflow: ellipsis; }
   /* the talk has started: a dim page that says to watch the screen */
   .lobby.talk { transition: background .8s; }
   .lobby.talk .lb-hero, .lobby.talk .lb-hint { display: none; }
@@ -158,11 +159,11 @@ function mount() {
           <div class="lb-ask-row"><button type="button" class="lb-ask-x">Avbryt</button><button type="submit">Send</button></div></form>
         <p class="lb-ask-msg"></p></div></div>
     <div class="lb-foot"><p class="lb-hint">Hold siden åpen. Den skifter av seg selv.</p>
-      <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div><small>Dato</small><b>10.12.26</b></div></div></div>`;
+      <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
   document.body.append(el);
   ask();
   cv = $('canvas', el); cx = cv.getContext('2d');
-  size(); live(liveOn); setWhere(where); renderTalk(false);
+  size(); live(liveOn); setWhere(where); setMe(myName); renderTalk(false);
   document.title = TITLE;
   $('meta[name="theme-color"]')?.setAttribute('content', '#16100b');
   document.documentElement.classList.add('lobby-on');
@@ -199,6 +200,14 @@ function size() {
   W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
 }
 addEventListener('resize', size);
+// your own name, quietly, in the title block's last cell (the date until the phone has joined)
+let myName = window.vedMeNow?.name || '';
+function setMe(name) {
+  myName = name || '';
+  if (!el) return;
+  $('.lb-block .me small', el).textContent = myName ? 'Du' : 'Dato';
+  $('.lb-block .me b', el).textContent = myName || '10.12.26';
+}
 function setWhere(label) { where = label || ''; if (el) $('.lb-block .w b', el).textContent = where || 'Salen'; }
 
 function live(on) { liveOn = on; if (!el) return; $('.lb-live', el).classList.toggle('on', on); $('.lb-live span', el).textContent = on ? 'Live' : 'Kobler til'; }
@@ -410,8 +419,9 @@ window.vedHook = (m) => {
   if (m.type === 'where') setWhere(m.label);
   if (m.type === 'room-joined' && m.p) addPerson(m.p);
   if (m.type === 'question-ok' || m.type === 'question-no') asked(m);
-  if (m.type === 'me' && m.me) addPerson(m.me);
-  if (m.type === 'room-reset') setRoom([]);
+  if (m.type === 'me' && m.me) { addPerson(m.me); setMe(m.me.name); }
+  if (m.type === 'state' && m.me?.name) setMe(m.me.name);
+  if (m.type === 'room-reset') { setRoom([]); setMe(''); }
   if (typeof m.talk === 'boolean') setTalk(m.talk, m.tips);
   if (m.type === 'talk') setTalk(m.on, m.tips);
   if (m.type === 'tip') addTip(m.tip);

@@ -2,8 +2,9 @@ import gsap from 'gsap';
 import { relaySend } from './relay.js';
 import arenaDef from '../slides/arena.js';
 import tioDef from '../slides/tokenio.js';
+import mergeDef from '../slides/merge.js';
 
-const GAMES = { arena: arenaDef, tokenio: tioDef };
+const GAMES = { arena: arenaDef, tokenio: tioDef, merge: mergeDef };
 
 /*
   The break. K (or the console's Pause button) lays a pause sheet over the slide; the slide stays
@@ -16,8 +17,9 @@ const GAMES = { arena: arenaDef, tokenio: tioDef };
                 top of the pause, as a guest; → starts the fight, and after a round → (or the Ny runde
                 button) opens a new lobby; A again closes it. The arena slide itself stays where
                 it is in the talk and plays as usual when you get there.
-    T           Token.io, the same way (src/slides/tokenio.js; not in the talk's order). One game at a
-                time: T while the arena is open swaps to Token.io.
+    T           Token.io, the same way (src/slides/tokenio.js; not in the talk's order).
+    M           Merge Conflict, the same way (src/slides/merge.js): → starts the tournament.
+                One game at a time: another game's key swaps to it.
     → ← Space   while paused they drive the open game and nothing else
 
   The countdown is a ruler (0–10 minutes, 5 to start) under the clock: the handle shows the minutes left
@@ -97,7 +99,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       <div class="pz-time"></div>
       <div class="pz-ruler" data-interactive><svg></svg></div>
       <div class="pz-back"></div>
-      <div class="pz-games"><button class="pz-btn" data-game="arena" data-interactive>Spill arenaen (A)</button><button class="pz-btn" data-game="tokenio" data-interactive>Spill Token.io (T)</button></div>`;
+      <div class="pz-games"><button class="pz-btn" data-game="arena" data-interactive>Spill arenaen (A)</button><button class="pz-btn" data-game="tokenio" data-interactive>Spill Token.io (T)</button><button class="pz-btn" data-game="merge" data-interactive>Spill Merge Conflict (M)</button></div>`;
     layer.appendChild(el);
     const r = ruler(el.querySelector('.pz-ruler svg'));
     // drag the ruler: the minutes under the pointer become the time left
@@ -238,6 +240,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
       if (k === 'ArrowDown') { setMinutes(Math.round(left() / 60000) - 1); return true; }
       if (k === 'a' || k === 'A') { api.game('arena'); return true; }
       if (k === 't' || k === 'T') { api.game('tokenio'); return true; }
+      if (k === 'm' || k === 'M') { api.game('merge'); return true; }
       if (['ArrowRight', 'PageDown', ' '].includes(k)) { api.next(); return true; }
       if (['ArrowLeft', 'PageUp', 'Home', 'End'].includes(k)) return true;
       return false;
