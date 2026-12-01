@@ -58,6 +58,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
             deck ← apos / afire { id, x, y, a } · acheer { id }
     deck  → sheet { n, total, part, title }    phone ← sheet { sheet } · state.sheet       the slide the talk is on
+    deck  → recap                             "Din kveld" (the closing slide): every phone gets its own facts
+                                             phone ← recap { facts } (also in state.recap after a reload)
     deck  → deck-boot                         a fresh deck page: the arena / Token.io it ran are gone (ended), no pause
     deck  → sync-start · sync-end            "update phones" (U): between the two the deck replays the current step;
                                              an activity it opens again keeps its data, any other one is closed;
@@ -176,7 +178,8 @@ export class Room {
       this.price = (await ctx.storage.get('price')) ?? 129;
       this.talk = (await ctx.storage.get('talk')) ?? false;           // the talk has started: phones show the tip list
       this.tips = (await ctx.storage.get('tips')) ?? [];
-      this.questions = (await ctx.storage.get('questions')) ?? [];      // the room's questions for the Q&A              // the tips so far, one per slide, in talk order
+      this.questions = (await ctx.storage.get('questions')) ?? [];
+      this.recapOn = (await ctx.storage.get('recapOn')) ?? false;   // "Din kveld" has been sent (a reloading phone gets it again)      // the room's questions for the Q&A              // the tips so far, one per slide, in talk order
       // reset counters: N (people-reset) bumps room, X (reset) bumps shop. A phone that missed the
       // reset (locked, closed) sees an older number when it reconnects and forgets its join or orders
       this.roomGen = (await ctx.storage.get('roomGen')) ?? 0;
@@ -231,7 +234,7 @@ export class Room {
     server.serializeAttachment({ voter, chopT: 0, chopN: 0 });
     server.send(JSON.stringify(role === 'deck'
       ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
-      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), roomGen: this.roomGen, shopGen: this.shopGen }));
+      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -336,7 +339,12 @@ export class Room {
       this.send('deck', { type: 'awards', list });
       this.eachPhone((ws, v) => { const won = list.filter((a) => a.voter === v); if (won.length) ws.send(JSON.stringify({ type: 'award', titles: won.map((a) => a.title) })); });
     }
+    if (m.type === 'recap') {
+      this.recapOn = true; await this.ctx.storage.put('recapOn', true);
+      this.eachPhone((ws, v) => { if (v && this.people[v]) ws.send(JSON.stringify({ type: 'recap', facts: this.recapFor(v) })); });
+    }
     if (m.type === 'people-reset') {
+      this.recapOn = false; await this.ctx.storage.put('recapOn', false);
       // a new run: the room, the talk's start and the tip list all go
       this.talk = false; this.tips = []; this.questions = [];
       await this.ctx.storage.put('talk', false); await this.ctx.storage.put('tips', []); await this.ctx.storage.put('questions', []);
@@ -472,6 +480,7 @@ export class Room {
       const prev = v.votes[a.voter] ?? null;
       if (prev === m.choice) return;
       v.votes[a.voter] = m.choice;
+      this.note(a.voter, { vote: m.choice });
       this.send('deck', { type: 'voted', choice: m.choice, prev });
       await this.saveVote();
     }
@@ -531,6 +540,26 @@ export class Room {
     for (const ws of this.ctx.getWebSockets('cust')) { const a = ws.deserializeAttachment() || {}; if (a.voter) seen.add(a.voter); }
     const n = (v) => this.people[v]?.n ?? 1e9;
     return [...seen].sort((x, y) => n(x) - n(y));
+  }
+  // a person's moments, kept as they happen (saved a moment later, so a busy round writes once)
+  note(v, patch) {
+    if (!v || !this.people[v]) return;
+    Object.assign(this.people[v], patch);
+    clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => this.ctx.storage.put('people', this.people), 600);
+  }
+  byShort(id) { id = String(id || '').slice(0, 6); return id ? Object.keys(this.people).find((x) => x.slice(0, 6) === id) : undefined; }
+  // "Din kveld": one person's evening, as facts (the phone writes the sentences)
+  recapFor(v) {
+    const p = this.people[v] || {}, mine = this.orders.filter((o) => o.voter === v);
+    const awards = this.awards().filter((a) => a.voter === v).map((a) => a.title);
+    return {
+      name: p.name || '', n: p.n || 0, total: Object.keys(this.people).length,
+      vote: p.vote || null, theme: this.theme, price: p.price || null, roomPrice: this.price,
+      healMs: p.healMs || null, trust: !!p.trustT, chops: p.chops || 0,
+      orders: mine.length ? { n: mine.length, sacks: mine.reduce((s, o) => s + (o.sekker || 0), 0), sted: mine[0].sted || '' } : null,
+      pick: p.pick || null, arena: p.arenaWin ? { rank: 1 } : p.arena || null, tio: p.tio || null, mc: p.mc || null, awards,
+    };
   }
   who(v) { const p = this.people[v]; return { id: v.slice(0, 6), name: p?.name || 'Gjest', n: p?.n || 0 }; }
   gameFor(v) {
@@ -641,6 +670,7 @@ export class Room {
       const kr = Math.max(50, Math.min(300, Math.round(Number(m.kr) / 10) * 10 || 130));
       if (g.votes[v] === kr) return;
       g.votes[v] = kr;
+      this.note(v, { price: kr });
       this.send('deck', { type: 'price-vote', p: this.who(v), kr });
       if (!this.priceTimer) this.priceTimer = setTimeout(async () => { this.priceTimer = null; await this.saveGame(); }, 400);
     }
@@ -694,6 +724,7 @@ export class Room {
       const prev = g.votes[v] ?? null;
       if (prev === b) return;
       g.votes[v] = b;
+      if (g.card.id === 'tomorrow') this.note(v, { pick: g.card.items.find((x) => x.k === b)?.label || '' });
       this.send('deck', { type: 'pick-vote', id: g.card.id, p: this.who(v), b, prev });
       if (!this.pickTimer) this.pickTimer = setTimeout(async () => { this.pickTimer = null; await this.saveGame(); }, 400);
     }
@@ -719,7 +750,10 @@ export class Room {
     }
     if (this.g?.kind !== 'mc') return;
     if (m.type === 'mc-round' || m.type === 'mc-result') { this.g.phase = 'play'; this.g.last = m; this.g.lastAt = Date.now(); await this.saveGame(); }
-    if (m.type === 'mc-end') { this.g = null; await this.saveGame(); }
+    if (m.type === 'mc-end') {
+      this.g = null; await this.saveGame();
+      for (const [id, out] of m.ranks || []) this.note(this.byShort(id), { mc: { out: Number(out) || 0, of: Number(m.of) || 0 } });
+    }
     this.send('cust', raw);
   }
   async tioDeck(m, raw) {
@@ -736,7 +770,10 @@ export class Room {
       this.send('cust', { type: 'tio', phase: 'fight', at: this.g.at, dur: this.g.dur, now: Date.now() });
       return;
     }
-    if (m.type === 'tio-end') { this.g = null; await this.saveGame(); }
+    if (m.type === 'tio-end') {
+      this.g = null; await this.saveGame();
+      for (const [id, place, score] of m.ranks || []) this.note(this.byShort(id), { tio: { place: Number(place) || 0, total: Number(m.total) || 0, score: Number(score) || 0 } });
+    }
     this.send('cust', raw); // tio-state, tio-roster, tio-ev, tio-end: straight to every phone
   }
 
@@ -758,6 +795,7 @@ export class Room {
       // one phone is out: its place, for the ghost card (kept, for a phone that reloads)
       const id = String(m.id || '').slice(0, 6);
       this.g.out[id] = { rank: m.rank, total: m.total, by: String(m.by || '').slice(0, 18) };
+      this.note(this.byShort(id), { arena: { rank: Number(m.rank) || 0, total: Number(m.total) || 0 } });
       this.eachPhone((ws, v) => { if (v && v.slice(0, 6) === id) ws.send(raw); });
       if (!this.outTimer) this.outTimer = setTimeout(async () => { this.outTimer = null; await this.saveGame(); }, 500);
       return;

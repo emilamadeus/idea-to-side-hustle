@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { relayState, onRelay } from '../engine/relay.js';
+import { relayState, onRelay, relaySend } from '../engine/relay.js';
 import { healCredits } from './heal.js';
 import { BUGS } from '../../ved/public/js/healpage.js';
 
@@ -10,6 +10,7 @@ import { BUGS } from '../../ved/public/js/healpage.js';
   shows a dash.
     0. "Spørsmål?" rises; the four cells count up one after another: how many joined, the price
        the room set, the orders and what they came to, the bugs the room found.
+       Every phone gets "Din kveld": its own evening (relay recap, ved/public/js/recap.js).
     1. The questions the phones sent during the talk (no names): the numbers go, "Spørsmål?"
        shrinks to the top, and the questions fill the sheet as cards in talk order, each labelled
        with the sheet it was asked during. The grid fits the count (up to 4 × 7). New ones arrive live.
@@ -31,7 +32,7 @@ export default {
   room: true, // the questions come from the phones
   steps: 2,
   notes: [
-    'Takk. Spørsmål? Tallene er det salen gjorde i dag.',
+    'Takk. Spørsmål? Tallene er det salen gjorde i dag. Sjekk telefonen: der står kvelden din.',
     'Dette er spørsmålene dere sendte underveis. Vi starter der.',
   ],
 
@@ -88,7 +89,7 @@ export default {
       return g;
     }
 
-    const play = (i) => {
+    const play = (i, instant) => {
       const tl = gsap.timeline();
       if (i === 1) {
         // the numbers go, "Spørsmål?" shrinks to the top, and the room's questions fill the sheet
@@ -134,6 +135,8 @@ export default {
         }
       });
       tl.call(() => D.milestone(0.8), null, 1.4 + CELLS.length * 0.45 + 0.8);
+      // every phone gets its own evening ("Din kveld", ved/public/js/recap.js)
+      if (!instant && !ctx.deck?.instant) tl.call(() => relaySend({ type: 'recap' }), null, 0.5);
       return tl;
     };
 

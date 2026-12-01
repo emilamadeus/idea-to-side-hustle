@@ -609,6 +609,7 @@
       const m = JSON.parse(e.data);
       if (Array.isArray(m.room)) window.vedRoomNow = m.room;
       if ((m.type === 'state' || m.type === 'me') && m.me) window.vedMeNow = m.me; // who this phone is (js/lobby.js may load later)
+      if (m.type === 'state' && m.recap) window.vedRecapNow = m.recap; // "Din kveld" (js/recap.js may load later)
       if (m.type === 'state' && 'game' in m) window.vedGameNow = m.game; // the running room game (js/play.js, arena.js may load later)
       if (m.type === 'state') window.vedPauseNow = m.pause || null; // the break (js/pause.js may load later)
       if (typeof m.roomGen === 'number') window.vedRoomGen = m.roomGen; // the room's reset counter (js/room.js may load later)
@@ -672,6 +673,7 @@
 <script type="module" src="/js/arena.js"></script>
 <script type="module" src="/js/tokenio.js"></script>
 <script type="module" src="/js/merge.js"></script>
+<script type="module" src="/js/recap.js"></script>
 <script type="module" src="/js/pause.js"></script>
 </body>
 </html>
