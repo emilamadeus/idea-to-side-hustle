@@ -25,8 +25,8 @@ import { startCue } from '../engine/startcue.js';
 
   Layout zones (svg units):
     tip       x 80–540, y 110–240
-    rules     x 80–540, y 254–440 (a triangle: each move points at the one it beats)
-    status    x 80–540: label y 478, clock y 560, ladder y 612–646, last winner y 700–728 (lobby)
+    rules     x 80–540, y 258–458 (a triangle: each move points at the one it beats; the phones' shape)
+    status    x 80–540: label y 494, clock y 574, ladder y 612–646, last winner y 700–728 (lobby)
     start cue over the field, x 820–1280, y 572–740 (lobby only)
     matches   x 600–1500, y 125–760 (a grid of match cards; the final is one big card)
 */
@@ -84,8 +84,8 @@ export default {
     const label = (y, s, fill = 'var(--muted)') => D.text(svg, 80, y, s, 'tl', { style: `font: 700 16px var(--font-mono); letter-spacing: .16em; fill: ${fill}` });
     function side() {
       rules();
-      P.lab = label(478, 'PÅ BANEN · 0');
-      P.clock = D.text(svg, 80, 560, '', 'ck', { style: 'font: 700 72px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
+      P.lab = label(494, 'PÅ BANEN · 0');
+      P.clock = D.text(svg, 80, 574, '', 'ck', { style: 'font: 700 72px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
       P.ladder = D.g(svg);
       P.lastLab = label(700, '');
       P.last = D.text(svg, 80, 728, '', 'sp', { style: 'font: 700 22px var(--font-display); fill: var(--fg)' });
@@ -93,7 +93,8 @@ export default {
     // the rules as a triangle (as on the phones): each move points at the one it beats
     function rules() {
       const g = D.g(svg, { 'data-unit': '' });
-      const P0 = { impl: [220, 292], refac: [322, 396], test: [118, 396] }, C = [220, 361], R = 19;
+      // the phones' shape (168 × 130 there), at 150 × 116; C is the middle the arrows bow away from
+      const P0 = { impl: [205, 296], refac: [280, 412], test: [130, 412] }, C = [205, 373], R = 19;
       const arrow = (a, b) => {
         const [x1, y1] = P0[a], [x2, y2] = P0[b], dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
         const sx = x1 + ux * (R + 8), sy = y1 + uy * (R + 8), ex = x2 - ux * (R + 11), ey = y2 - uy * (R + 11);
