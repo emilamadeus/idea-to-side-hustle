@@ -254,16 +254,42 @@ class Deck {
     // sit on top of each other. The journey marker stays put and moves its light.
     this.marker(def);
     this.stage.mood = MOODS[def.stage ?? def.part ?? def.mood ?? 'start'] || MOODS.start;
+    const enter = () => {
+      if (inst.enter) inst.enter({ step: this.step === step ? step : this.step, dir });
+      else gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.8 });
+    };
     const start = () => {
       this._pending = null;
       if (this.current?.el !== el) return;
       el.style.visibility = '';
-      if (inst.enter) inst.enter({ step: this.step === step ? step : this.step, dir });
-      else gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.8 });
-      if (carry && this._carry === carry) { this._carry = null; carry.land(el); }
+      enter();
       this.setHelp(); // after enter, so it can wait for the step's animation
     };
-    if (handover && !this.instant) {
+    // Carrying: the new slide enters at once, hidden and with its step paused, so the carried
+    // objects can find their match before anything is painted; it shows after the handover.
+    if (carry) { el.style.visibility = 'hidden'; enter(); }
+    if (carry && carry.match(el)) {
+      const tl = this.stepTl;
+      tl?.pause();
+      const reveal = () => {
+        this._pending = null;
+        if (this.current?.el !== el) return;
+        el.style.visibility = '';
+        tl?.resume();
+        if (this._carry === carry) { this._carry = null; carry.land(); }
+        this.setHelp();
+      };
+      this._pending = reveal;
+      gsap.delayedCall(HANDOVER, () => { if (this._pending === reveal) reveal(); });
+    } else if (carry) {
+      // entered already, nothing to carry: an ordinary handover from here
+      this._carry = null;
+      const tl = this.stepTl;
+      tl?.pause();
+      const reveal = () => { this._pending = null; if (this.current?.el !== el) return; el.style.visibility = ''; tl?.resume(); this.setHelp(); };
+      this._pending = reveal;
+      gsap.delayedCall(HANDOVER, () => { if (this._pending === reveal) reveal(); });
+    } else if (handover && !this.instant) {
       el.style.visibility = 'hidden';
       this._pending = start;
       gsap.delayedCall(HANDOVER, () => { if (this._pending === start) start(); });

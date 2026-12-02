@@ -9,8 +9,11 @@ import gsap from 'gsap';
 
     const c = lift(oldSlide.el, layer)   before the old slide retires: copies every carry object into
                                          an overlay at its exact place
-    c.land(newSlide.el)                  after the new slide has entered: flies each copy to its match
-                                         (or fades it out when there is none) and removes the overlay
+    c.match(newSlide.el)                 right after the new slide has entered (hidden, its timeline
+                                         paused): pairs each copy with its match; a copy without one is
+                                         dropped at once, so its object leaves with its slide as usual
+    c.land()                             when the new slide shows: flies each copy to its match and
+                                         hands over, then removes the overlay
 
   Only SVG objects inside the slides' 1600 × 900 drawing (D.stage), so both ends share one
   coordinate system. Forward steps only; audits (deck.instant) never carry.
@@ -97,36 +100,58 @@ export function lift(oldEl, layer) {
     outer.style.opacity = alphaOf(n);
     svg.appendChild(outer);
     n.style.visibility = 'hidden'; // the copy covers it while its slide drifts out
-    return { key: n.dataset.carry, outer, box, used: false };
+    return { key: n.dataset.carry, src: n, outer, box };
   });
 
+  let live = items;
   return {
-    land(newEl) {
+    // pairs each copy with the new slide's object (entered but not shown yet); a copy without a
+    // match is dropped at once and its object leaves with its slide as usual. False: nothing carries.
+    match(newEl) {
       const targets = [...newEl.querySelectorAll('svg.draw [data-carry]')];
-      let left = items.length;
+      live = items.filter((it) => {
+        it.t = targets.find((n) => n.dataset.carry === it.key && !n.__carried);
+        if (it.t) { it.t.__carried = true; skipEntrance(it.t); it.t.style.visibility = 'hidden'; return true; }
+        it.src.style.visibility = '';
+        it.outer.remove();
+        return false;
+      });
+      if (!live.length) host.remove();
+      return live.length > 0;
+    },
+    land() {
+      let left = live.length;
       const done = () => { if (--left <= 0) host.remove(); };
-      items.forEach((it) => {
-        const t = targets.find((n) => n.dataset.carry === it.key && !n.__carried);
-        if (!t) {
-          gsap.to(it.outer, { opacity: 0, duration: 0.25, onComplete: done });
-          return;
-        }
-        t.__carried = true;
-        skipEntrance(t);
+      live.forEach((it) => {
+        const t = it.t;
         const to = frame(t).box, from = it.box;
-        t.style.visibility = 'hidden';
-        const cx0 = from.x + from.w / 2, cy0 = from.y + from.h / 2;
-        const cx1 = to.x + to.w / 2, cy1 = to.y + to.h / 2;
-        const sx = to.w / from.w, sy = to.h / from.h;
+        // a flip object (the attempt badge) keeps its size and is anchored on its left edge: its
+        // label changes, so it turns over like a card at the end instead of crossfading
+        const flip = t.dataset.carryMode === 'flip';
+        const ax0 = flip ? from.x : from.x + from.w / 2, ay0 = from.y + from.h / 2;
+        const ax1 = flip ? to.x : to.x + to.w / 2, ay1 = to.y + to.h / 2;
+        const sx = flip ? 1 : to.w / from.w, sy = flip ? 1 : to.h / from.h;
         const p = { v: 0 };
         const set = () => {
           const k = p.v;
-          const x = cx0 + (cx1 - cx0) * k, y = cy0 + (cy1 - cy0) * k;
-          it.outer.setAttribute('transform', `translate(${x} ${y}) scale(${1 + (sx - 1) * k} ${1 + (sy - 1) * k}) translate(${-cx0} ${-cy0})`);
+          const x = ax0 + (ax1 - ax0) * k, y = ay0 + (ay1 - ay0) * k;
+          it.outer.setAttribute('transform', `translate(${x} ${y}) scale(${1 + (sx - 1) * k} ${1 + (sy - 1) * k}) translate(${-ax0} ${-ay0})`);
         };
-        const still = Math.hypot(cx1 - cx0, cy1 - cy0) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01;
+        const still = Math.hypot(ax1 - ax0, ay1 - ay0) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01;
         const tl = gsap.timeline({ onComplete: done });
+        // moving: glide there; standing still: hold a moment, so the cut is seen to leave it alone
         if (!still) tl.to(p, { v: 1, duration: FLY, ease: 'power3.inOut', onUpdate: set });
+        else tl.to({}, { duration: 0.4 });
+        if (flip) {
+          const cy = to.y + to.h / 2;
+          const squash = { v: 1 };
+          let base = '';
+          tl.to(squash, { v: 0, duration: 0.16, ease: 'power2.in',
+            onStart: () => { base = it.outer.getAttribute('transform') || ''; },
+            onUpdate: () => it.outer.setAttribute('transform', `translate(0 ${cy}) scale(1 ${squash.v}) translate(0 ${-cy}) ${base}`) });
+          tl.call(() => { it.outer.style.opacity = 0; t.style.visibility = ''; gsap.fromTo(t, { scaleY: 0, transformOrigin: '50% 50%' }, { scaleY: 1, duration: 0.3, ease: 'back.out(2.5)' }); });
+          return;
+        }
         // hand over: the new object shows under the copy, the copy fades away
         tl.call(() => { t.style.visibility = ''; });
         tl.to(it.outer, { opacity: 0, duration: 0.3, ease: 'power1.in' });

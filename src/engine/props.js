@@ -253,7 +253,7 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
  * Sits at the top-left of the scene it labels; the old attempt is cleared before the new one starts.
  */
 export function attempt(parent, x, y) {
-  const g = group(parent, { 'data-unit': '', opacity: 0 });
+  const g = group(parent, { 'data-unit': '', opacity: 0, 'data-carry': 'attempt', 'data-carry-mode': 'flip' }); // flips over into the next slide's badge (carry.js)
   const box = el('rect', { x, y, width: 10, height: 34, rx: 17, style: 'fill: var(--accent-2); stroke: none' }, g);
   const t = text(g, x + 16, y + 23, '', 'att', { style: 'font: 700 17px var(--font-mono); letter-spacing: .12em; fill: #1a120c' });
   const set = (label) => { t.textContent = label; box.setAttribute('width', label.length * 17 * 0.6 + 32 + label.length * 17 * 0.12); };

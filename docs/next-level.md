@@ -31,7 +31,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
 
 ## B. Transitions and continuity
 
-7. **Objects that survive the cut (magic move).** *Built 2 Dec for the chat phone and the Claude Code window (`src/engine/carry.js`); the card, sticker and truck still to tag.*
+7. **Objects that survive the cut (magic move).** *Built 2 Dec for the chat phone, the Claude Code window and the attempt badge (`src/engine/carry.js`). No neighbouring slides share the card, sticker or truck in the current order, so those wait for slides that do.*
    - The VEDABONNEMENTET card from interview shrinks into a row of the spec on the next slide.
    - The chat phone glides between slides instead of re-entering.
    - The price sticker rides on the product from price to go-live.
