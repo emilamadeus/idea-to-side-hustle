@@ -2,6 +2,7 @@ import { createZoom } from './zoom.js';
 import { createPause } from './pause.js';
 import { relaySend, roomCue, relayState, relayToast } from './relay.js';
 import { spotlightTV } from './spotlight.js';
+import { lift } from './carry.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createStage } from './stage.js';
@@ -221,6 +222,10 @@ class Deck {
     dir ??= index > this.index ? 1 : -1;
     this._pending = null;
     const handover = !!this.current && !swap;
+    // objects that survive the cut (carry.js): copied before the old slide drifts out
+    this._carry?.drop();
+    this._carry = handover && !this.instant && dir === 1 && step === 0 ? lift(this.current.el, this.layer) : null;
+    const carry = this._carry;
     if (this.current) {
       if (swap) { const s = this.current; s.ctx._dispose(); s.inst.dispose?.(); s.el.remove(); }
       else this.retire(this.current, dir);
@@ -255,6 +260,7 @@ class Deck {
       el.style.visibility = '';
       if (inst.enter) inst.enter({ step: this.step === step ? step : this.step, dir });
       else gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.8 });
+      if (carry && this._carry === carry) { this._carry = null; carry.land(el); }
       this.setHelp(); // after enter, so it can wait for the step's animation
     };
     if (handover && !this.instant) {

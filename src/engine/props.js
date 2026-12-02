@@ -129,7 +129,7 @@ export function promptBox(parent, x, y, w, str, { attach = null, size = 20, labe
  * Messages scroll up when the screen fills. Positions are computed at build time.
  */
 export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false, size = 18 } = {}) {
-  const root = group(parent, { 'data-unit': '' });
+  const root = group(parent, { 'data-unit': '', 'data-carry': 'phone' }); // survives the cut to the next slide's phone (carry.js)
   const accent = app === 'ChatGPT' ? '#74aa9c' : 'var(--accent)';
   // data-body: the phone's frame is what it occupies (scrolled-out messages don't count)
   el('rect', { x, y, width: w, height: h, rx: compact ? 24 : 34, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 3, 'data-body': '' }, root);
