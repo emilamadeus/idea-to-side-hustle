@@ -21,7 +21,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
    - planning: the task stack as a tower, built floor by floor.
    - sessions: each session is a floor of a building, with the master on the roof.
    - The camera orbits slowly while it happens. The drawing is still flat SVG; the layers sit as planes in 3D.
-4. **Particles do the work at key moments, not as dust.**
+4. **Particles do the work at key moments, not as dust.** *Caveat found 3 Dec: on the full-screen 16:9 TV the frame is the whole screen, so the particle field never shows on a slide. Built for price as a drawn spark instead (`price.js`).*
    - price: each vote is a spark that falls into the sack, and the pile is the histogram.
    - go-live: every order is a log that flies out of the room's side of the screen into the truck.
    - finish: the 16th bar fills with the room's own sparks.

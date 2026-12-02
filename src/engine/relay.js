@@ -81,6 +81,8 @@ export function phones({ app = 'claude', title = 'Claude Code', text = '' }, liv
   relaySend({ type: 'broadcast', app, title, text }, live);
 }
 export function onRelay(fn) { subs.add(fn); return () => subs.delete(fn); }
+// a message delivered to this window only, as if the relay had sent it (headless checks of room slides)
+export function relayLocal(m) { subs.forEach((fn) => { try { fn(m); } catch (err) { console.error(err); } }); }
 
 // Rehearsal keys, on every slide (audience window only), with a small confirmation on screen:
 //   X  empty the shop's orders (phones go back to the shop)

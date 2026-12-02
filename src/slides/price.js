@@ -9,6 +9,10 @@ import { onRelay, relaySend, relayState } from '../engine/relay.js';
   person's colour, stacked over its price, and the room's middle answer is the price, live.
     0. The question; the dots arrive and move as people drag. The number follows the median.
     1. Locked: the price is stamped, and the shop opens at that price later (go-live, the phones).
+  A new answer arrives as a spark in the person's colour: it falls from just under the journey
+  marker, straight down its own column with a short trail, and lands as the dot. Moves after
+  that are cut, as before. (The particle field can't carry it: on the 16:9 TV the frame is the
+  whole screen, so nothing outside it shows.)
   No answers: the price stays 129 kr.
   Before the first answer the chart holds the question as a picture: a sack of firewood with a
   blank price tag ("? kr"). The first dot sends it away; locked with no answers, the tag shows
@@ -126,6 +130,31 @@ export default {
         P.medLine.setAttribute('y1', Math.max(222, tallest - 18));
       } else P.med.style.opacity = 0;
     };
+    // a new answer falls in from the top edge, down its own column, and lands as its dot; it
+    // follows the dot if the column changes on the way
+    const spark = (v, c) => {
+      gsap.set(v.dot, { opacity: 0 });
+      const g = D.g(svg, { 'data-bg': '' });
+      const trail = D.el('line', { style: `stroke: ${c}; stroke-linecap: round`, 'stroke-width': 6, opacity: 0.55 }, g);
+      const glow = D.el('circle', { r: 16, style: `fill: ${c}`, opacity: 0.35 }, g);
+      const head = D.el('circle', { r: 8, ...FILL(c, 2.5) }, g);
+      const p = { k: 0 };
+      const Y0 = 110; // just under the journey marker, so it never falls through its words
+      const put = () => {
+        const y = Y0 + (v.y - Y0) * p.k, x = v.x;
+        [glow, head].forEach((n) => { n.setAttribute('cx', x); n.setAttribute('cy', y); });
+        Object.entries({ x1: x, y1: Math.max(Y0, y - 70 - 60 * p.k), x2: x, y2: y }).forEach(([a, val]) => trail.setAttribute(a, val));
+      };
+      const kill = () => { tl.kill(); g.remove(); gsap.set(v.dot, { opacity: 1 }); };
+      v.spark = kill;
+      // falling through the median's label: it fades while the spark passes
+      if (P.med.style.opacity !== '0' && Math.abs(P.medPos.x - v.x) < 50) gsap.to(P.medLabel, { opacity: 0, duration: 0.15, yoyo: true, repeat: 1, repeatDelay: 0.5 });
+      const tl = gsap.timeline({ onComplete: () => { g.remove(); v.spark = null; } })
+        .to(p, { k: 1, duration: 0.6, ease: 'power2.in', onUpdate: put, onStart: put })
+        .call(() => { gsap.set(v.dot, { opacity: 1 }); })
+        .fromTo(v.dot.firstChild, { scale: 1.6, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(3)', immediateRender: false })
+        .to(g, { opacity: 0, duration: 0.15 }, '<');
+    };
     const vote = (p, kr, animate = true) => {
       if (!P.dots) return;
       setTimeout(sackAway, 0);
@@ -138,17 +167,18 @@ export default {
         votes.set(p.id, v);
         v.kr = kr;
         layout(false);
-        if (animate) gsap.fromTo(dot, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+        if (animate) spark(v, c);
         layout(animate);
         return;
       }
+      v.spark?.();
       v.kr = kr;
       layout(animate);
     };
 
     const offRelay = onRelay((m) => {
       if (m.type === 'price-vote' && m.p && !closed) vote(m.p, m.kr);
-      if (m.type === 'price-state') { votes.forEach((v) => v.dot.remove()); votes.clear(); layout(false); }
+      if (m.type === 'price-state') { votes.forEach((v) => { v.spark?.(); v.dot.remove(); }); votes.clear(); layout(false); }
       if (m.type === 'price-set' && P.num) { P.num.textContent = m.price; P.kr.style.opacity = 1; }
     });
 
