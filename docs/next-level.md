@@ -27,7 +27,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
    - finish: the 16th bar fills with the room's own sparks.
    - The field already morphs; it just needs real targets.
 5. **Lighting instead of dimming.** Replace `ctx.focus` dimming on the drawn slides with an architect's desk lamp: a warm pool of light that slides to what the step is about, while the rest of the sheet falls into shadow. Same hierarchy, but it reads as a physical room. Bloom on the light edge.
-6. **Depth on every sheet.** Put the sheet itself on a plane in 3D with a slight tilt and a soft shadow, and let pointer or step changes shift it a few degrees. The SVG stays crisp (CSS 3D on the DOM layer, synced to the camera). It stops looking like a screen and starts looking like paper on a table.
+6. **Depth on every sheet.** *Tried 3 Dec as a paper tilt on the cut (old sheet swings off, new one settles flat) and dropped: it didn't look or feel better.* Put the sheet itself on a plane in 3D with a slight tilt and a soft shadow, and let pointer or step changes shift it a few degrees. The SVG stays crisp (CSS 3D on the DOM layer, synced to the camera). It stops looking like a screen and starts looking like paper on a table.
 
 ## B. Transitions and continuity
 
