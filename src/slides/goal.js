@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, attempt, FILL } from '../engine/props.js';
+import { onRelay, relaySend } from '../engine/relay.js';
 
 /*
   Tip: describe the goal, not the route. A city map and a navigation app.
@@ -8,13 +9,17 @@ import { chatPhone, attempt, FILL } from '../engine/props.js';
        roundabout three times and ends at road works.
     2. Attempt 2, a new session: the first route is cleared. You give only the destination
        (the requirement). The AI takes a road you didn't know about (the route plan already
-       has the delivery days).
+       has the delivery days). When the car arrives, the SMS goes out for real: one person in
+       the room gets it on their phone ("Hei Kari! Veden kommer i morgen."), and a card at B
+       shows who. No phones on the line: the card says "Kunden".
+
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
     chat phone x 80–520, y 262–782
     attempt    x 560–900, y 106–140
     map        x 560–1480, y 150–770 (title block x ≥ 1160 only below y 790)
+    sms card   x 1226–1470, y 330–440 (step 2, under B and the road works, right of the new route)
 */
 
 const ROADS_V = [600, 760, 920, 1080, 1240, 1400];
@@ -69,6 +74,25 @@ export default {
     }
 
     const reset = () => { loops.forEach((l) => l.kill()); loops = []; svg.innerHTML = ''; P = {}; };
+    // the delivery SMS: who in the room got it (the relay picks one)
+    const SMS = 'Veden kommer i morgen.';
+    const smsName = (name) => {
+      if (!P.sms) return;
+      P.sms.to.textContent = `SMS TIL ${name.toUpperCase()}`;
+      P.sms.hi.textContent = `Hei ${name}!`;
+    };
+    const offRelay = onRelay((m) => {
+      if (m.type !== 'sms-to' || !P.sms) return;
+      if (m.p) { P.smsGot = m.p.name; gsap.fromTo([P.sms.to, P.sms.hi], { opacity: 0 }, { opacity: 1, duration: 0.3, onStart: () => smsName(m.p.name) }); }
+    });
+    function smsCard() {
+      const g = D.g(svg, { 'data-unit': '' });
+      D.el('rect', { x: 1226, y: 330, width: 244, height: 110, rx: 16, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-body': '' }, g);
+      const to = D.text(g, 1248, 362, 'SMS TIL KUNDEN', 'sm', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: #8fe3a2' });
+      const hi = D.text(g, 1248, 396, 'Hei!', 'sh', { style: 'font: 700 21px var(--font-display); fill: var(--fg)' });
+      D.text(g, 1248, 424, SMS, 'sb', { style: 'font: 600 17px var(--font-display); fill: #d9c6b0' });
+      return { g, to, hi };
+    }
 
     const play = (i, instant) => {
       const tl = gsap.timeline();
@@ -158,12 +182,18 @@ export default {
         const s = { p: 0 };
         tl.to(s, { p: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: () => drive(c2, r2, s.p) }, T + 0.6);
         tl.to(P.pinB, { y: -14, duration: 0.18, yoyo: true, repeat: 3, ease: 'power2.out' }, T + 2.4);
-        ctx.focus(tl, [r2, c2, P.short, P.bridge, P.pinA, P.pinB, P.chat.root, P.att.g], T);
+        // the SMS goes out for real when the car arrives: one phone in the room gets it
+        const live = !instant && !ctx.deck?.instant;
+        P.sms = smsCard();
+        if (P.smsGot) smsName(P.smsGot);
+        if (live) tl.call(() => relaySend({ type: 'sms', text: `Hei {name}! ${SMS} 🪵` }), null, T + 2.4);
+        tl.fromTo(P.sms.g, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, T + 2.9);
+        ctx.focus(tl, [r2, c2, P.short, P.bridge, P.pinA, P.pinB, P.chat.root, P.att.g, P.sms.g], T);
       }
       return tl;
     };
 
     const s = D.stepper(ctx, { reset, play });
-    return { ...s, dispose() { loops.forEach((l) => l.kill()); } };
+    return { ...s, dispose() { loops.forEach((l) => l.kill()); offRelay(); } };
   },
 };

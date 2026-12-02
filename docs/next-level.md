@@ -116,3 +116,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
 8. **The drawing table as the talk's map (A1).** Biggest and riskiest; do it after 1–7 if time allows.
 9. **Scale up and break the composition (E24, E25).** A pass over every sheet.
 10. **A wall of everyone's phones (C16).**
+
+## Built from the second round (3 Dec)
+
+- **The SMS goes to someone in the room** (goal.js, relay `sms`): when the green car reaches B, one named person gets the delivery SMS on their phone, and the TV shows who.

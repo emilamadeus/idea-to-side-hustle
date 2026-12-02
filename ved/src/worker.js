@@ -57,6 +57,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             arena-roster { list } · arena-state { … } (passed straight to the phones)
             phone ← arena { phase, R, at, now } · the deck's arena-* messages        phone → apos { x, y, a } · afire { x, y, a } · acheer
             deck ← apos / afire { id, x, y, a } · acheer { id }
+    deck  → sms { text }                     one named phone (in front if any) gets the delivery SMS, {name} filled in
+            phone ← notify { title, text }     deck ← sms-to { p } (p null: nobody to send to)
     deck  → sheet { n, total, part, title }    phone ← sheet { sheet } · state.sheet       the slide the talk is on
  The room panel (the console's "Salen"):
     deck  → room-live                        deck ← room-live { list: [{ id, name, n, on, vis }] } (also sent on every change)
@@ -422,6 +424,28 @@ export class Room {
     // a message to every open phone: { type: 'broadcast', app, title, text } (the talk's own buzzes)
     if (m.type === 'broadcast') {
       this.send('cust', { type: 'notify', app: String(m.app || '').slice(0, 20), title: String(m.title || '').slice(0, 60), text: String(m.text || '').slice(0, 140), all: true });
+    }
+    // the delivery SMS (goal slide): one person in the room gets it on their phone, addressed by
+    // name: { type: 'sms', text } with {name} in the text. Picked at random, a name they typed and a
+    // phone in front first.
+    // deck ← { type: 'sms-to', p } (p null: no phone on the line)
+    if (m.type === 'sms') {
+      const tiers = [];
+      for (const ws of this.ctx.getWebSockets('cust')) {
+        const a = ws.deserializeAttachment() || {};
+        const p = a.voter && this.people[a.voter];
+        if (!p?.name) continue;
+        const k = (p.made ? 0 : 2) + (a.vis !== false ? 1 : 0); // a name they typed beats a made-up one; in front beats away
+        (tiers[k] ||= new Set()).add(a.voter);
+      }
+      const pool = [...(tiers[3] || tiers[2] || tiers[1] || tiers[0] || [])];
+      const to = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      if (to) {
+        const name = this.people[to].name;
+        const msg = JSON.stringify({ type: 'notify', title: 'Ved.', text: String(m.text || '').replace('{name}', name).slice(0, 140) });
+        this.eachPhone((ws, v) => { if (v === to) ws.send(msg); });
+      }
+      this.send('deck', { type: 'sms-to', p: to ? this.who(to) : null });
     }
     // a message to the phones behind some orders: { type: 'notify', ids: [...], title, text }
     if (m.type === 'notify' && Array.isArray(m.ids)) {
