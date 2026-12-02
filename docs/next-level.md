@@ -16,7 +16,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
 
 1. **The drawing table.** The whole talk is one big working drawing lying flat in 3D: five areas (Idé → Lansering) on one sheet, the road between them. Dividers stop being slides: the camera lifts off the current sheet, flies low over the table to the next area and dives in. The zoom-out becomes this table seen from above. *(Strongest structural change; replaces 9 plain sheets with the most cinematic moments of the talk.)*
 2. **The house is built through the talk.** A 3D line model of Ved's shed or house (`lines3d.js`) gets one stage further at each divider: the plot is pegged out in Idé, the plan drawn in Plan, walls in Bygg, an inspection light sweeps it in Kvalitet, lights on and smoke from the chimney in Lansering. The audience watches one object grow across 25 minutes.
-3. **Exploded axonometric views.** *md-files built 2 Dec (SVG axonometric, `src/slides/md-files.js`).* Architects explain buildings by lifting the layers apart. Do it on the slides where a structure is the point:
+3. **Exploded axonometric views.** *Tried on md-files 2 Dec and reverted: the file tree read better.* Architects explain buildings by lifting the layers apart. Do it on the slides where a structure is the point:
    - md-files: the project lifts into floors (CLAUDE.md, docs, src, tests), and the lit floors are what Claude reads.
    - planning: the task stack as a tower, built floor by floor.
    - sessions: each session is a floor of a building, with the master on the roof.

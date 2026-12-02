@@ -22,61 +22,60 @@ import { chatPhone, FILL } from '../engine/props.js';
     stale      : STATUS is three days old; it starts on finished work. "Du har helt rett!"
     fix        : updating STATUS is part of finishing a task.
 
-  Each case is a clean session: the lights go out first.
-
-  The project is drawn as an exploded view, like an architect's axonometric: one floor per part
-  (CLAUDE.md, docs/, src/, tests/), lifted apart. Every file is a block on its floor, as tall as
-  it is big in tokens, so what lights up is literally what it costs. The slots never move: docs/
-  appears in the gap under CLAUDE.md when the one big file splits.
+  Each case is a clean session: the lights go out first. CLAUDE.md and docs/ sit at the bottom
+  of the tree, so nothing above them ever moves.
 
   Layout zones (svg units):
     tip          x 80–540, y 110–240
     chat phone   x 80–520, y 262–568 (the app flow)
     case list    x 80–520, y 600–790 (active row highlighted, tokens, ✗ / ✓ when a case ends)
     desk scene   x 600–990, y 300–770 (Claude, desk, the terminal in case 0, the ✓)
-    floor labels x 1010–1105, one per floor, at its left corner
-    the floors   x 1120–1475, y 150–760: four slots, 105 apart (header "LEST" at y 160)
+    file tree    x 1020–1480, y 150–770 (header, then one row per file)
 */
 
 const AGENT = { hair: 'short', hairColor: PALETTE.hair.dark, skin: PALETTE.skin[0], outfit: 'hoodie', color: '#c4562a' };
 const WOOD = '#4a3020';
 const CASES = [{ label: '0 FILER' }, { label: '1 FIL', sub: 'CLAUDE.md / AGENTS.md' }, { label: 'FLERE FILER' }];
 
-// the axonometric: u runs down to the right, v down to the left; h is height
-const OX = 1215, W = 300, DP = 110, SY = 0.3, C30 = 0.866, T = 10;
-const iso = (u, v, h = 0) => [OX + (u - v) * C30, (u + v) * SY - h];
-const poly = (pts) => `M${pts.map((q) => q.join(' ')).join(' L')} Z`;
-const SLOT = [300, 405, 510, 615]; // each floor's top corner, top to bottom
-const KH = 4.6, MINH = 9; // a block's height: 4.6 units per k tokens
-// floors: id, label, slot; files: [id, path, size k, u, v, w, d]
-const FLOORS = [
-  ['claude', 'CLAUDE.md', 0],
-  ['docs', 'docs/', 1],
-  ['src', 'src/', 2],
-  ['tests', 'tests/', 3],
+// the tree: [id, label, depth, size in k tokens]; folders have no size
+const TREE = [
+  ['src', 'src/', 0],
+  ['nested', 'CLAUDE.md', 1, 1],
+  ['orders', 'api/orders.ts', 1, 6],
+  ['delivery', 'api/delivery.ts', 1, 5],
+  ['map', 'ui/Map.tsx', 1, 7],
+  ['order', 'ui/Order.tsx', 1, 6],
+  ['routes', 'routes.ts', 1, 4],
+  ['vipps', 'vipps.ts', 1, 5],
+  ['zones', 'zones.ts', 1, 3],
+  ['schema', 'db/schema.sql', 1, 4],
+  ['tests', 'tests/', 0],
+  ['ordersT', 'orders.test.ts', 1, 4],
+  ['zonesT', 'zones.test.ts', 1, 2],
+  ['pkg', 'package.json', 0, 1],
+  ['claude', 'CLAUDE.md', 0, 1],
+  ['docs', 'docs/', 0],
+  ['ARCHITECTURE', 'ARCHITECTURE.md', 1, 2],
+  ['GOTCHAS', 'GOTCHAS.md', 1, 1],
+  ['TESTING', 'TESTING.md', 1, 1],
+  ['STATUS', 'STATUS.md', 1, 1],
+  ['HANDOFF', 'HANDOFF.md', 1, 1],
 ];
-const FILES = {
-  claude: [['claude', 'CLAUDE.md', 1, 95, 25, 110, 60]],
-  docs: ['ARCHITECTURE', 'GOTCHAS', 'TESTING', 'STATUS', 'HANDOFF'].map((id, k) => [id, `docs/${id}.md`, id === 'ARCHITECTURE' ? 2 : 1, 12 + k * 57, 38, 44, 36]),
-  src: [
-    ['orders', 'src/api/orders.ts', 6, 12, 12], ['delivery', 'src/api/delivery.ts', 5, 70, 12], ['map', 'src/ui/Map.tsx', 7, 128, 12],
-    ['order', 'src/ui/Order.tsx', 6, 186, 12], ['routes', 'src/routes.ts', 4, 244, 12],
-    ['vipps', 'src/vipps.ts', 5, 12, 62], ['zones', 'src/zones.ts', 3, 70, 62], ['schema', 'src/db/schema.sql', 4, 128, 62],
-    ['nested', 'src/CLAUDE.md', 1, 244, 62],
-  ].map(([id, path, size, u, v]) => [id, path, size, u, v, 44, 36]),
-  tests: [['ordersT', 'tests/orders.test.ts', 4, 95, 38, 44, 36], ['zonesT', 'tests/zones.test.ts', 2, 160, 38, 44, 36]],
-};
+const DOCS = ['docs', 'ARCHITECTURE', 'GOTCHAS', 'TESTING', 'STATUS', 'HANDOFF'];
+const TX = 1020, TW = 460, TY = 186, RH = 28;
+const NEST = 1; // the nested src/CLAUDE.md: its row opens (the rows below slide down) in case 2
+const BX = 1380, KPX = 12; // size bar: 12 units per k tokens (the largest code file is 7k)
 const BIG = 30; // the one big CLAUDE.md, in k tokens
+// the one big file: a line in capitals at the top (everyone has written one), then the sections
+const SECTIONS = ['ALDRI RØR PRODUKSJON!!! ALDRI!!!', '## Vipps', '## Release', '## Design', '## Bydeler', '## Gamle notater'];
 
-// a block's faces: top, front left, front right (lit from the top left)
 const LIT = {
-  read: { top: '#ffe27a', l: '#ffd23f', r: '#d9a929' },
-  mem: { top: '#a9e0ff', l: '#7fd0ff', r: '#4d9cc4' },
-  stale: { top: '#a8a299', l: '#8a847c', r: '#6b665f' },
-  ok: { top: '#b4efc2', l: '#8fe3a2', r: '#5fb575' },
+  read: { row: '#ffd23f' },
+  mem: { row: '#7fd0ff' },
+  stale: { row: '#8a847c' },
+  ok: { row: '#8fe3a2' },
 };
-const DARK = { top: '#7d6554', l: '#5c4839', r: '#47372b' };
-const FLOOR = '#2a1f17';
+
 const CSS = `
 .slide-md-files .md-tip { position: absolute; left: var(--pad); top: calc(var(--u) * 7); font-size: calc(var(--u) * 3.6); }
 `;
@@ -130,98 +129,66 @@ export default {
       tl.to(t.tok, { v, duration: d, ease: 'power1.out', onUpdate: paint, onComplete: paint }, at);
     };
 
-    // ---------- the project, exploded ----------
-    const INK = '#1a120c';
-    const face = (c) => `fill: ${c}; stroke: ${INK}; stroke-linejoin: round`;
-    // a file: a block with three visible faces, redrawn when its height changes; the one big
-    // CLAUDE.md also shows its sections as lines round its sides
-    const block = (parent, u, v, w, d, h, { strata = false } = {}) => {
-      const g = D.g(parent);
-      const right = D.p(g, '', '', { style: face(DARK.r), 'stroke-width': 2 });
-      const left = D.p(g, '', '', { style: face(DARK.l), 'stroke-width': 2 });
-      const top = D.p(g, '', '', { style: face(DARK.top), 'stroke-width': 2 });
-      const lines = strata ? D.p(g, '', '', { style: `fill: none; stroke: ${INK}; opacity: .55`, 'stroke-width': 2, 'data-bg': '' }) : null;
-      const b = { g, top, left, right, u, v, w, d, h };
-      b.draw = () => {
-        const H = b.h;
-        right.setAttribute('d', poly([iso(u + w, v, H), iso(u + w, v + d, H), iso(u + w, v + d, 0), iso(u + w, v, 0)]));
-        left.setAttribute('d', poly([iso(u, v + d, H), iso(u + w, v + d, H), iso(u + w, v + d, 0), iso(u, v + d, 0)]));
-        top.setAttribute('d', poly([iso(u, v, H), iso(u + w, v, H), iso(u + w, v + d, H), iso(u, v + d, H)]));
-        if (lines) {
-          let dl = '';
-          for (let k = 1; k * 23 < H - 6; k++) {
-            const hk = k * 23;
-            const [a1, b1] = iso(u, v + d, hk), [a2, b2] = iso(u + w, v + d, hk), [a3, b3] = iso(u + w, v, hk);
-            dl += `M${a1 + 6} ${b1 + 2} L${a2} ${b2} L${a3 - 5} ${b3 + 2} `;
-          }
-          lines.setAttribute('d', dl);
-        }
-      };
-      b.draw();
-      return b;
-    };
+    // ---------- the file tree ----------
     const buildTree = () => {
       const root = D.g(svg);
       const head = D.g(root, { 'data-unit': '' });
-      D.text(head, 1010, 160, 'PROSJEKTET', 'th', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
-      P.count = D.text(head, 1480, 160, '', 'tc', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); letter-spacing: .08em; fill: var(--accent-2)' });
-      D.p(root, 'M1010 172 H1480', '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2, 'data-bg': '' });
-      P.floors = {};
-      P.blocks = {};
-      FLOORS.forEach(([fid, label, slot]) => {
-        // a floor overlaps its neighbours on screen, like any exploded view
-        const g = D.g(root, { 'data-unit': '', 'data-overlap-ok': '' });
-        D.p(g, poly([iso(0, DP, 0), iso(W, DP, 0), iso(W, DP, -T), iso(0, DP, -T)]), '', { style: 'fill: #1d1510; stroke: var(--deco); stroke-linejoin: round', 'stroke-width': 2 });
-        D.p(g, poly([iso(W, 0, 0), iso(W, DP, 0), iso(W, DP, -T), iso(W, 0, -T)]), '', { style: 'fill: #171009; stroke: var(--deco); stroke-linejoin: round', 'stroke-width': 2 });
-        D.p(g, poly([iso(0, 0), iso(W, 0), iso(W, DP), iso(0, DP)]), '', { style: `fill: ${FLOOR}; stroke: var(--deco); stroke-linejoin: round`, 'stroke-width': 2 });
-        const [lx, ly] = iso(0, DP, 0);
-        const name = D.text(g, lx - 16, ly + 6, label, 'fl', { 'text-anchor': 'end', style: 'font: 700 16px var(--font-mono); fill: var(--muted)' });
-        // back to front, so nearer blocks cover farther ones
-        [...FILES[fid]].sort((p1, p2) => (p1[3] + p1[4]) - (p2[3] + p2[4])).forEach(([id, path, size, u, v, w, d]) => {
-          const b = block(g, u, v, w, d, Math.max(MINH, size * KH), { strata: id === 'claude' });
-          P.blocks[id] = { b, size, path, floor: fid };
-          if (id === 'nested') gsap.set(b.g, { opacity: 0 });
-        });
-        gsap.set(g, { y: SLOT[slot] });
-        P.floors[fid] = { g, name, slot };
-        if (fid === 'claude' || fid === 'docs') gsap.set(g, { opacity: 0 });
+      D.text(head, TX, 160, 'PROSJEKTET', 'th', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+      P.count = D.text(head, TX + TW, 160, '', 'tc', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); letter-spacing: .08em; fill: var(--accent-2)' });
+      D.p(root, `M${TX} 172 H${TX + TW}`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2, 'data-bg': '' });
+      P.rows = {};
+      let folder0 = '';
+      TREE.forEach(([id, label, depth, size], k) => {
+        if (depth === 0) folder0 = size == null ? label : '';
+        const path = depth ? folder0 + label : label;
+        // rows below the nested file sit one row up until it opens
+        const y = TY + (k > NEST ? k - 1 : k) * RH;
+        const g = D.g(root, { 'data-unit': '' });
+        const hl = D.el('rect', { x: TX, y: y - 2, width: TW, height: RH - 4, rx: 4, style: 'fill: #ffd23f', opacity: 0, 'data-bg': '' }, g);
+        const folder = size == null;
+        const x = TX + 12 + depth * 24;
+        if (folder) D.p(g, `M${x} ${y + 6} h7 l3 3 h10 v11 h-20 Z`, '', { style: 'fill: #a8774c; stroke: none' });
+        else D.p(g, `M${x + 2} ${y + 4} h11 l5 5 v14 h-16 Z`, '', { style: 'fill: #6f5848; stroke: none' });
+        const name = D.text(g, x + 30, y + 19, label, 'tn', { style: `font: 700 16px var(--font-mono); fill: ${folder ? 'var(--fg)' : 'var(--muted)'}` });
+        let bar = null, fill = null;
+        if (!folder) {
+          bar = D.el('rect', { x: BX, y: y + 8, width: size * KPX, height: 10, rx: 3, style: 'fill: #2a1f17' }, g);
+          fill = D.el('rect', { x: BX, y: y + 8, width: 0, height: 10, rx: 3, style: 'fill: #ffd23f', 'data-bg': '' }, g);
+        }
+        P.rows[id] = { g, hl, name, bar, fill, size, folder, y, path };
+        if (id === 'claude' || id === 'nested' || DOCS.includes(id)) gsap.set(g, { opacity: 0 });
       });
+      // case 1: the one big CLAUDE.md, opened under its row (where docs/ will be later)
+      const r = P.rows.claude;
+      const blk = D.g(root, { 'data-unit': '', opacity: 0 });
+      const by = r.y + RH, bh = 6 * 28 + 8;
+      D.el('rect', { x: TX + 30, y: by, width: TW - 30, height: bh, rx: 6, style: 'fill: #fff3e3' }, blk);
+      const sweep = D.el('rect', { x: TX + 30, y: by + 4, width: TW - 30, height: 26, style: 'fill: #ffd23f', opacity: 0, 'data-bg': '' }, blk);
+      SECTIONS.forEach((s, k) => {
+        D.text(blk, TX + 46, by + 24 + k * 28, s, 'sec', { style: 'font: 700 15px var(--font-mono); fill: #7a5a3a' });
+        if (s.startsWith('##')) D.p(blk, `M${TX + 250} ${by + 19 + k * 28} H${TX + 300 + ((k * 37) % 120)}`, '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' });
+      });
+      P.block = { g: blk, sweep, by, bh };
       return root;
     };
-    // a block's height follows its size (the one big CLAUDE.md grows, then shrinks to an index)
-    const resize = (tl, id, size, at, d = 0.6) => {
-      const r = P.blocks[id];
-      r.size = size;
-      tl.to(r.b, { h: Math.max(MINH, size * KH), duration: d, ease: 'power2.inOut', onUpdate: r.b.draw }, at);
-    };
-    // the top of a block, on screen, for the pulse from the status pill
-    const topOf = (id) => {
-      const r = P.blocks[id], b = r.b;
-      const [x, y] = iso(b.u + b.w / 2, b.v + b.d / 2, b.h);
-      return [x, y + (Number(gsap.getProperty(P.floors[r.floor].g, 'y')) || 0)];
-    };
-    const paint = (tl, id, c, at, d = 0.25) => {
-      const b = P.blocks[id].b;
-      tl.to(b.top, { attr: { style: face(c.top) }, duration: d }, at);
-      tl.to(b.left, { attr: { style: face(c.l) }, duration: d }, at);
-      tl.to(b.right, { attr: { style: face(c.r) }, duration: d }, at);
-    };
-    // light a file: its block lights up; the case's tokens follow
+    // light a file: its row, its name, its size bar; the case's tokens follow
     const read = (tl, id, at, kind = 'read', k = P.case, d = 0.25) => {
-      const r = P.blocks[id];
+      const r = P.rows[id];
       const c = LIT[kind];
       if (kind === 'read' || kind === 'mem') {
         status(tl, `${id === 'nested' ? 'Laster' : 'Leser'} ${r.path}…`, at);
-        // a pulse runs from the status pill to the block being read, so the eye joins the two
+        // a pulse runs from the status pill to the row being read, so the eye joins the two
         tl.call(() => {
           if (ctx.deck?.instant || !P.desk?.st) return;
-          const dot = D.el('circle', { cx: 950, cy: 314, r: 7, style: `fill: ${c.top}`, 'data-bg': '' }, svg);
-          const [tx, ty] = topOf(id);
-          gsap.to(dot, { attr: { cx: tx, cy: ty }, duration: 0.36, ease: 'power2.in', onComplete: () => gsap.to(dot, { opacity: 0, duration: 0.2, onComplete: () => dot.remove() }) });
+          const dot = D.el('circle', { cx: 950, cy: 314, r: 6, style: `fill: ${c.row}`, 'data-bg': '' }, svg);
+          const ty = r.y + 10 + (Number(gsap.getProperty(r.g, 'y')) || 0);
+          gsap.to(dot, { attr: { cx: TX - 4, cy: ty }, duration: 0.32, ease: 'power2.in', onComplete: () => gsap.to(dot, { opacity: 0, duration: 0.2, onComplete: () => dot.remove() }) });
         }, null, at);
       }
-      paint(tl, id, c, at, d);
-      if (!lit.has(id)) {
+      tl.to(r.hl, { opacity: 0.22, attr: { style: `fill: ${c.row}` }, duration: 0.2 }, at);
+      tl.to(r.name, { attr: { style: `font: 700 16px var(--font-mono); fill: ${r.folder ? 'var(--fg)' : c.row}` }, duration: 0.2 }, at);
+      if (r.fill) tl.to(r.fill, { attr: { width: Math.min(r.size, 8) * KPX, style: `fill: ${c.row}` }, duration: d }, at);
+      if (!r.folder && !lit.has(id)) {
         lit.add(id); spent += r.size;
         const n = lit.size;
         tl.call(() => { P.count.textContent = `LEST: ${n} ${n === 1 ? 'FIL' : 'FILER'}`; }, null, at);
@@ -230,21 +197,15 @@ export default {
     };
     // a new session: every light goes out
     const lightsOut = (tl, at) => {
-      Object.keys(P.blocks).forEach((id) => paint(tl, id, DARK, at, 0.35));
+      Object.values(P.rows).forEach((r) => {
+        tl.to(r.hl, { opacity: 0, duration: 0.35 }, at);
+        tl.to(r.name, { attr: { style: `font: 700 16px var(--font-mono); fill: ${r.folder ? 'var(--fg)' : 'var(--muted)'}` }, duration: 0.35 }, at);
+        if (r.fill) tl.to(r.fill, { attr: { width: 0 }, duration: 0.35 }, at);
+      });
       tl.call(() => { P.count.textContent = ''; }, null, at);
       lit.clear(); spent = 0;
     };
-    // a tag right of a floor, with a leader to its block (AUTO, 3 DAGER); returns the text
-    // (over: the leader leaves from the block's top and clears the blocks beside it)
-    const tag = (id, str, color, { over = false } = {}) => {
-      const r = P.blocks[id], b = r.b;
-      const [x, y] = over ? iso(b.u + b.w / 2, b.v + b.d / 2, b.h) : iso(b.u + b.w, b.v + b.d / 2, b.h / 2);
-      const g = P.floors[r.floor].g;
-      const lead = D.p(g, over ? `M${x} ${y - 4} L${x + 22} ${y - 34} H1484` : `M${x + 6} ${y} L${x + 30} ${y - 14} H1484`, '', { style: `fill: none; stroke: ${color}`, 'stroke-width': 2, 'stroke-dasharray': '4 5', 'data-bg': '' });
-      const t = D.text(g, 1490, y - (over ? 29 : 9), str, 'tg', { style: `font: 700 15px var(--font-mono); letter-spacing: .08em; fill: ${color}` });
-      t.lead = lead;
-      return t;
-    };
+    const showRows = (tl, ids, at) => ids.forEach((id, k) => tl.to(P.rows[id].g, { opacity: 1, duration: 0.3 }, at + k * 0.08));
 
     // ---------- the desk ----------
     // Claude's asterisk on the hoodie, so the figure reads as Claude (on the figure, so it moves with it)
@@ -357,9 +318,7 @@ export default {
         P.desk = buildDesk();
         P.tree = buildTree();
         tl.fromTo([P.desk.g, P.desk.plate], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
-        // the project comes apart: src/ lifts off tests/, like an exploded drawing
-        tl.fromTo(P.floors.src.g, { opacity: 0, y: SLOT[2] + 40 }, { opacity: 1, y: SLOT[2], duration: 0.6, ease: 'power2.out' }, 0.8);
-        tl.fromTo(P.floors.tests.g, { opacity: 0, y: SLOT[2] + 50 }, { opacity: 1, y: SLOT[3], duration: 0.8, ease: 'power3.out' }, 0.95);
+        tl.fromTo(P.tree, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.8);
         activate(tl, 0, 0.6);
         P.case = 0;
       }
@@ -391,14 +350,19 @@ export default {
       if (i === 2) {
         // 1 file: one long CLAUDE.md, read top to bottom every time; then the right code
         nextCase(tl, 1);
-        // CLAUDE.md lands on the top floor, and grows: everything in one file
-        tl.fromTo(P.floors.claude.g, { opacity: 0, y: SLOT[0] - 20 }, { opacity: 1, y: SLOT[0], duration: 0.45, ease: 'power2.out' }, 0.4);
-        resize(tl, 'claude', BIG, 0.6, 0.8);
+        showRows(tl, ['claude'], 0.4);
+        const r = P.rows.claude, b = P.block;
+        r.size = BIG;
+        tl.to(r.bar, { attr: { width: 8 * KPX }, duration: 0.3 }, 0.5);
+        tl.fromTo(b.g, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4 }, 0.6);
         const c = P.chat, agent = P.desk.agent;
         c.reply(tl, 'Leser hele CLAUDE.md.', 0.9);
         agent.expr(tl, { eyes: 'down', brows: 'tired' }, 1.0);
-        // all of it is read, slowly; the tokens climb with it
-        read(tl, 'claude', 1.4, 'read', 1, 2.0);
+        // the reading highlight sweeps every section; the tokens climb with it
+        tl.to(b.sweep, { opacity: 0.4, duration: 0.2 }, 1.1);
+        tl.to(b.sweep, { attr: { y: b.by + 4 + 5 * 28 }, duration: 2.2, ease: 'none' }, 1.1);
+        tl.to(b.sweep, { opacity: 0, duration: 0.2 }, 3.3);
+        read(tl, 'claude', 1.1, 'read', 1, 2.2);
         ['zones', 'zonesT'].forEach((id, k) => read(tl, id, 3.5 + k * 0.3));
         c.reply(tl, 'Ferdig. Bydelen er lagt til.', 4.1);
         agent.expr(tl, { eyes: 'open', brows: 'neutral', mouth: 'smile' }, 4.1);
@@ -409,19 +373,24 @@ export default {
       if (i === 3) {
         // several files: the block splits; CLAUDE.md shrinks to an index and docs/ takes its place
         nextCase(tl, 2);
-        // the one big file splits: CLAUDE.md shrinks to an index, and docs/ drops out of it into
-        // the gap below; a small CLAUDE.md appears in src/
-        resize(tl, 'claude', 1, 0.3, 0.6);
-        tl.fromTo(P.floors.docs.g, { opacity: 0, y: SLOT[0] + 10 }, { opacity: 1, y: SLOT[1], duration: 0.7, ease: 'power2.out' }, 0.55);
-        tl.fromTo(P.blocks.nested.b.g, { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'back.out(2)' }, 1.1);
+        const r = P.rows.claude, b = P.block;
+        tl.to(b.g, { opacity: 0, y: 10, duration: 0.4 }, 0.3);
+        r.size = 1;
+        tl.to(r.bar, { attr: { width: KPX }, duration: 0.4, ease: 'power2.out' }, 0.4);
+        // the nested file opens a row under src/: everything below slides down together
+        const below = TREE.slice(NEST + 1).map(([id]) => P.rows[id].g);
+        tl.to(below, { y: RH, duration: 0.45, ease: 'power2.inOut' }, 0.7);
+        showRows(tl, ['nested'], 1.1);
+        showRows(tl, DOCS, 1.2);
         const c = P.chat, agent = P.desk.agent;
         read(tl, 'claude', 1.7);
         ['ARCHITECTURE', 'GOTCHAS', 'TESTING'].forEach((id, k) => read(tl, id, 2.0 + k * 0.3));
         c.reply(tl, 'Leste ARCHITECTURE, GOTCHAS og TESTING.', 2.3);
         // entering src/ loads its CLAUDE.md by itself; nobody had to point to it
         read(tl, 'nested', 3.0);
-        const auto = tag('nested', 'AUTO', 'var(--accent-2)');
-        tl.fromTo([auto, auto.lead], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.0);
+        const nr = P.rows.nested;
+        const auto = D.text(nr.g, BX - 14, nr.y + 19, 'AUTO', 'auto', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); letter-spacing: .1em; fill: var(--accent-2)' });
+        tl.fromTo(auto, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.0);
         P.auto = auto;
         ['zones', 'zonesT'].forEach((id, k) => read(tl, id, 3.4 + k * 0.3));
         c.reply(tl, 'Legger bydelen i zones.ts, med test, slik TESTING beskriver.', 3.7);
@@ -433,8 +402,7 @@ export default {
       if (i === 4) {
         // the session ends: Claude remembers nothing. A new one (teal) reads the memory files.
         lightsOut(tl, 0);
-        tl.to(P.auto, { attr: { style: 'font: 700 15px var(--font-mono); letter-spacing: .08em; fill: var(--muted)' }, duration: 0.35 }, 0);
-        tl.to(P.auto.lead, { opacity: 0.4, duration: 0.35 }, 0);
+        tl.to(P.auto, { attr: { style: 'font: 700 14px var(--font-mono); letter-spacing: .1em; fill: var(--muted)' }, duration: 0.35 }, 0);
         let s1;
         {
           const { g, agent } = P.desk;
@@ -459,8 +427,9 @@ export default {
 
       if (i === 5) {
         // STATUS was never updated. The new session trusts it and starts on finished work.
-        P.age = tag('STATUS', '3 DAGER', 'var(--note)', { over: true });
-        tl.fromTo([P.age, P.age.lead], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.3);
+        const r = P.rows.STATUS;
+        P.age = D.text(r.g, BX - 14, r.y + 19, '3 DAGER', 'age', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: var(--note)' });
+        tl.fromTo(P.age, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.3);
         read(tl, 'STATUS', 0.2, 'stale', null);
         const c = P.chat;
         c.clear(tl, 0.2);
@@ -484,8 +453,8 @@ export default {
         const t = c.think(tl, 0.8, 0.8);
         c.reply(tl, 'Gjort. STATUS: pause ferdig, neste er bestilling.', t);
         read(tl, 'STATUS', t + 0.2, 'ok', null);
-        tl.call(() => { P.age.textContent = 'I DAG'; P.age.lead.setAttribute('style', 'fill: none; stroke: #8fe3a2'); P.age.setAttribute('style', 'font: 700 15px var(--font-mono); letter-spacing: .08em; fill: #8fe3a2'); }, null, t + 0.3);
-        tl.fromTo(P.age, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(3)' }, t + 0.3);
+        tl.call(() => { P.age.textContent = 'I DAG'; P.age.setAttribute('style', 'font: 700 15px var(--font-mono); fill: #8fe3a2'); }, null, t + 0.3);
+        tl.fromTo(P.age, { scale: 1.3, transformOrigin: '100% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(3)' }, t + 0.3);
         P.s1.expr(tl, { eyes: 'open', brows: 'neutral', mouth: 'smile' }, t + 0.4);
         P.ok = check(tl, t + 0.6, 'STATUS oppdatert');
         verdict(tl, 2, true, t + 0.7);
