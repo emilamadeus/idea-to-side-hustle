@@ -17,6 +17,7 @@ export const HELP = {
     'Det som lyser, er det Claude leser. Det koster tokens.',
     '0 filer: uten kart leter den gjennom hele koden.',
     '1 fil: den virker, men alt leses hver gang.',
+    'En for stor CLAUDE.md får ikke plass i konteksten.',
     'Flere filer: den går rett til det oppgaven trenger.',
     'Ny session husker ingenting. Filene er hukommelsen.',
     'Utdatert STATUS sender sessionen tilbake til ferdig arbeid.',
