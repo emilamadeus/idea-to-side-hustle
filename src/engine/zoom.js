@@ -562,7 +562,16 @@ export function createZoom(deck, stage) {
     const t = e.touches;
     if (t.length >= 2) {
       if (!touch?.pinch) { touch = { pinch: apart(t), f: view.f }; return; }
-      view.f = Math.max(FMIN, Math.min(FMAX, touch.f * (touch.pinch / apart(t))));
+      // closer than on the TV: a phone held upright sees a much wider view, so the closest zoom
+      // scales with it (fovK < 1) until one slide fills the screen's width
+      const nf = Math.max(FMIN * Math.min(1, stage.fovK) * 0.8, Math.min(FMAX, touch.f * (touch.pinch / apart(t))));
+      // toward the point between the fingers, so what you pinch stays under them
+      const mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+      plane.constant = -view.zP;
+      ndc.set((mx / window.innerWidth) * 2 - 1, -((my / window.innerHeight) * 2 - 1));
+      ray.setFromCamera(ndc, camera);
+      if (ray.ray.intersectPlane(plane, hit)) { const r = nf / view.f; view.cx = hit.x + (view.cx - hit.x) * r; view.cy = hit.y + (view.cy - hit.y) * r; }
+      view.f = nf;
       dragged = true;
     } else {
       if (!touch || touch.pinch) { touch = { x: t[0].clientX, y: t[0].clientY, x0: t[0].clientX, y0: t[0].clientY }; return; }
@@ -613,7 +622,7 @@ export function createZoom(deck, stage) {
     }
     if (level && !busy) {
       const h = pick();
-      if (h !== hover) { hover = h; document.body.style.cursor = h >= 0 ? 'pointer' : ''; paintEdges(); }
+      if (h !== hover && !matchMedia('(hover: none)').matches) { hover = h; document.body.style.cursor = h >= 0 ? 'pointer' : ''; paintEdges(); } // no hover lift on a touch screen
     }
   });
 

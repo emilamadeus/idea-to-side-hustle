@@ -112,8 +112,10 @@ export function createStage(canvas, { preview = false, phone = false, theme } = 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
-    pointer.sx += (pointer.x - pointer.sx) * 0.04;
-    pointer.sy += (pointer.y - pointer.sy) * 0.04;
+    // the phones' copy has no lean: a touch is not a hovering mouse, and close up it tilts the view
+    const px = phone ? 0 : pointer.x, py = phone ? 0 : pointer.y;
+    pointer.sx += (px - pointer.sx) * 0.04;
+    pointer.sy += (py - pointer.sy) * 0.04;
     camera.position.set(
       rig.pos.x + pointer.sx * 0.6 * rig.parallax,
       rig.pos.y - pointer.sy * 0.35 * rig.parallax,
