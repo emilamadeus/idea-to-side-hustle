@@ -60,9 +60,9 @@ function card(t) {
   const mine = kveld?.pick && kveld.pick === t.tip;
   return `<article class="card" id="${t.id}">
     ${mine ? '<span class="mine">Du valgte denne</span>' : ''}
-    <button class="shot" type="button" data-slide="${t.slide}" aria-label="Se arket fra foredraget">
+    <button class="shot" type="button" data-slide="${t.slide}" aria-label="Se sliden fra foredraget">
       <img src="/deck/thumbs/${t.slide}.jpg" alt="" loading="lazy" decoding="async">
-      <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}Se arket</span>
+      <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}Se sliden</span>
     </button>
     <div class="body">
       <h3>${esc(t.tip)}</h3>
@@ -80,7 +80,7 @@ function render() {
     return `<section id="del-${slug(s)}" data-stage="${esc(s)}"><div class="stage"><h2>${esc(s)}</h2><span>${list.length} grep</span></div>${list.map(card).join('')}</section>`;
   }).join('');
   $('.stops').innerHTML = stages.map((s) => `<button class="stop" type="button" data-stage="${esc(s)}" aria-label="${esc(s)}"><i></i><span>${esc(s)}</span></button>`).join('');
-  numbers.then(() => document.querySelectorAll('[data-ark]').forEach((el) => { const n = sheetOf[el.dataset.ark]; if (n) el.textContent = `Ark ${String(n).padStart(2, '0')}`; }));
+  numbers.then(() => document.querySelectorAll('[data-ark]').forEach((el) => { const n = sheetOf[el.dataset.ark]; if (n) el.textContent = `Slide ${String(n).padStart(2, '0')}`; }));
 }
 
 // ---------- copy ----------
@@ -110,7 +110,7 @@ async function copy(btn) {
 function openSheet(slide) {
   const s = document.createElement('div');
   s.className = 'sheet';
-  s.innerHTML = `<iframe title="Arket fra foredraget" src="/deck/?view=phone&open=${encodeURIComponent(slide)}"></iframe><button type="button">Lukk</button>`;
+  s.innerHTML = `<iframe title="Sliden fra foredraget" src="/deck/?view=phone&open=${encodeURIComponent(slide)}"></iframe><button type="button">Lukk</button>`;
   s.querySelector('button').addEventListener('click', () => { s.remove(); document.documentElement.classList.remove('sheet-on'); });
   s.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   document.documentElement.classList.add('sheet-on');
