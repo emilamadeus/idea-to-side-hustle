@@ -22,6 +22,9 @@ HOW TO UPDATE
                S = slides, R = rehearsal). New ids continue the sequence.
     title      short noun phrase.
     group      one of the ids in "groups".
+    no         optional Norwegian text for the page's NO view: { title, summary, next, blocked,
+               details }; missing fields fall back to English. Groups take { "no": { "name" } },
+               the project { "no": { "subtitle" } }.
     status     "done" | "active" | "todo" | "blocked"
                "todo" with unfinished deps is shown as Waiting automatically.
                Use "blocked" only for blockers outside the dependency graph
@@ -55,73 +58,77 @@ HOW TO UPDATE
     "deadline": "2026-12-10",
     "updated": "2026-12-03",
     "key": "TALK",
-    "file": "~/Development/ai-workflow-talk/docs/spec.html"
+    "file": "~/Development/ai-workflow-talk/docs/spec.html",
+    "no": {
+      "subtitle": "Foredrag i to deler med lunsj imellom, 51 slides. Salen er med fra telefonen (ved.atladeus.com)."
+    }
   },
   "groups": [
-    {"id":"F","name":"Foundation"},
-    {"id":"C","name":"Content"},
-    {"id":"A","name":"Material from speaker"},
-    {"id":"S","name":"Slides"},
-    {"id":"R","name":"Rehearsal"}
+    {"id":"F","name":"Foundation","no":{"name":"Grunnmur"}},
+    {"id":"C","name":"Content","no":{"name":"Innhold"}},
+    {"id":"A","name":"Material from speaker","no":{"name":"Materiale fra foredragsholderen"}},
+    {"id":"S","name":"Slides","no":{"name":"Slides"}},
+    {"id":"R","name":"Rehearsal","no":{"name":"Gjennomkjøring"}}
   ],
   "tasks": [
-    {"id":"F1","title":"3D stage and particle engine","group":"F","status":"done","owner":"Claude","deps":[],"summary":"Persistent three.js world with a shared particle field that morphs between shapes.","details":"<p>26k particles, bloom, dithered finish pass against AirPlay banding. Shapes: text, nebula, sphere, grid, house, ring, edges, combine.</p>","next":"","agent":"src/engine/stage.js, particles.js, shapes.js. morphTo() snapshots mid-flight positions, so morphs can interrupt each other safely.","updated":"2026-11-25"},
-    {"id":"F2","title":"Navigation and build steps","group":"F","status":"done","owner":"Claude","deps":["F1"],"summary":"Keys, clicker, steps per slide, overview, blackout, URL keeps position.","details":"<p>→ / Space / PageDown next, ← / PageUp back, digits + Enter jump, O overview, B blackout, F fullscreen, H hide progress.</p>","next":"","agent":"src/engine/deck.js. enter({step}) must render cumulative state for that step.","updated":"2026-11-25"},
-    {"id":"F3","title":"Presenter console","group":"F","status":"done","owner":"Claude","deps":["F2"],"summary":"Laptop view with now/next previews, per-step notes, timer; drives the TV window.","details":"<p>Press P in the audience window. Syncs over BroadcastChannel. Timer starts on the first advance.</p>","next":"","agent":"src/presenter/. Previews are iframes with ?view=preview, driven by hash.","updated":"2026-11-25"},
-    {"id":"F4","title":"Visual identity","group":"F","status":"done","owner":"Both","deps":[],"summary":"Standalone look for this talk: palette, type, motion language, how humor shows up visually.","details":"<p>Chosen: <b>Arbeidstegning</b>. Arkade colours on an architect's working drawing: warm grid, crop marks, title block per slide, pencil notes. Bricolage Grotesque + Space Mono + Caveat.</p>","next":"","agent":"src/theme.js. Other directions deleted. Specimen slide src/slides/02-specimen.js is scaffold; delete once real slides exist.","updated":"2026-11-25"},
-    {"id":"F5","title":"Norwegian characters in particle text","group":"F","status":"done","owner":"Claude","deps":["F4"],"summary":"Check æ, ø, å render and sample correctly in particle text with the chosen font.","details":"<p>Acceptance: \"Arbeidsflyt på større oppgaver\" reads cleanly as particles at TV distance.</p>","next":"","agent":"shapes.text() renders to a 2D canvas, then samples alpha. Make sure the font is loaded before sampling (deck.js FONTS list).","updated":"2026-11-25"},
-    {"id":"F6","title":"Audience phone participation","group":"F","status":"done","owner":"Claude","deps":[],"summary":"The room on ved.atladeus.com: everyone joins from the QR on 1 title and takes part from their phone through the talk.","details":"<p>Cloudflare Worker + Durable Object relay (ved/src/worker.js), phone page ved/public/. About 15 activities, listed in content.md under \"The room takes part\".</p>","next":"","agent":"Keep the phone page tiny and fast. Rate-limit and sanitise input: it is shown on a 100\" screen in front of colleagues.","updated":"2026-12-03"},
-    {"id":"F7","title":"Offline-safe build","group":"F","status":"done","owner":"Claude","deps":["F4"],"summary":"Dropped: there is internet at the venue.","details":"<p>Decided by the speaker 3 Dec. Fonts, map tiles and the relay load from the web.</p>","next":"","agent":"Self-host fonts in the build. vite build with base './'.","updated":"2026-12-03"},
-    {"group":"F","owner":"Claude","deps":[],"details":"","next":"","agent":"js/room.js launch, js/vote.js throwLog, js/deliver.js, js/deckview.js + src/engine/phone-view.js","updated":"2026-12-03","id":"F8","title":"Phone and TV as one space","status":"done","summary":"Joining and voting leave the phone and land on the TV; deliveries and the talk itself land on the phones."},
-    {"group":"F","owner":"Claude","deps":[],"details":"","next":"","agent":"away on people in the relay; person-away from the console","updated":"2026-12-03","id":"F9","title":"In the room or on the network","status":"done","summary":"Each person is in the room or online (join card, name sheet, console). Prizes and room picks are for the room."},
-    {"id":"C1","title":"Content captured","group":"C","status":"done","owner":"Both","deps":[],"summary":"Speaker's points recorded with a proposed visual for each.","details":"<p>See docs/content.md.</p>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"C2","title":"MD instruction files framing","group":"C","status":"done","owner":"Speaker","deps":["C1"],"summary":"What 0, 1 and several instruction files change, and which files the speaker uses.","details":"<p>Speaker's set: CLAUDE.md, AGENTS.md, nested CLAUDE.md, ARCHITECTURE, STATUS, HANDOFF, SPEC, DECISIONS, GOTCHAS, TESTING. Framing in content.md.</p>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"C3","title":"Story order","group":"C","status":"done","owner":"Both","deps":["C1"],"summary":"Order of chapters, where side tracks to personal projects go, and the pacing for 20–45 min.","details":"<p>Needs a natural place for each personal project and a strong close.</p>","next":"Journey order set in src/slides/index.js: Idé, Plan, Bygg, Kvalitet, Lansering.","agent":"","updated":"2026-11-25"},
-    {"id":"C4","title":"Title","group":"C","status":"done","owner":"Speaker","deps":["C3"],"summary":"Fra idé til lansering, med AI.","details":"<p>Subtitle: Se hvordan AI gjør en idé om til inntekt. Eller ta med deg grepene til jobb i morgen.</p>","next":"","agent":"Norwegian. No slogans. Title slide currently uses a placeholder.","updated":"2026-12-03"},
-    {"id":"C5","title":"Phone poll placement","group":"C","status":"done","owner":"Both","deps":["C3"],"summary":"Placed through the whole talk: price, design vote, reactions, bug hunt, watchdog, remote, arena, orders and delivery, light-up, the talk on every phone, the tip pick, prizes and Grepene.","details":"<p>Proposed: \"How many unfinished side projects do you have?\" during the recursive side-quest story. Possibly a vote on which personal project to open live.</p>","next":"","agent":"","updated":"2026-12-03"},
-    {"id":"C6","title":"Open content questions","group":"C","status":"done","owner":"Speaker","deps":[],"summary":"Gaps marked [open] in content.md.","details":"<ul><li>Goal vs implementation: no single anecdote, applies to anything beyond single-file edits</li><li>Lead session tracks which sessions are working, waiting or done</li><li>Watchdog: started by plain request, recurring loop</li><li>Asset pipeline: Atladeus Studio</li><li>Unreal game: about 80% done</li></ul>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"A1","title":"Captures of atladeus sites","group":"A","status":"done","owner":"Both","deps":[],"summary":"Not needed: 44 projects frames the live sites on the TV and on every phone.","details":"<p>home: floor plan to walkable 3D home with technical details, furniture, materials. wish: Christmas wish list for own wishes and planned gifts. app: 3D smart home built from a floor plan, controls the real home through integrated third-party products.</p><p>Live sites are also shown during the talk. Captures are the fallback and the material for transitions.</p>","next":"","agent":"Store in public/media/atladeus/. Keep recordings short and loopable.","updated":"2026-12-03"},
-    {"id":"A2","title":"Unreal game material","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"In: the Unreal screenshot is on 40 game-ref, with the ChatGPT concept sheet and detail grid.","details":"<p>Game is about 80% done. Proposed running gag: a progress bar stuck at 80%.</p>","next":"","agent":"","updated":"2026-12-03"},
-    {"id":"A3","title":"3D asset pipeline material","group":"A","status":"done","owner":"Both","deps":[],"summary":"In: 39 asset-loop shows the Claude ↔ ChatGPT loop and the published Fab pack.","details":"<p>Published: <a href=\"https://www.fab.com/listings/ef989a0e-8cc4-4d27-8b2e-fcc50f9b08fc\" target=\"_blank\">Destructible Medieval Cart and Wagon Props</a> on Fab. 24 props, 1,693 fracture pieces, 20 PBR texture sets.</p><p>Still needed from speaker: ChatGPT concept images for the batch, and an example of the shared queue file (can be trimmed).</p>","next":"","agent":"Listing images are public; store copies in public/media/atladeus-studio/. Don't hotlink in the talk.","updated":"2026-12-03"},
-    {"id":"A4","title":"Work examples","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Camera/DVR work only (support tool dropped).","details":"<p>Facts from the camera session in content.md. No metrics: the example carries the point.</p>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"A5","title":"Concept → result pairs","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Proof for the visual-references point.","details":"ChatGPT concept sheet, detail grid and the Unreal screenshot in public/media/visual-ref/, shown on visual-ref steps 3–4.","next":"","agent":"src/slides/visual-ref.js","updated":"2026-11-26"},
-    {"id":"A6","title":"Gateway tracking material","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Example of AI tracking the upstream gateway team's builds.","details":"<p>Illustrative only. Increasing build numbers; each adds camera features (privacy mode, snapshots, recordings, motion); some builds have nothing camera-related.</p>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"S1","title":"Slide: title","group":"S","status":"done","owner":"Claude","deps":["F4","F5","C4"],"summary":"QR and the room's ring on arrival; title, dimension line and subtitle on start. Joiners fly in from their phones.","details":"<p>1 title.</p>","next":"","agent":"src/slides/00-title.js","updated":"2026-12-03"},
-    {"id":"S2","title":"Slide: MD instruction files","group":"S","status":"done","owner":"Claude","deps":["F4","C2"],"summary":"One case at a time (0, 1, several instruction files) on the project's file tree, tokens per case.","details":"<p>11 md-files.</p>","next":"","agent":"src/slides/md-files.js","updated":"2026-12-03"},
-    {"id":"S3","title":"Slide: goal, not implementation","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"Dictated turns hit road works; the goal alone finds the bridge. The SMS goes to a real phone in the room.","details":"<p>16 goal.</p>","next":"","agent":"src/slides/goal.js","updated":"2026-12-03"},
-    {"id":"S4","title":"Slide: visual references","group":"S","status":"done","owner":"Claude","deps":["F4","A5"],"summary":"A full description becomes a checklist and misses; a ChatGPT reference attached builds close to it.","details":"<p>15 visual-ref.</p>","next":"","agent":"src/slides/visual-ref.js","updated":"2026-12-03"},
-    {"id":"S5","title":"Slide: full scope first","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A house built request by request gets bolted on; the full scope builds it in one go. The room reacts to «Alt fungerer».","details":"<p>8 full-scope.</p>","next":"","agent":"src/slides/full-scope.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03"},
-    {"id":"S6","title":"Slide: living spec file","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A living HTML spec the AI keeps current; status copied into a chat; the room gets the status card.","details":"<p>7 spec.</p>","next":"","agent":"src/slides/spec.js","updated":"2026-12-03"},
-    {"id":"S7","title":"Slide: parallel sessions + lead","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"One session with eight tasks drowns; one session per task with a master session that follows them.","details":"<p>29 sessions.</p>","next":"","agent":"src/slides/kitchen.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03"},
-    {"id":"S8","title":"Slide: Claude ↔ ChatGPT shared-file loop","group":"S","status":"done","owner":"Claude","deps":["F4","A3"],"summary":"Claude and ChatGPT cooperate through one shared file; ends on the Fab listing.","details":"<p>39 asset-loop.</p>","next":"","agent":"src/slides/asset-loop.js","updated":"2026-12-03"},
-    {"id":"S9","title":"Slide: watchdog","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"A master session checks every 10 minutes through the night; the room keeps watch from their phones.","details":"<p>33 watchdog.</p>","next":"","agent":"src/slides/watchdog.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03"},
-    {"id":"S10","title":"Slide: \"I know a guy\"","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Personal projects light up a map of what you know.","details":"<p>45 know-a-guy.</p>","next":"","agent":"src/slides/know-a-guy.js","updated":"2026-12-03"},
-    {"id":"S11","title":"Slide: the recursive side quest","group":"S","status":"done","owner":"Claude","deps":["F4","A2","F6"],"summary":"The recursive side quest: one more pipeline, again and again, the game stuck at 80 %.","details":"<p>38 side-quest.</p>","next":"","agent":"src/slides/side-quest.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03"},
-    {"id":"S12","title":"Slides: personal projects","group":"S","status":"done","owner":"Claude","deps":["F4","A1","C3"],"summary":"The live sites on the TV and on every phone.","details":"<p>44 projects.</p>","next":"","agent":"src/slides/projects.js","updated":"2026-12-03"},
-    {"id":"S13","title":"Slides: work examples","group":"S","status":"done","owner":"Claude","deps":["F4","A4"],"summary":"Camera service: settings to recording rules via gateway/DVR; four repos in sync; spec vs hardware.","details":"","next":"Cut: it explained the product, not the AI work. Its AI point (design asked for exclusion zones; the AI checked the gateway code: they do not exist) is now step 5 of S18.","agent":"Merged into src/slides/gateway.js (step 5).","updated":"2026-11-25"},
-    {"id":"S14","title":"Slide: this deck is a web page","group":"S","status":"done","owner":"Claude","deps":["F4","S6"],"summary":"The talk is a web page: a classic slide fails, the deck shows itself, the room lights up, the code scrolls, and the talk opens on every phone.","details":"<p>50 html-deck.</p>","next":"","agent":"src/slides/html-deck.js","updated":"2026-12-03"},
-    {"id":"S15","title":"Slide: AI verifies its own work","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Every false «Ferdig!» stops the truck; told to check itself, the AI catches the faults first.","details":"<p>19 self-check.</p>","next":"","agent":"src/slides/self-check.js","updated":"2026-12-03"},
-    {"id":"S16","title":"Slide: batched planning","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Requests in founder order break the stack; planning first gives one clean build.","details":"<p>10 planning.</p>","next":"","agent":"src/slides/planning.js","updated":"2026-12-03"},
-    {"id":"S17","title":"Slide: show, don't describe","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A circled screenshot beats a description; a fresh agent turns a hard case into prompts.","details":"<p>22 show.</p>","next":"","agent":"src/slides/show.js","updated":"2026-12-03"},
-    {"id":"S18","title":"Slide: tracking the gateway team","group":"S","status":"done","owner":"Claude","deps":["F4","A6"],"summary":"The AI follows the gateway team's builds and says what can be built; the exclusion zones that don't exist.","details":"<p>36 gateway.</p>","next":"","agent":"src/slides/gateway.js","updated":"2026-12-03"},
-    {"id":"S19","title":"Slide: throwaway prototypes","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Four real proposals; the room votes by throwing logs from their phones onto the TV woodpiles; the winner becomes the site.","details":"<p>14 prototypes.</p>","next":"","agent":"src/slides/prototypes.js","updated":"2026-12-03"},
-    {"id":"S20","title":"Slide: where it fails","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Three confident «Fikset!» patch the symptom; a new session finds the cause.","details":"<p>23 fails.</p>","next":"","agent":"src/slides/fails.js","updated":"2026-12-03"},
-    {"id":"S21","title":"Slide: model and effort","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Medium effort builds the bridge; higher effort keeps adding to it.","details":"<p>31 effort.</p>","next":"","agent":"src/slides/effort.js","updated":"2026-12-03"},
-    {"id":"S22","title":"Slide: lead session first, helpers rarely","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The lead does the work; a helper only for research.","details":"<p>32 helpers.</p>","next":"","agent":"src/slides/helpers.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03"},
-    {"id":"S23","title":"Slide: remote sessions and notifications","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Notifications to the phone, answers from anywhere, cloud sessions; the room gets the remote.","details":"<p>35 remote.</p>","next":"","agent":"src/slides/remote.js","updated":"2026-12-03"},
-    {"id":"S24","title":"Slide: always working (humor)","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Meetings, dinner and the night interrupted by the phone; every phone in the room buzzes with it.","details":"<p>42 always-working.</p>","next":"","agent":"src/slides/always-working.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03"},
-    {"id":"S25","title":"Slide: cold open","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The wish and fifteen unfinished projects; today we launch one, with the room as customers.","details":"<p>2 opening.</p>","next":"","agent":"src/slides/opening.js","updated":"2026-12-03"},
-    {"id":"S26","title":"Slides: stage dividers + journey marker","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Five stage dividers in Del 1, four section dividers in Del 2 (marked DEL 2), the journey marker in the corner.","details":"<p>dividers.</p>","next":"","agent":"src/slides/chapter.js, deck.js (journey marker)","updated":"2026-12-03"},
-    {"id":"S27","title":"Slide: validate the idea","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The idea drawn, then checked against customer, willingness to pay, competition and delivery.","details":"<p>4 validate.</p>","next":"","agent":"src/slides/validate.js","updated":"2026-12-03"},
-    {"id":"S28","title":"Slide: launch and sell","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Folded into 39 asset-loop's last step (the Fab listing); src/slides/launch.js is out of the order.","details":"","next":"","agent":"src/slides/launch.js","updated":"2026-12-03"},
-    {"id":"S29","title":"Slide: takeaways","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Every tip on the journey route; the room picks the one they will try. Titles come from src/engine/tips.js.","details":"<p>47 takeaways.</p>","next":"","agent":"src/slides/takeaways.js","updated":"2026-12-03"},
-    {"id":"S30","title":"Slide: going live","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Built as 25 ship (launch before it's perfect, on the free tier) and 26 go-live (the shop goes live, the room orders, the truck delivers to their phones).","details":"","next":"","agent":"","updated":"2026-12-03"},
-    {"group":"S","owner":"Claude","deps":[],"details":"","next":"","agent":"makeTitle in src/slides/00-title.js","updated":"2026-12-03","id":"S31","title":"Slide: after lunch","status":"done","summary":"27 rejoin: the title's arrival sheet for Del 2, so people coming back and newcomers can join."},
-    {"group":"S","owner":"Claude","deps":[],"details":"<p>Card wording is a draft for the speaker to approve.</p>","next":"Speaker approves the card wording.","agent":"src/engine/tips.js, ved/public/grepene/, js/grepene.js, js/recap.js, js/deliver.js","updated":"2026-12-03","id":"S32","title":"Handoff: Grepene","status":"done","summary":"At 51 closing the truck delivers a parcel to every phone that opens into the talk's tips as cards to keep (ved.atladeus.com/grepene)."},
-    {"id":"R1","title":"Venue test on the TV","group":"R","status":"todo","owner":"Speaker","deps":["F4"],"summary":"AirPlay extended display, Game mode, check density and text size from the back row.","details":"<p>Do this early: findings change particle density and type sizes everywhere.</p>","next":"","agent":"","updated":"2026-11-25"},
-    {"id":"R2","title":"Full run-through","group":"R","status":"todo","owner":"Speaker","deps":["F6"],"summary":"Timed run with presenter console and notes.","details":"","next":"","agent":"","updated":"2026-12-03"}
+    {"id":"F1","title":"3D stage and particle engine","group":"F","status":"done","owner":"Claude","deps":[],"summary":"Persistent three.js world with a shared particle field that morphs between shapes.","details":"<p>26k particles, bloom, dithered finish pass against AirPlay banding. Shapes: text, nebula, sphere, grid, house, ring, edges, combine.</p>","next":"","agent":"src/engine/stage.js, particles.js, shapes.js. morphTo() snapshots mid-flight positions, so morphs can interrupt each other safely.","updated":"2026-11-25","no":{"title":"3D-scene og partikkelmotor","summary":"En vedvarende three.js-verden med ett felles partikkelfelt som går mellom former."}},
+    {"id":"F2","title":"Navigation and build steps","group":"F","status":"done","owner":"Claude","deps":["F1"],"summary":"Keys, clicker, steps per slide, overview, blackout, URL keeps position.","details":"<p>→ / Space / PageDown next, ← / PageUp back, digits + Enter jump, O overview, B blackout, F fullscreen, H hide progress.</p>","next":"","agent":"src/engine/deck.js. enter({step}) must render cumulative state for that step.","updated":"2026-11-25","no":{"title":"Navigasjon og byggesteg","summary":"Taster, klikker, steg per slide, oversikt, blackout, URL-en husker hvor du er."}},
+    {"id":"F3","title":"Presenter console","group":"F","status":"done","owner":"Claude","deps":["F2"],"summary":"Laptop view with now/next previews, per-step notes, timer; drives the TV window.","details":"<p>Press P in the audience window. Syncs over BroadcastChannel. Timer starts on the first advance.</p>","next":"","agent":"src/presenter/. Previews are iframes with ?view=preview, driven by hash.","updated":"2026-11-25","no":{"title":"Presentatørkonsoll","summary":"Visning på laptopen med nå/neste, notater per steg og timer; styrer TV-vinduet."}},
+    {"id":"F4","title":"Visual identity","group":"F","status":"done","owner":"Both","deps":[],"summary":"Standalone look for this talk: palette, type, motion language, how humor shows up visually.","details":"<p>Chosen: <b>Arbeidstegning</b>. Arkade colours on an architect's working drawing: warm grid, crop marks, title block per slide, pencil notes. Bricolage Grotesque + Space Mono + Caveat.</p>","next":"","agent":"src/theme.js. Other directions deleted. Specimen slide src/slides/02-specimen.js is scaffold; delete once real slides exist.","updated":"2026-11-25","no":{"title":"Visuell identitet","summary":"Eget uttrykk for foredraget: palett, typografi, bevegelse og hvordan humoren vises."}},
+    {"id":"F5","title":"Norwegian characters in particle text","group":"F","status":"done","owner":"Claude","deps":["F4"],"summary":"Check æ, ø, å render and sample correctly in particle text with the chosen font.","details":"<p>Acceptance: \"Arbeidsflyt på større oppgaver\" reads cleanly as particles at TV distance.</p>","next":"","agent":"shapes.text() renders to a 2D canvas, then samples alpha. Make sure the font is loaded before sampling (deck.js FONTS list).","updated":"2026-11-25","no":{"title":"Norske tegn i partikkeltekst","summary":"Sjekk at æ, ø og å tegnes og samples riktig i partikkeltekst med valgt font."}},
+    {"id":"F6","title":"Audience phone participation","group":"F","status":"done","owner":"Claude","deps":[],"summary":"The room on ved.atladeus.com: everyone joins from the QR on 1 title and takes part from their phone through the talk.","details":"<p>Cloudflare Worker + Durable Object relay (ved/src/worker.js), phone page ved/public/. About 15 activities, listed in content.md under \"The room takes part\".</p>","next":"","agent":"Keep the phone page tiny and fast. Rate-limit and sanitise input: it is shown on a 100\" screen in front of colleagues.","updated":"2026-12-03","no":{"title":"Salen deltar fra telefonen","summary":"Salen på ved.atladeus.com: alle blir med fra QR-koden på 1 title og er med fra telefonen gjennom foredraget."}},
+    {"id":"F7","title":"Offline-safe build","group":"F","status":"done","owner":"Claude","deps":["F4"],"summary":"Dropped: there is internet at the venue.","details":"<p>Decided by the speaker 3 Dec. Fonts, map tiles and the relay load from the web.</p>","next":"","agent":"Self-host fonts in the build. vite build with base './'.","updated":"2026-12-03","no":{"title":"Offline-versjon","summary":"Droppet: det er internett i lokalet."}},
+    {"group":"F","owner":"Claude","deps":[],"details":"","next":"","agent":"js/room.js launch, js/vote.js throwLog, js/deliver.js, js/deckview.js + src/engine/phone-view.js","updated":"2026-12-03","id":"F8","title":"Phone and TV as one space","status":"done","summary":"Joining and voting leave the phone and land on the TV; deliveries and the talk itself land on the phones.","no":{"title":"Telefon og TV som ett rom","summary":"Påmelding og stemmer forlater telefonen og lander på TV-en; leveranser og selve foredraget lander på telefonene."}},
+    {"group":"F","owner":"Claude","deps":[],"details":"","next":"","agent":"away on people in the relay; person-away from the console","updated":"2026-12-03","id":"F9","title":"In the room or on the network","status":"done","summary":"Each person is in the room or online (join card, name sheet, console). Prizes and room picks are for the room.","no":{"title":"I salen eller på nett","summary":"Hver person er i salen eller på nett (påmeldingskortet, navnearket, konsollet). Premier og trekninger er for salen."}},
+    {"id":"C1","title":"Content captured","group":"C","status":"done","owner":"Both","deps":[],"summary":"Speaker's points recorded with a proposed visual for each.","details":"<p>See docs/content.md.</p>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Innhold samlet","summary":"Foredragsholderens poenger skrevet ned, med et foreslått bilde til hvert."}},
+    {"id":"C2","title":"MD instruction files framing","group":"C","status":"done","owner":"Speaker","deps":["C1"],"summary":"What 0, 1 and several instruction files change, and which files the speaker uses.","details":"<p>Speaker's set: CLAUDE.md, AGENTS.md, nested CLAUDE.md, ARCHITECTURE, STATUS, HANDOFF, SPEC, DECISIONS, GOTCHAS, TESTING. Framing in content.md.</p>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Instruksjonsfiler: vinkling","summary":"Hva 0, 1 og flere instruksjonsfiler endrer, og hvilke filer foredragsholderen bruker."}},
+    {"id":"C3","title":"Story order","group":"C","status":"done","owner":"Both","deps":["C1"],"summary":"Order of chapters, where side tracks to personal projects go, and the pacing for 20–45 min.","details":"<p>Needs a natural place for each personal project and a strong close.</p>","next":"Journey order set in src/slides/index.js: Idé, Plan, Bygg, Kvalitet, Lansering.","agent":"","updated":"2026-11-25","no":{"title":"Rekkefølge","summary":"Kapittelrekkefølge, hvor sidesporene til egne prosjekter går, og tempoet.","next":"Reisen er satt i src/slides/index.js: Idé, Plan, Bygg, Kvalitet, Lansering."}},
+    {"id":"C4","title":"Title","group":"C","status":"done","owner":"Speaker","deps":["C3"],"summary":"Fra idé til lansering, med AI.","details":"<p>Subtitle: Se hvordan AI gjør en idé om til inntekt. Eller ta med deg grepene til jobb i morgen.</p>","next":"","agent":"Norwegian. No slogans. Title slide currently uses a placeholder.","updated":"2026-12-03","no":{"title":"Tittel","summary":"Fra idé til lansering, med AI."}},
+    {"id":"C5","title":"Phone poll placement","group":"C","status":"done","owner":"Both","deps":["C3"],"summary":"Placed through the whole talk: price, design vote, reactions, bug hunt, watchdog, remote, arena, orders and delivery, light-up, the talk on every phone, the tip pick, prizes and Grepene.","details":"<p>Proposed: \"How many unfinished side projects do you have?\" during the recursive side-quest story. Possibly a vote on which personal project to open live.</p>","next":"","agent":"","updated":"2026-12-03","no":{"title":"Hvor telefonene brukes","summary":"Gjennom hele foredraget: pris, designvalg, reaksjoner, feiljakt, vakt, fjernkontroll, arena, bestillinger og levering, lysshow, foredraget på telefonene, tipsvalg, premier og Grepene."}},
+    {"id":"C6","title":"Open content questions","group":"C","status":"done","owner":"Speaker","deps":[],"summary":"Gaps marked [open] in content.md.","details":"<ul><li>Goal vs implementation: no single anecdote, applies to anything beyond single-file edits</li><li>Lead session tracks which sessions are working, waiting or done</li><li>Watchdog: started by plain request, recurring loop</li><li>Asset pipeline: Atladeus Studio</li><li>Unreal game: about 80% done</li></ul>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Åpne innholdsspørsmål","summary":"Hull merket [open] i content.md."}},
+    {"id":"A1","title":"Captures of atladeus sites","group":"A","status":"done","owner":"Both","deps":[],"summary":"Not needed: 44 projects frames the live sites on the TV and on every phone.","details":"<p>home: floor plan to walkable 3D home with technical details, furniture, materials. wish: Christmas wish list for own wishes and planned gifts. app: 3D smart home built from a floor plan, controls the real home through integrated third-party products.</p><p>Live sites are also shown during the talk. Captures are the fallback and the material for transitions.</p>","next":"","agent":"Store in public/media/atladeus/. Keep recordings short and loopable.","updated":"2026-12-03","no":{"title":"Opptak av atladeus-sidene","summary":"Ikke nødvendig: 44 projects viser de levende sidene på TV-en og på alle telefoner."}},
+    {"id":"A2","title":"Unreal game material","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"In: the Unreal screenshot is on 40 game-ref, with the ChatGPT concept sheet and detail grid.","details":"<p>Game is about 80% done. Proposed running gag: a progress bar stuck at 80%.</p>","next":"","agent":"","updated":"2026-12-03","no":{"title":"Materiale fra Unreal-spillet","summary":"Inne: Unreal-skjermbildet er på 40 game-ref, med konseptarket og detaljrutenettet fra ChatGPT."}},
+    {"id":"A3","title":"3D asset pipeline material","group":"A","status":"done","owner":"Both","deps":[],"summary":"In: 39 asset-loop shows the Claude ↔ ChatGPT loop and the published Fab pack.","details":"<p>Published: <a href=\"https://www.fab.com/listings/ef989a0e-8cc4-4d27-8b2e-fcc50f9b08fc\" target=\"_blank\">Destructible Medieval Cart and Wagon Props</a> on Fab. 24 props, 1,693 fracture pieces, 20 PBR texture sets.</p><p>Still needed from speaker: ChatGPT concept images for the batch, and an example of the shared queue file (can be trimmed).</p>","next":"","agent":"Listing images are public; store copies in public/media/atladeus-studio/. Don't hotlink in the talk.","updated":"2026-12-03","no":{"title":"Materiale fra 3D-asset-pipelinen","summary":"Inne: 39 asset-loop viser løkken Claude ↔ ChatGPT og den publiserte Fab-pakken."}},
+    {"id":"A4","title":"Work examples","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Camera/DVR work only (support tool dropped).","details":"<p>Facts from the camera session in content.md. No metrics: the example carries the point.</p>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Eksempler fra jobb","summary":"Bare kamera/DVR-arbeidet (supportverktøyet er droppet)."}},
+    {"id":"A5","title":"Concept → result pairs","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Proof for the visual-references point.","details":"ChatGPT concept sheet, detail grid and the Unreal screenshot in public/media/visual-ref/, shown on visual-ref steps 3–4.","next":"","agent":"src/slides/visual-ref.js","updated":"2026-11-26","no":{"title":"Konsept → resultat","summary":"Beviset for poenget om visuelle referanser."}},
+    {"id":"A6","title":"Gateway tracking material","group":"A","status":"done","owner":"Speaker","deps":[],"summary":"Example of AI tracking the upstream gateway team's builds.","details":"<p>Illustrative only. Increasing build numbers; each adds camera features (privacy mode, snapshots, recordings, motion); some builds have nothing camera-related.</p>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Materiale om gateway-sporing","summary":"Eksempel på AI som følger gateway-teamets builds."}},
+    {"id":"S1","title":"Slide: title","group":"S","status":"done","owner":"Claude","deps":["F4","F5","C4"],"summary":"QR and the room's ring on arrival; title, dimension line and subtitle on start. Joiners fly in from their phones.","details":"<p>1 title.</p>","next":"","agent":"src/slides/00-title.js","updated":"2026-12-03","no":{"title":"Slide: tittel","summary":"QR og salens ring når folk kommer; tittel, målestrek og undertittel ved start. De som blir med, flyr inn fra telefonen."}},
+    {"id":"S2","title":"Slide: MD instruction files","group":"S","status":"done","owner":"Claude","deps":["F4","C2"],"summary":"One case at a time (0, 1, several instruction files) on the project's file tree, tokens per case.","details":"<p>11 md-files.</p>","next":"","agent":"src/slides/md-files.js","updated":"2026-12-03","no":{"title":"Slide: instruksjonsfiler","summary":"Ett tilfelle om gangen (0, 1, flere instruksjonsfiler) på prosjektets filtre, tokens per tilfelle."}},
+    {"id":"S3","title":"Slide: goal, not implementation","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"Dictated turns hit road works; the goal alone finds the bridge. The SMS goes to a real phone in the room.","details":"<p>16 goal.</p>","next":"","agent":"src/slides/goal.js","updated":"2026-12-03","no":{"title":"Slide: målet, ikke veien","summary":"Dikterte svinger ender i veiarbeid; målet alene finner broen. SMS-en går til en ekte telefon i salen."}},
+    {"id":"S4","title":"Slide: visual references","group":"S","status":"done","owner":"Claude","deps":["F4","A5"],"summary":"A full description becomes a checklist and misses; a ChatGPT reference attached builds close to it.","details":"<p>15 visual-ref.</p>","next":"","agent":"src/slides/visual-ref.js","updated":"2026-12-03","no":{"title":"Slide: visuelle referanser","summary":"En full beskrivelse blir en sjekkliste og bommer; med et referansebilde fra ChatGPT blir det nær."}},
+    {"id":"S5","title":"Slide: full scope first","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A house built request by request gets bolted on; the full scope builds it in one go. The room reacts to «Alt fungerer».","details":"<p>8 full-scope.</p>","next":"","agent":"src/slides/full-scope.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03","no":{"title":"Slide: hele scopet først","summary":"Et hus bygget bit for bit blir lappet på; hele scopet bygger det i ett. Salen reagerer på «Alt fungerer»."}},
+    {"id":"S6","title":"Slide: living spec file","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A living HTML spec the AI keeps current; status copied into a chat; the room gets the status card.","details":"<p>7 spec.</p>","next":"","agent":"src/slides/spec.js","updated":"2026-12-03","no":{"title":"Slide: levende spec","summary":"En levende HTML-spec som AI-en holder oppdatert; status kopiert inn i en chat; salen får statuskortet."}},
+    {"id":"S7","title":"Slide: parallel sessions + lead","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"One session with eight tasks drowns; one session per task with a master session that follows them.","details":"<p>29 sessions.</p>","next":"","agent":"src/slides/kitchen.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03","no":{"title":"Slide: parallelle sessions","summary":"Én session med åtte oppgaver drukner; én session per oppgave med en master-session som følger dem."}},
+    {"id":"S8","title":"Slide: Claude ↔ ChatGPT shared-file loop","group":"S","status":"done","owner":"Claude","deps":["F4","A3"],"summary":"Claude and ChatGPT cooperate through one shared file; ends on the Fab listing.","details":"<p>39 asset-loop.</p>","next":"","agent":"src/slides/asset-loop.js","updated":"2026-12-03","no":{"title":"Slide: Claude ↔ ChatGPT via én fil","summary":"Claude og ChatGPT jobber sammen gjennom én delt fil; ender på Fab-oppføringen."}},
+    {"id":"S9","title":"Slide: watchdog","group":"S","status":"done","owner":"Claude","deps":["F4","C6"],"summary":"A master session checks every 10 minutes through the night; the room keeps watch from their phones.","details":"<p>33 watchdog.</p>","next":"","agent":"src/slides/watchdog.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03","no":{"title":"Slide: vakten","summary":"En master-session sjekker hvert 10. minutt gjennom natta; salen holder vakt fra telefonen."}},
+    {"id":"S10","title":"Slide: \"I know a guy\"","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Personal projects light up a map of what you know.","details":"<p>45 know-a-guy.</p>","next":"","agent":"src/slides/know-a-guy.js","updated":"2026-12-03","no":{"title":"Slide: «jeg kjenner en som kan det»","summary":"Egne prosjekter lyser opp et kart over det du kan."}},
+    {"id":"S11","title":"Slide: the recursive side quest","group":"S","status":"done","owner":"Claude","deps":["F4","A2","F6"],"summary":"The recursive side quest: one more pipeline, again and again, the game stuck at 80 %.","details":"<p>38 side-quest.</p>","next":"","agent":"src/slides/side-quest.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03","no":{"title":"Slide: sideoppdraget","summary":"Sideoppdraget som aldri tar slutt: én pipeline til, igjen og igjen, spillet står fast på 80 %."}},
+    {"id":"S12","title":"Slides: personal projects","group":"S","status":"done","owner":"Claude","deps":["F4","A1","C3"],"summary":"The live sites on the TV and on every phone.","details":"<p>44 projects.</p>","next":"","agent":"src/slides/projects.js","updated":"2026-12-03","no":{"title":"Slides: egne prosjekter","summary":"De levende sidene på TV-en og på alle telefoner."}},
+    {"id":"S13","title":"Slides: work examples","group":"S","status":"done","owner":"Claude","deps":["F4","A4"],"summary":"Camera service: settings to recording rules via gateway/DVR; four repos in sync; spec vs hardware.","details":"","next":"Cut: it explained the product, not the AI work. Its AI point (design asked for exclusion zones; the AI checked the gateway code: they do not exist) is now step 5 of S18.","agent":"Merged into src/slides/gateway.js (step 5).","updated":"2026-11-25","no":{"title":"Slides: eksempler fra jobb","summary":"Kameratjenesten: innstillinger til opptaksregler via gateway/DVR; fire repoer i takt; spec mot maskinvare.","next":"Kuttet: den forklarte produktet, ikke AI-arbeidet. AI-poenget (designet ville ha eksklusjonssoner; AI-en sjekket gateway-koden: de finnes ikke) er nå steg 5 i S18."}},
+    {"id":"S14","title":"Slide: this deck is a web page","group":"S","status":"done","owner":"Claude","deps":["F4","S6"],"summary":"The talk is a web page: a classic slide fails, the deck shows itself, the room lights up, the code scrolls, and the talk opens on every phone.","details":"<p>50 html-deck.</p>","next":"","agent":"src/slides/html-deck.js","updated":"2026-12-03","no":{"title":"Slide: foredraget er en nettside","summary":"Foredraget er en nettside: en vanlig slide feiler, decket viser seg selv, salen lyser opp, koden ruller, og foredraget åpner seg på alle telefoner."}},
+    {"id":"S15","title":"Slide: AI verifies its own work","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Every false «Ferdig!» stops the truck; told to check itself, the AI catches the faults first.","details":"<p>19 self-check.</p>","next":"","agent":"src/slides/self-check.js","updated":"2026-12-03","no":{"title":"Slide: AI-en sjekker sitt eget arbeid","summary":"Hver falsk «Ferdig!» stopper bilen; bedt om å sjekke selv, finner AI-en feilene først."}},
+    {"id":"S16","title":"Slide: batched planning","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Requests in founder order break the stack; planning first gives one clean build.","details":"<p>10 planning.</p>","next":"","agent":"src/slides/planning.js","updated":"2026-12-03","no":{"title":"Slide: planlegg først","summary":"Ønsker i gründerens rekkefølge velter stabelen; planlegging først gir ett rent bygg."}},
+    {"id":"S17","title":"Slide: show, don't describe","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"A circled screenshot beats a description; a fresh agent turns a hard case into prompts.","details":"<p>22 show.</p>","next":"","agent":"src/slides/show.js","updated":"2026-12-03","no":{"title":"Slide: vis, ikke beskriv","summary":"Et skjermbilde med en ring slår en beskrivelse; en ny agent gjør et vanskelig tilfelle om til prompts."}},
+    {"id":"S18","title":"Slide: tracking the gateway team","group":"S","status":"done","owner":"Claude","deps":["F4","A6"],"summary":"The AI follows the gateway team's builds and says what can be built; the exclusion zones that don't exist.","details":"<p>36 gateway.</p>","next":"","agent":"src/slides/gateway.js","updated":"2026-12-03","no":{"title":"Slide: følg gateway-teamet","summary":"AI-en følger gateway-teamets builds og sier hva som kan bygges; eksklusjonssonene som ikke finnes."}},
+    {"id":"S19","title":"Slide: throwaway prototypes","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Four real proposals; the room votes by throwing logs from their phones onto the TV woodpiles; the winner becomes the site.","details":"<p>14 prototypes.</p>","next":"","agent":"src/slides/prototypes.js","updated":"2026-12-03","no":{"title":"Slide: prototyper du kaster","summary":"Fire ekte forslag; salen stemmer ved å kaste ved fra telefonen på vedstablene på TV-en; vinneren blir siden."}},
+    {"id":"S20","title":"Slide: where it fails","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Three confident «Fikset!» patch the symptom; a new session finds the cause.","details":"<p>23 fails.</p>","next":"","agent":"src/slides/fails.js","updated":"2026-12-03","no":{"title":"Slide: der den feiler","summary":"Tre selvsikre «Fikset!» lapper symptomet; en ny session finner årsaken."}},
+    {"id":"S21","title":"Slide: model and effort","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Medium effort builds the bridge; higher effort keeps adding to it.","details":"<p>31 effort.</p>","next":"","agent":"src/slides/effort.js","updated":"2026-12-03","no":{"title":"Slide: modell og effort","summary":"Medium effort bygger broen; høyere effort fortsetter å bygge på den."}},
+    {"id":"S22","title":"Slide: lead session first, helpers rarely","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The lead does the work; a helper only for research.","details":"<p>32 helpers.</p>","next":"","agent":"src/slides/helpers.js. Shared kitchen kit in src/engine/kitchen.js.","updated":"2026-12-03","no":{"title":"Slide: leaden jobber, hjelpere sjelden","summary":"Leaden gjør jobben; en hjelper bare til research."}},
+    {"id":"S23","title":"Slide: remote sessions and notifications","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Notifications to the phone, answers from anywhere, cloud sessions; the room gets the remote.","details":"<p>35 remote.</p>","next":"","agent":"src/slides/remote.js","updated":"2026-12-03","no":{"title":"Slide: remote sessions og varsler","summary":"Varsler på telefonen, svar fra hvor som helst, cloud-sessions; salen får fjernkontrollen."}},
+    {"id":"S24","title":"Slide: always working (humor)","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Meetings, dinner and the night interrupted by the phone; every phone in the room buzzes with it.","details":"<p>42 always-working.</p>","next":"","agent":"src/slides/always-working.js. Uses src/engine/draw.js (stepper, drawOn, pencil, stamp).","updated":"2026-12-03","no":{"title":"Slide: alltid på jobb (humor)","summary":"Møter, middag og natta avbrutt av telefonen; alle telefoner i salen vibrerer med."}},
+    {"id":"S25","title":"Slide: cold open","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The wish and fifteen unfinished projects; today we launch one, with the room as customers.","details":"<p>2 opening.</p>","next":"","agent":"src/slides/opening.js","updated":"2026-12-03","no":{"title":"Slide: åpningen","summary":"Ønsket og femten uferdige prosjekter; i dag lanserer vi ett, med salen som kunder."}},
+    {"id":"S26","title":"Slides: stage dividers + journey marker","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Five stage dividers in Del 1, four section dividers in Del 2 (marked DEL 2), the journey marker in the corner.","details":"<p>dividers.</p>","next":"","agent":"src/slides/chapter.js, deck.js (journey marker)","updated":"2026-12-03","no":{"title":"Slides: skillesider og reisemarkør","summary":"Fem skillesider i Del 1, fire seksjonsskiller i Del 2 (merket DEL 2), reisemarkøren i hjørnet."}},
+    {"id":"S27","title":"Slide: validate the idea","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"The idea drawn, then checked against customer, willingness to pay, competition and delivery.","details":"<p>4 validate.</p>","next":"","agent":"src/slides/validate.js","updated":"2026-12-03","no":{"title":"Slide: sjekk ideen","summary":"Ideen tegnet, så sjekket mot kunde, betalingsvilje, konkurranse og levering."}},
+    {"id":"S28","title":"Slide: launch and sell","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Folded into 39 asset-loop's last step (the Fab listing); src/slides/launch.js is out of the order.","details":"","next":"","agent":"src/slides/launch.js","updated":"2026-12-03","no":{"title":"Slide: lanser og selg","summary":"Slått sammen med siste steg i 39 asset-loop (Fab-oppføringen); src/slides/launch.js er ute av rekkefølgen."}},
+    {"id":"S29","title":"Slide: takeaways","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Every tip on the journey route; the room picks the one they will try. Titles come from src/engine/tips.js.","details":"<p>47 takeaways.</p>","next":"","agent":"src/slides/takeaways.js","updated":"2026-12-03","no":{"title":"Slide: grepene","summary":"Alle tipsene langs reisen; salen velger det de skal prøve. Titlene kommer fra src/engine/tips.js."}},
+    {"id":"S30","title":"Slide: going live","group":"S","status":"done","owner":"Claude","deps":["F4"],"summary":"Built as 25 ship (launch before it's perfect, on the free tier) and 26 go-live (the shop goes live, the room orders, the truck delivers to their phones).","details":"","next":"","agent":"","updated":"2026-12-03","no":{"title":"Slide: gå live","summary":"Bygget som 25 ship (lanser før det er perfekt, på gratisnivå) og 26 go-live (butikken går live, salen bestiller, bilen leverer til telefonene)."}},
+    {"group":"S","owner":"Claude","deps":[],"details":"","next":"","agent":"makeTitle in src/slides/00-title.js","updated":"2026-12-03","id":"S31","title":"Slide: after lunch","status":"done","summary":"27 rejoin: the title's arrival sheet for Del 2, so people coming back and newcomers can join.","no":{"title":"Slide: etter lunsj","summary":"27 rejoin: tittelens ankomstark for Del 2, så de som kommer tilbake og nye kan bli med."}},
+    {"group":"S","owner":"Claude","deps":[],"details":"<p>Card wording is a draft for the speaker to approve.</p>","next":"Speaker approves the card wording.","agent":"src/engine/tips.js, ved/public/grepene/, js/grepene.js, js/recap.js, js/deliver.js","updated":"2026-12-03","id":"S32","title":"Handoff: Grepene","status":"done","summary":"At 51 closing the truck delivers a parcel to every phone that opens into the talk's tips as cards to keep (ved.atladeus.com/grepene).","no":{"title":"Overlevering: Grepene","summary":"På 51 closing leverer bilen en pakke til alle telefoner, som åpner seg til foredragets grep som kort å ta vare på (ved.atladeus.com/grepene).","next":"Foredragsholderen godkjenner teksten på kortene."}},
+    {"id":"R1","title":"Venue test on the TV","group":"R","status":"todo","owner":"Speaker","deps":["F4"],"summary":"AirPlay extended display, Game mode, check density and text size from the back row.","details":"<p>Do this early: findings change particle density and type sizes everywhere.</p>","next":"","agent":"","updated":"2026-11-25","no":{"title":"Test i lokalet på TV-en","summary":"Utvidet skjerm, spillmodus, sjekk tetthet og tekststørrelse fra bakerste rad."}},
+    {"id":"R2","title":"Full run-through","group":"R","status":"todo","owner":"Speaker","deps":["F6"],"summary":"Timed run with presenter console and notes.","details":"","next":"","agent":"","updated":"2026-12-03","no":{"title":"Full gjennomkjøring","summary":"Kjøring med tid, presentatørkonsoll og notater."}}
   ],
   "log": [
+    {"date":"2026-12-03","text":"The spec has an EN / NO switch (top right, or ?lang=no). It changes the page and everything it copies: copy status, the summary and ✻ prompt. Norwegian task text sits in each task's \"no\" fields; details fall back to English."},
     {"date":"2026-12-03","text":"Copyable prompts are in English: the spec's ✻ prompt (Check the status of TALK-<id> … and continue from there.), 7 spec's example of it, and the Skriv prompts on all 25 Grepene cards. The rest of the cards stays Norwegian."},
     {"date":"2026-12-03","text":"✻ prompt now copies the full id and the file's path, so it works from a session in any folder: «Sjekk status på TALK-R1 («Venue test on the TV») i ~/Development/ai-workflow-talk/docs/spec.html og fortsett derfra.» (project.key, project.file). 7 spec's example and the Grepene card follow the same form."},
     {"date":"2026-12-03","text":"Copy status no longer says who owns the task (it read Owner: Claude), and the expanded task no longer lists an owner; the field stays in the data for planning."},
@@ -262,6 +269,7 @@ HOW TO UPDATE
   h1 { font-size: 34px; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; }
   .sub { color: var(--muted); margin-top: 6px; }
   .meta { text-align: right; font: 13px var(--mono); color: var(--muted); }
+  .meta .lang { margin-bottom: 10px; } .meta .lang button { font: 600 12px var(--mono); padding: 4px 10px; }
   .meta b { display: block; font: 700 30px var(--sans); color: var(--fg); letter-spacing: -.02em; }
 
   .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--chip); margin-bottom: 10px; }
@@ -360,7 +368,7 @@ HOW TO UPDATE
 <div class="wrap">
   <header>
     <div><h1 id="name"></h1><div class="sub" id="subtitle"></div></div>
-    <div class="meta"><b id="days"></b><span id="deadline"></span><br /><span id="updated"></span></div>
+    <div class="meta"><div class="seg lang" id="lang" aria-label="Language"><button data-l="en">EN</button><button data-l="no">NO</button></div><b id="days"></b><span id="deadline"></span><br /><span id="updated"></span></div>
   </header>
 
   <div class="bar" id="bar"></div>
@@ -379,7 +387,7 @@ HOW TO UPDATE
   <div id="list"></div>
   <div id="graph"></div>
 
-  <section class="log"><div class="group"><h2>Log</h2></div><ul id="log"></ul></section>
+  <section class="log"><div class="group"><h2 id="logh">Log</h2></div><ul id="log"></ul></section>
 </div>
 
 <script>
@@ -387,7 +395,29 @@ HOW TO UPDATE
   const data = JSON.parse(document.getElementById('spec-data').textContent);
   const { project, groups, tasks, log } = data;
   const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
-  const LABEL = { done: 'Done', active: 'In progress', todo: 'To do', ready: 'Ready', blocked: 'Blocked', waiting: 'Waiting' };
+  // ---------- language: English (default) or Norwegian, for the page and everything it copies ----------
+  // ?lang=no|en overrides the stored choice. Task text comes from a task's "no" fields when they exist.
+  const langStore = (() => { try { return localStorage.getItem('spec:lang'); } catch { return null; } })();
+  const NO = (new URLSearchParams(location.search).get('lang') || JSON.parse(langStore || '"en"')) === 'no';
+  const L = (en, no) => (NO ? no : en);
+  const tx = (o, k) => (NO && o.no && o.no[k]) || o[k];
+  const LABEL = NO
+    ? { done: 'Ferdig', active: 'I arbeid', todo: 'Å gjøre', ready: 'Klar', blocked: 'Blokkert', waiting: 'Venter' }
+    : { done: 'Done', active: 'In progress', todo: 'To do', ready: 'Ready', blocked: 'Blocked', waiting: 'Waiting' };
+  document.documentElement.lang = NO ? 'nb' : 'en';
+  document.querySelectorAll('#lang button').forEach((b) => {
+    b.classList.toggle('on', (b.dataset.l === 'no') === NO);
+    b.addEventListener('click', () => {
+      try { localStorage.setItem('spec:lang', JSON.stringify(b.dataset.l)); } catch {}
+      const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u);
+    });
+  });
+  document.getElementById('q').placeholder = L('Filter tasks', 'Filtrer oppgaver');
+  document.querySelector('#view [data-v="list"]').textContent = L('List', 'Liste');
+  document.querySelector('#view [data-v="graph"]').textContent = L('Dependencies', 'Avhengigheter');
+  document.getElementById('expand').textContent = L('Expand all', 'Vis alle');
+  document.getElementById('copyall').textContent = L('Copy summary', 'Kopier oppsummering');
+  document.getElementById('logh').textContent = L('Log', 'Logg');
   const COLOR = { done: '--done', active: '--active', todo: '--todo', ready: '--todo', blocked: '--blocked', waiting: '--wait' };
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem('spec:' + k)) ?? d; } catch { return d; } },
@@ -407,12 +437,12 @@ HOW TO UPDATE
 
   // ---------- header ----------
   document.getElementById('name').textContent = project.name;
-  document.getElementById('subtitle').textContent = project.subtitle;
+  document.getElementById('subtitle').textContent = tx(project, 'subtitle');
   const dl = new Date(project.deadline + 'T09:00:00');
   const days = Math.ceil((dl - new Date()) / 864e5);
-  document.getElementById('days').textContent = days > 0 ? `${days} days` : days === 0 ? 'Today' : 'Past';
-  document.getElementById('deadline').textContent = 'to ' + dl.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('updated').textContent = 'updated ' + project.updated;
+  document.getElementById('days').textContent = days > 0 ? L(`${days} days`, `${days} dager`) : days === 0 ? L('Today', 'I dag') : L('Past', 'Passert');
+  document.getElementById('deadline').textContent = L('to ', 'til ') + dl.toLocaleDateString(L('en-GB', 'nb-NO'), { day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('updated').textContent = L('updated ', 'oppdatert ') + project.updated;
 
   // ---------- counts + bar ----------
   const order = ['done', 'active', 'ready', 'waiting', 'blocked'];
@@ -424,7 +454,7 @@ HOW TO UPDATE
   let filter = store.get('filter', 'all');
   const countsEl = document.getElementById('counts');
   const renderCounts = () => {
-    countsEl.innerHTML = [`<button data-f="all" class="${filter === 'all' ? 'on' : ''}">All <b>${tasks.length}</b></button>`]
+    countsEl.innerHTML = [`<button data-f="all" class="${filter === 'all' ? 'on' : ''}">${L('All', 'Alle')} <b>${tasks.length}</b></button>`]
       .concat(order.map((s) => `<button data-f="${s}" class="${filter === s ? 'on' : ''}"><span class="pill s-${s}" style="padding:0;background:none"></span>${LABEL[s]} <b>${counts[s]}</b></button>`)).join('');
   };
   countsEl.addEventListener('click', (e) => {
@@ -435,30 +465,31 @@ HOW TO UPDATE
   // ---------- status text for copy ----------
   function statusText(t) {
     const s = eff(t);
-    const lines = [`${t.title} (${t.id}): ${LABEL[s]}`];
-    lines.push(t.summary);
-    if (s === 'blocked' && t.blocked) lines.push(`Blocked: ${t.blocked}`);
+    const lines = [`${tx(t, 'title')} (${t.id}): ${LABEL[s]}`];
+    lines.push(tx(t, 'summary'));
+    if (s === 'blocked' && t.blocked) lines.push(`${L('Blocked', 'Blokkert')}: ${tx(t, 'blocked')}`);
     const od = openDeps(t);
-    if (od.length) lines.push(`Waiting on: ${od.map((d) => `${byId[d].title} (${LABEL[eff(byId[d])].toLowerCase()})`).join(', ')}`);
+    if (od.length) lines.push(`${L('Waiting on', 'Venter på')}: ${od.map((d) => `${tx(byId[d], 'title')} (${LABEL[eff(byId[d])].toLowerCase()})`).join(', ')}`);
     const unblocks = dependents(t.id);
-    if (unblocks.length && s !== 'done') lines.push(`Unblocks: ${unblocks.map((d) => d.title).join(', ')}`);
-    if (t.next) lines.push(`Next: ${t.next}`);
-    lines.push(`Updated ${t.updated}.`); // who does the work is for this file, not for the person asking
+    if (unblocks.length && s !== 'done') lines.push(`${L('Unblocks', 'Låser opp')}: ${unblocks.map((d) => tx(d, 'title')).join(', ')}`);
+    if (t.next) lines.push(`${L('Next', 'Neste')}: ${tx(t, 'next')}`);
+    lines.push(`${L('Updated', 'Oppdatert')} ${t.updated}.`); // who does the work is for this file, not for the person asking
     return lines.join('\n');
   }
   // the task's prompt: Claude reads the spec itself, so one line with the id is enough
   // the full id (project key + task id) and the file's path, so any session in any folder finds it
   function promptText(t) {
     const id = project.key ? `${project.key}-${t.id}` : t.id;
-    return `Check the status of ${id} ("${t.title}") in ${project.file || 'spec.html'} and continue from there.`;
+    const file = project.file || 'spec.html';
+    return NO ? `Sjekk status på ${id} («${tx(t, 'title')}») i ${file} og fortsett derfra.` : `Check the status of ${id} ("${t.title}") in ${file} and continue from there.`;
   }
   function summaryText() {
     const by = (s) => tasks.filter((t) => eff(t) === s);
-    const part = (s) => by(s).length ? `${LABEL[s]} (${by(s).length}): ${by(s).map((t) => t.title).join('; ')}` : '';
+    const part = (s) => by(s).length ? `${LABEL[s]} (${by(s).length}): ${by(s).map((t) => tx(t, 'title')).join('; ')}` : '';
     return [
-      `${project.name}: ${counts.done}/${tasks.length} tasks done, ${days} days to ${project.deadline}.`,
-      part('active'), part('blocked'),
-      by('blocked').map((t) => `  ${t.title}: ${t.blocked}`).join('\n'),
+      L(`${project.name}: ${counts.done}/${tasks.length} tasks done, ${days} days to ${project.deadline}.`, `${project.name}: ${counts.done}/${tasks.length} oppgaver ferdig, ${days} dager til ${project.deadline}.`),
+      part('active'), part('ready'), part('blocked'),
+      by('blocked').map((t) => `  ${tx(t, 'title')}: ${tx(t, 'blocked')}`).join('\n'),
     ].filter(Boolean).join('\n');
   }
   async function copy(text, btn) {
@@ -467,7 +498,7 @@ HOW TO UPDATE
       const ta = Object.assign(document.createElement('textarea'), { value: text });
       document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
-    const old = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('ok');
+    const old = btn.textContent; btn.textContent = L('Copied', 'Kopiert'); btn.classList.add('ok');
     setTimeout(() => { btn.textContent = old; btn.classList.remove('ok'); }, 1400);
   }
 
@@ -478,21 +509,21 @@ HOW TO UPDATE
 
   function depChip(id) {
     const d = byId[id]; if (!d) return '';
-    return `<button class="dep" data-go="${id}"><i style="background:var(${COLOR[eff(d)]})"></i>${id} ${esc(d.title)}</button>`;
+    return `<button class="dep" data-go="${id}"><i style="background:var(${COLOR[eff(d)]})"></i>${id} ${esc(tx(d, 'title'))}</button>`;
   }
 
   function renderList() {
     const term = q.value.trim().toLowerCase();
     const match = (t) => (filter === 'all' || eff(t) === filter) &&
-      (!term || [t.id, t.title, t.summary, strip(t.details), t.blocked, t.next].join(' ').toLowerCase().includes(term));
+      (!term || [t.id, t.title, t.summary, tx(t, 'title'), tx(t, 'summary'), strip(t.details), t.blocked, t.next, tx(t, 'next')].join(' ').toLowerCase().includes(term));
     const html = groups.map((g) => {
       const ts = tasks.filter((t) => t.group === g.id && match(t));
       if (!ts.length) return '';
       const done = tasks.filter((t) => t.group === g.id && t.status === 'done').length;
       const all = tasks.filter((t) => t.group === g.id).length;
-      return `<section class="group"><h2>${esc(g.name)} <span>${done}/${all}</span></h2>${ts.map(card).join('')}</section>`;
+      return `<section class="group"><h2>${esc(tx(g, 'name'))} <span>${done}/${all}</span></h2>${ts.map(card).join('')}</section>`;
     }).join('');
-    list.innerHTML = html || '<div class="empty">No tasks match.</div>';
+    list.innerHTML = html || `<div class="empty">${L('No tasks match.', 'Ingen oppgaver passer.')}</div>`;
   }
 
   function card(t) {
@@ -503,20 +534,20 @@ HOW TO UPDATE
       <div class="row">
         <span class="chev">▶</span>
         <span class="id">${t.id}</span>
-        <span class="ttl">${esc(t.title)}<small>${esc(t.summary)}</small></span>
+        <span class="ttl">${esc(tx(t, 'title'))}<small>${esc(tx(t, 'summary'))}</small></span>
         <span class="pill s-${s}">${LABEL[s]}</span>
-        <button class="copy" data-copy="${t.id}" title="Copy status for this task">Copy status</button>
-        <button class="copy prompt" data-prompt="${t.id}" title="Copy a prompt that starts an agent on this task: it reads its status here and carries on">✻ prompt</button>
+        <button class="copy" data-copy="${t.id}" title="${L('Copy status for this task', 'Kopier status for denne oppgaven')}">${L('Copy status', 'Kopier status')}</button>
+        <button class="copy prompt" data-prompt="${t.id}" title="${L('Copy a prompt that starts an agent on this task: it reads its status here and carries on', 'Kopier en prompt som setter en agent på denne oppgaven: den leser statusen her og fortsetter')}">✻ prompt</button>
       </div>
       <div class="body">
-        ${s === 'blocked' && t.blocked ? `<div class="reason"><b>Blocked:</b> ${esc(t.blocked)}</div>` : ''}
-        ${s === 'waiting' ? `<div class="reason wait"><b>Waiting on:</b> ${od.map((d) => esc(byId[d].title)).join(', ')}</div>` : ''}
-        <div class="details">${t.details || ''}</div>
+        ${s === 'blocked' && t.blocked ? `<div class="reason"><b>${L('Blocked', 'Blokkert')}:</b> ${esc(tx(t, 'blocked'))}</div>` : ''}
+        ${s === 'waiting' ? `<div class="reason wait"><b>${L('Waiting on', 'Venter på')}:</b> ${od.map((d) => esc(tx(byId[d], 'title'))).join(', ')}</div>` : ''}
+        <div class="details">${tx(t, 'details') || ''}</div>
         <dl class="kv">
-          ${t.next ? `<dt>Next</dt><dd>${esc(t.next)}</dd>` : ''}
-          ${(t.deps || []).length ? `<dt>Needs</dt><dd>${t.deps.map(depChip).join('')}</dd>` : ''}
-          ${unblocks.length ? `<dt>Unblocks</dt><dd>${unblocks.map((u) => depChip(u.id)).join('')}</dd>` : ''}
-          <dt>Updated</dt><dd>${esc(t.updated)}</dd>
+          ${t.next ? `<dt>${L('Next', 'Neste')}</dt><dd>${esc(tx(t, 'next'))}</dd>` : ''}
+          ${(t.deps || []).length ? `<dt>${L('Needs', 'Trenger')}</dt><dd>${t.deps.map(depChip).join('')}</dd>` : ''}
+          ${unblocks.length ? `<dt>${L('Unblocks', 'Låser opp')}</dt><dd>${unblocks.map((u) => depChip(u.id)).join('')}</dd>` : ''}
+          <dt>${L('Updated', 'Oppdatert')}</dt><dd>${esc(t.updated)}</dd>
         </dl>
       </div>
     </article>`;
@@ -552,7 +583,7 @@ HOW TO UPDATE
   document.getElementById('expand').addEventListener('click', (e) => {
     const allOpen = tasks.every((t) => open.has(t.id));
     tasks.forEach((t) => allOpen ? open.delete(t.id) : open.add(t.id));
-    e.target.textContent = allOpen ? 'Expand all' : 'Collapse all';
+    e.target.textContent = allOpen ? L('Expand all', 'Vis alle') : L('Collapse all', 'Skjul alle');
     store.set('open', [...open]); renderList();
   });
   document.getElementById('copyall').addEventListener('click', (e) => copy(summaryText(), e.target));
@@ -583,14 +614,14 @@ HOW TO UPDATE
     }));
     const nodes = tasks.map((t) => {
       const p = pos[t.id], s = eff(t);
-      const title = t.title.length > 28 ? t.title.slice(0, 27) + '…' : t.title;
+      const tt = tx(t, 'title'), title = tt.length > 28 ? tt.slice(0, 27) + '…' : tt;
       return `<g class="node" data-go="${t.id}" transform="translate(${p.x},${p.y})">
         <rect width="${W}" height="${H}" rx="9" style="stroke:var(${COLOR[s]})"/>
         <circle cx="14" cy="${H / 2}" r="4" style="fill:var(${COLOR[s]})"/>
         <text class="nid" x="26" y="18">${t.id} · ${LABEL[s]}</text>
         <text x="26" y="34">${esc(title)}</text></g>`;
     });
-    const heads = cols.map((_, ci) => `<text class="col" x="${PAD + ci * (W + GX)}" y="${PAD}">STAGE ${ci + 1}</text>`);
+    const heads = cols.map((_, ci) => `<text class="col" x="${PAD + ci * (W + GX)}" y="${PAD}">${L('STAGE', 'TRINN')} ${ci + 1}</text>`);
     document.getElementById('graph').innerHTML =
       `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${heads.join('')}${edges.join('')}${nodes.join('')}</svg>`;
   }
@@ -611,7 +642,7 @@ HOW TO UPDATE
   document.getElementById('view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
 
   // ---------- log ----------
-  document.getElementById('log').innerHTML = [...log].reverse().map((l) => `<li><time>${esc(l.date)}</time><span>${esc(l.text)}</span></li>`).join('');
+  document.getElementById('log').innerHTML = [...log].reverse().map((l) => `<li><time>${esc(l.date)}</time><span>${esc(tx(l, 'text'))}</span></li>`).join('');
 
   renderCounts();
   renderList();
