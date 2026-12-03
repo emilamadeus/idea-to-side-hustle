@@ -102,6 +102,10 @@ css.textContent = `
   .lb-ask-row button { border: 0; border-radius: 99px; padding: 10px 18px; font: 800 15px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
   .lb-ask-row .lb-ask-x { background: transparent; color: #a8927c; }
   .lb-ask-row [type=submit] { background: linear-gradient(180deg, #ffb25e, #ff5a1f); color: #1a0d07; }
+  /* where you follow from, changeable here if you picked wrong on joining */
+  .lb-where { margin-top: 3svh; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 99px; border: 1.5px solid rgba(255,190,120,.22); }
+  .lb-where button { min-height: 40px; min-width: 96px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: #a8927c; font: 700 14px 'Bricolage Grotesque', sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+  .lb-where button.on { background: rgba(255,236,214,.14); color: #fff3e3; }
   .lb-ask-msg { min-height: 18px; margin: 0; font: 600 13px 'Bricolage Grotesque', sans-serif; color: #8fe3a2; }
   .lb-look span { font-weight: 700; font-size: 22px; letter-spacing: -.01em; text-shadow: 0 0 24px rgba(255,150,70,.35); }
   .lb-screen { filter: drop-shadow(0 0 14px rgba(255,140,60,.35)); }
@@ -157,11 +161,19 @@ function mount() {
       <div class="lb-ask"><button type="button" class="lb-ask-open">Still et spørsmål</button>
         <form class="lb-ask-form" hidden><textarea maxlength="200" rows="3" placeholder="Spørsmålet ditt. Vises uten navn."></textarea>
           <div class="lb-ask-row"><button type="button" class="lb-ask-x">Avbryt</button><button type="submit">Send</button></div></form>
-        <p class="lb-ask-msg"></p></div></div>
+        <p class="lb-ask-msg"></p>
+        <div class="lb-where" role="radiogroup" aria-label="Hvor følger du med fra?"><button type="button" role="radio" data-away="0">I salen</button><button type="button" role="radio" data-away="1">På nett</button></div></div></div>
     <div class="lb-foot"><p class="lb-hint">Hold siden åpen. Den skifter av seg selv.</p>
       <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
   document.body.append(el);
   ask();
+  el.querySelectorAll('.lb-where button').forEach((b) => b.addEventListener('click', () => {
+    const away = b.dataset.away === '1';
+    try { localStorage.setItem('ved-away', away ? '1' : '0'); } catch {}
+    window.vedSend?.({ type: 'away', away });
+    markWhere(away);
+  }));
+  markWhere(readAway());
   cv = $('canvas', el); cx = cv.getContext('2d');
   size(); live(liveOn); setWhere(where); setMe(myName); renderTalk(false);
   document.title = TITLE;
@@ -169,6 +181,11 @@ function mount() {
   document.documentElement.classList.add('lobby-on');
   shown = people.length; $('.lb-count b', el).textContent = shown;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+// in the room or on the network: the phone's own choice from joining, or what the presenter set
+const readAway = () => { try { return localStorage.getItem('ved-away') === '1'; } catch { return false; } };
+function markWhere(away) {
+  el?.querySelectorAll('.lb-where button').forEach((b) => { const on = (b.dataset.away === '1') === !!away; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
 }
 // a question for the Q&A: open the field, send, done (no name goes with it)
 function ask() {
@@ -419,7 +436,8 @@ window.vedHook = (m) => {
   if (m.type === 'where') setWhere(m.label);
   if (m.type === 'room-joined' && m.p) addPerson(m.p);
   if (m.type === 'question-ok' || m.type === 'question-no') asked(m);
-  if (m.type === 'me' && m.me) { addPerson(m.me); setMe(m.me.name); }
+  if (m.type === 'me' && m.me) { addPerson(m.me); setMe(m.me.name); if (typeof m.me.away === 'boolean') markWhere(m.me.away); }
+  if (m.type === 'state' && typeof m.me?.away === 'boolean') markWhere(m.me.away);
   if (m.type === 'state' && m.me?.name) setMe(m.me.name);
   if (m.type === 'room-reset') { setRoom([]); setMe(''); }
   if (typeof m.talk === 'boolean') setTalk(m.talk, m.tips);

@@ -67,6 +67,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → person-remove { id }             gone from the room; that phone asks for a name again
     deck  → person-away { id, away }         the presenter sets where someone is: in the room or on the network (sticks)
     phone → join { name, gen, away }         away: true = following on the network (Teams); prizes and room picks are for the room
+    phone → away { away }                    changed on the phone later (the latest change wins, the presenter's or the phone's)
     deck  → spotlight { id }                 phone ← spotlight ("Du har ordet") · deck ← spotlight { p } (the TV shows the name)
     phone → vis { on }                       the page is in front (on) or in the background
     deck  → recap                             "Din kveld" (the closing slide): every phone gets its own facts
@@ -501,6 +502,13 @@ export class Room {
   async fromPhone(ws, m) {
     const a = ws.deserializeAttachment() || {};
     const v = this.vote;
+    if (m.type === 'away' && a.voter && this.people[a.voter]) {
+      Object.assign(this.people[a.voter], { away: !!m.away, awayLock: true }); // their own change now, so a reconnect keeps it
+      await this.ctx.storage.put('people', this.people);
+      ws.send(JSON.stringify({ type: 'me', me: this.person(a.voter), total: Object.keys(this.people).length }));
+      this.liveSoon();
+      return;
+    }
     if (m.type === 'join' && a.voter) {
       // joined before the room was emptied: ask for a name again instead of coming back
       if (typeof m.gen === 'number' && m.gen !== this.roomGen) { ws.send(JSON.stringify({ type: 'room-reset', roomGen: this.roomGen })); return; }
