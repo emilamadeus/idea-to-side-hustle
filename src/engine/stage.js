@@ -81,6 +81,7 @@ export function createStage(canvas, { preview = false, phone = false, theme } = 
   });
 
   const ticks = new Set();
+  let fovK = 1;
   let masked = true; // particles stay outside the 16:9 frame, except in the zoom-out view
   const clock = new THREE.Clock();
 
@@ -95,6 +96,10 @@ export function createStage(canvas, { preview = false, phone = false, theme } = 
     // Keep 3D content sized to the 16:9 frame, not the window: widen the fov when the window is taller.
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * (h / fh)));
     camera.updateProjectionMatrix();
+    // point sprites are sized in pixels per unit of depth: with a wider fov the world shrinks on
+    // screen, so they shrink with it (a phone held upright would otherwise get dots 4× too big)
+    fovK = fh / h;
+    particles.uniforms.uFovK.value = fovK;
     const x0 = (w - fw) / 2 / w, y0 = (h - fh) / 2 / h;
     finish.uniforms.uFrame.value.set(x0, y0, 1 - x0, 1 - y0);
     const dpr = renderer.getPixelRatio();
@@ -124,6 +129,7 @@ export function createStage(canvas, { preview = false, phone = false, theme } = 
 
   const stage = {
     THREE, theme, renderer, scene, camera, composer, bloom, particles, rig, pointer, pixelRatio: pr,
+    get fovK() { return fovK; },
 
     /** Keep particles out of the 16:9 frame (slides) or let them fill the screen (zoom-out). */
     setFrameMask(on) { masked = on; resize(); },

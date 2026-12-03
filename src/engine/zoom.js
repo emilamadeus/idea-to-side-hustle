@@ -172,7 +172,8 @@ export function createZoom(deck, stage) {
       world.add(points);
       streams.push({ a: L.order[k], b: L.order[k + 1], points, phase, wob });
     }
-    streamMat.size = L.r * 4.4;
+    streamMat.userData.base = L.r * 4.4;
+    streamMat.size = streamMat.userData.base * stage.fovK; // same size in the world on a tall screen
   }
   // where a panel is right now (it floats and lifts), and its half size including the edge
   const box = (p) => {

@@ -12,7 +12,7 @@ import gsap from 'gsap';
 */
 
 const vert = /* glsl */ `
-uniform float uTime, uMix, uStagger, uTurb, uSize, uPR, uDrift;
+uniform float uTime, uMix, uStagger, uTurb, uSize, uPR, uDrift, uFovK;
 attribute vec3 aFrom;
 attribute vec3 aTo;
 attribute float aAFrom;
@@ -41,7 +41,7 @@ void main() {
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * uPR * (.6 + aSeed * .8) * (10. / -mv.z);
+  gl_PointSize = uSize * uPR * uFovK * (.6 + aSeed * .8) * (10. / -mv.z);
   vAlpha = mix(aAFrom, aATo, e);
   vSeed = aSeed;
 }`;
@@ -105,6 +105,7 @@ export class ParticleField {
       uTurb: { value: 0 },
       uSize: { value: 4.2 },
       uPR: { value: pixelRatio },
+      uFovK: { value: 1 }, // < 1 when the window is taller than 16:9 and the fov widens (stage.js): points keep their size in the world
       uDrift: { value: 0.012 },
       uOpacity: { value: 1 },
       uFrame: { value: new THREE.Vector4(0, 0, 0, 0) },
