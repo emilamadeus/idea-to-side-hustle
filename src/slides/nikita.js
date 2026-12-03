@@ -32,7 +32,7 @@ export function nikitaVariant() {
 
 // Nikita as he looks: short dark hair swept back, a short dark beard going grey on the chin, an open
 // black zip hoodie over a grey T-shirt
-const LOOK = { hair: 'short', hairColor: '#2e231c', beard: '#33271f', beardGrey: '#9a948c', skin: '#e8bf9c', outfit: 'hoodie', color: '#1c1a19', inner: '#6e6e72', slim: true };
+const LOOK = { hair: 'swept', hairColor: '#2e231c', beard: '#33271f', beardGrey: '#7d756d', skin: '#e8bf9c', outfit: 'hoodie', color: '#1c1a19', inner: '#6e6e72', slim: true };
 const S = 0.7, FLOOR = 780, NECK = FLOOR - 252 * S; // a standing figure's neck, feet on the floor
 const TX = 1000, TY = 290, TW = 440, TH = 400;
 const INK = '#1a120c';
@@ -134,21 +134,50 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     // from a few numbers (centre, half-sizes, and how far each side bulges), so pressing one side
     // in visibly pushes another side out.
     const CW = { x0: TX + 10, x1: TX + TW - 10, y0: 444, y1: 630 }; // the window the file must fit in
-    const B = { cx: 700, cy: FLOOR - 112, rx: 236, ry: 110, bl: 0, br: 0, bt: 0, sq: 0 };
+    const B = { cx: 700, cy: FLOOR - 112, rx: 236, ry: 106, bl: 0, br: 0, bt: 0, sq: 0 };
+    // a soft, padded material: shaded from a warm cream centre to a toasted edge, quilted, with a
+    // fabric tag; sections of the file poke out wherever it bulges; a soft shadow under it
+    const uid = `nk${Math.random().toString(36).slice(2, 7)}`;
+    const defs = D.el('defs', {}, g);
+    const grad = D.el('radialGradient', { id: `${uid}g`, cx: '42%', cy: '36%', r: '70%' }, defs);
+    D.el('stop', { offset: '0%', 'stop-color': '#fffaf2' }, grad);
+    D.el('stop', { offset: '70%', 'stop-color': '#fbefdc' }, grad);
+    D.el('stop', { offset: '100%', 'stop-color': '#ead6b6' }, grad);
     const bun = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' });
-    const body = D.p(bun, '', '', { style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 3, 'stroke-linejoin': 'round' });
-    const seam = D.p(bun, '', '', { style: 'fill: none; stroke: #d8c3a5', 'stroke-width': 2.5, 'stroke-dasharray': '7 7' });
+    const shadow = D.el('ellipse', { cx: 0, cy: 0, rx: 0, ry: 0, style: 'fill: #000', opacity: 0.28 }, bun);
+    const pokes = ['## Vipps', '## Gamle notater', '## Release'].map((t) => {
+      const s = D.g(bun, { opacity: 0 });
+      D.el('rect', { x: -8, y: -14, width: 22 + t.length * 8.4, height: 26, rx: 3, style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2 }, s);
+      D.text(s, 4, 4, t, 'pk', { style: 'font: 700 13px var(--font-mono); fill: #c4562a' });
+      return s;
+    });
+    const body = D.p(bun, '', '', { style: `fill: url(#${uid}g); stroke: ${INK}`, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+    // page edges along the bottom and right: a document thick with pages
+    const seam = D.p(bun, '', '', { style: 'fill: none; stroke: #cdb08a', 'stroke-width': 2 });
+    const seam2 = D.p(bun, '', '', { style: 'fill: none; stroke: #d9c19e', 'stroke-width': 2 });
+    const shine = D.el('ellipse', { cx: 0, cy: 0, rx: 60, ry: 14, style: 'fill: #ffffff', opacity: 0.45 }, bun);
+    // its first page: the title, the shouted line, the sections
     const lab = D.g(bun);
-    D.text(lab, 0, -6, 'CLAUDE.md', 'bl', { 'text-anchor': 'middle', style: `font: 800 26px var(--font-display); fill: ${INK}` });
-    D.text(lab, 0, 22, '240k', 'bk', { 'text-anchor': 'middle', style: 'font: 700 17px var(--font-mono); fill: #c4405e' });
+    D.text(lab, -190, -66, 'CLAUDE.md', 'bl', { style: `font: 800 26px var(--font-display); fill: ${INK}` });
+    D.text(lab, 190, -66, '240k tokens', 'bk', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: #c4405e' });
+    D.text(lab, -190, -36, 'ALDRI RØR PRODUKSJON!!! ALDRI!!!', 'b1', { style: 'font: 700 14px var(--font-mono); fill: #c4562a' });
+    ['## Vipps', '## Release', '## Design', '## Bydeler'].forEach((t, k) => {
+      const y = -6 + k * 24;
+      D.text(lab, -190, y, t, 'b2', { style: 'font: 700 13px var(--font-mono); fill: #7a5a3a' });
+      D.p(lab, `M-70 ${y - 5} H${-40 + ((k * 67) % 200)}`, '', { style: 'fill: none; stroke: #d2bd9c', 'stroke-width': 5, 'stroke-linecap': 'round' });
+    });
     const outline = (k) => {
       const pts = [];
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-        const ex = c > 0 ? B.br * Math.abs(c) : B.bl * Math.abs(c); // broad, round bulges
-        const ey = s < 0 ? B.bt * Math.abs(s) : 0;
-        const rx = (B.rx + ex) * (1 - B.sq * 0.08), ry = (B.ry + ey) * (1 + B.sq * 0.05);
-        pts.push([B.cx + c * rx * k, B.cy + s * ry * k]);
+      // a document: a rectangle with soft corners (a superellipse), whose sides bow out when squeezed
+      const N = 36, E = 2 / 7;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        const sx = Math.sign(c) * Math.abs(c) ** E, sy = Math.sign(s) * Math.abs(s) ** E;
+        const bow = (w) => Math.cos(w * Math.PI / 2); // a side bows most in its middle
+        const ex = c > 0 ? B.br * bow(Math.abs(sy)) : B.bl * bow(Math.abs(sy));
+        const ey = s < 0 ? B.bt * bow(Math.abs(sx)) : 0;
+        const rx = B.rx * (1 - B.sq * 0.06), ry = B.ry * (1 + B.sq * 0.05);
+        pts.push([B.cx + (sx * rx + Math.sign(c) * ex) * k, B.cy + (sy * ry + (s < 0 ? -ey : 0)) * k]);
       }
       // a smooth closed curve through the points (Catmull-Rom as cubic Béziers)
       let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
@@ -160,9 +189,48 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     };
     const draw = () => {
       body.setAttribute('d', outline(1));
-      seam.setAttribute('d', outline(0.72));
-      lab.setAttribute('transform', `translate(${(B.cx + (B.br - B.bl) * 0.25).toFixed(1)} ${(B.cy - B.bt * 0.3).toFixed(1)})`);
+      seam.setAttribute('d', outline(0.975));
+      seam2.setAttribute('d', outline(0.95));
+      // the page's text squeezes with the document
+      const lx = B.cx + (B.br - B.bl) * 0.2, ly = B.cy - B.bt * 0.25;
+      const kx = (B.rx / 236) * (1 - B.sq * 0.06), ky = (B.ry / 110) * (1 + B.sq * 0.05);
+      lab.setAttribute('transform', `translate(${lx.toFixed(1)} ${ly.toFixed(1)}) scale(${kx.toFixed(3)} ${ky.toFixed(3)})`);
+      shine.setAttribute('cx', (B.cx - B.rx * 0.32).toFixed(1));
+      shine.setAttribute('cy', (B.cy - B.ry * 0.55 - B.bt * 0.5).toFixed(1));
+      shadow.setAttribute('cx', B.cx.toFixed(1)); shadow.setAttribute('cy', (B.cy + B.ry + 6).toFixed(1));
+      shadow.setAttribute('rx', ((B.rx + (B.bl + B.br) / 2) * 0.85).toFixed(1)); shadow.setAttribute('ry', '12');
+      // sections poke out where it bulges: right, left, top
+      const ends = [
+        [B.cx + (B.rx + B.br) * (1 - B.sq * 0.08) - 30, B.cy - 6, 8, B.br],
+        [B.cx - (B.rx + B.bl) * (1 - B.sq * 0.08) - 130, B.cy + 14, -10, B.bl],
+        [B.cx - 40, B.cy - (B.ry + B.bt) - 4, -4, B.bt],
+      ];
+      pokes.forEach((s, k) => {
+        const [x, y, r, b] = ends[k];
+        s.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r})`);
+        s.setAttribute('opacity', Math.max(0, Math.min(1, (b - 24) / 26)).toFixed(2));
+      });
     };
+    // cartoon impact lines at a point, fanning away from the push
+    const impact = (x, y, dir, at) => {
+      const k = D.g(g, { 'data-bg': '' });
+      [-26, 0, 26].forEach((a) => {
+        const r = ((a + (dir > 0 ? 0 : 180)) * Math.PI) / 180;
+        D.p(k, `M${x + Math.cos(r) * 16} ${y + Math.sin(r) * 16} L${x + Math.cos(r) * 40} ${y + Math.sin(r) * 40}`, '', { style: 'fill: none; stroke: #fff3e3', 'stroke-width': 4, 'stroke-linecap': 'round' });
+      });
+      gsap.set(k, { opacity: 0 });
+      tl.fromTo(k, { opacity: 1, scale: 0.6, transformOrigin: `${x}px ${y}px` }, { scale: 1.15, duration: 0.25, ease: 'power2.out', immediateRender: false }, at);
+      tl.to(k, { opacity: 0, duration: 0.2 }, at + 0.2);
+    };
+    // sweat: two drops fly off his head
+    const sweat = (x, at) => {
+      [[-1, 0], [1, 0.08]].forEach(([d, dt]) => {
+        const s = D.el('path', { d: 'M0 -7 C4 -2 5 2 0 5 C-5 2 -4 -2 0 -7 Z', style: 'fill: #9fd8ef; stroke: #1a120c', 'stroke-width': 1.5, opacity: 0 }, g);
+        tl.fromTo(s, { x: x + d * 24, y: NECK - 100 * S, opacity: 1 }, { x: x + d * 58, y: NECK - 70 * S, opacity: 0, duration: 0.5, ease: 'power1.out', immediateRender: false }, at + dt);
+      });
+    };
+    // straining: a fast shiver
+    const strain = (f, at, n = 10) => tl.to(f.root, { x: '+=3', duration: 0.035, yoyo: true, repeat: n, ease: 'none' }, at);
     draw();
     gsap.set(bun, { opacity: 0 });
     tl.to(bun, { opacity: 1, duration: 0.3 }, 0.5);
@@ -177,6 +245,9 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     shape({ cx: (CW.x0 + CW.x1) / 2 + 40, cy: 540, rx: 236, ry: 110 }, 1.85, 0.5, 'power3.in');
     shape({ bl: -40, br: 70, bt: 26, sq: 0.6 }, 2.3, 0.35, 'back.out(3)');
     left.expr(tl, { eyes: 'closed', mouth: 'grin', brows: 'annoyed' }, 1.85);
+    impact(CW.x1 + 30, 540, 1, 2.32);
+    strain(left, 2.4);
+    sweat(900, 2.5);
     meter(0, 208, 1.9, 0.6);
     // 2. he goes round to the right and shoves the bulge back: it pops out the left and the top
     hide(left, 2.9);
@@ -186,6 +257,10 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     tl.to(right.root, { x: -20, duration: 0.35, ease: 'power3.in' }, 3.35);
     shape({ cx: (CW.x0 + CW.x1) / 2 - 40, br: -36, bl: 78, bt: 40, sq: 0.7 }, 3.45, 0.4, 'back.out(3)');
     right.expr(tl, { eyes: 'closed', mouth: 'grin' }, 3.4);
+    impact(CW.x0 - 40, 530, -1, 3.5);
+    impact(1180, 380, -1, 3.55);
+    strain(right, 3.6);
+    sweat(1520, 3.7);
     meter(208, 214, 3.45, 0.4);
     // 3. the bear hug: arms round it, everything squeezed in at once
     hide(right, 4.2);
@@ -193,12 +268,17 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     show(hug, 4.3, 0.2);
     shape({ cx: (CW.x0 + CW.x1) / 2, cy: (CW.y0 + CW.y1) / 2, bl: 0, br: 0, bt: 0, sq: 0, rx: (CW.x1 - CW.x0) / 2 - 8, ry: (CW.y1 - CW.y0) / 2 - 6 }, 4.5, 0.7, 'power3.inOut');
     tl.to(hug.root, { scaleX: 0.94, transformOrigin: '50% 100%', duration: 0.15, yoyo: true, repeat: 3 }, 4.5);
+    strain(hug, 4.6, 14);
+    sweat(1220, 4.8);
     meter(214, 199, 4.6, 0.6);
     // the beat: it fits. 199k, green. He looks at the room, pleased with himself.
     tl.call(() => { num.textContent = '199k / 200k'; fill.setAttribute('style', 'fill: #8fe3a2'); }, null, 5.25);
     hug.expr(tl, { eyes: 'open', mouth: 'smile', brows: 'raised' }, 5.3);
-    // 4. boing: it springs out, the same size as before, up onto the terminal's roof, and throws him
+    // 4. a tremble in the file (it is not going to stay), a held breath ... then boing: it springs
+    // out, the same size as before, up onto the terminal's roof, and throws him
+    tl.to(B, { rx: '-=6', ry: '+=3', duration: 0.05, yoyo: true, repeat: 7, ease: 'none', onUpdate: draw }, 5.9);
     shape({ cx: TX + TW / 2, cy: TY - 96, rx: 236, ry: 100, sq: 0 }, 6.4, 0.55, 'back.out(1.8)');
+    impact(TX + TW / 2, TY + 10, 1, 6.42);
     shape({ sq: 1 }, 6.95, 0.12, 'power2.out');
     shape({ sq: 0 }, 7.07, 0.5, 'elastic.out(1, 0.4)');
     meter(199, 243, 6.4, 0.25);

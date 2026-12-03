@@ -11,11 +11,11 @@ import { el, g as group, p as path, inkFor } from './draw.js';
     arms          'phone' | 'phoneLow' | 'phoneHigh' | 'table' | 'cross' | 'point' | 'fork' | 'down' | 'open'
                   | 'push' (both arms forward to the right, at chest height) | 'up' (both hands over the head)
                   | 'hug' (arms wide around something big)
-    hair          'short' | 'messy' | 'long' | 'bun' | 'curly'
+    hair          'short' | 'messy' | 'long' | 'bun' | 'curly' | 'swept' (short, swept back, forehead showing)
     hairColor, skin, outfit ('hoodie'|'shirt'|'sweater'|'dress'|'blazer'), color
     glasses       boolean
     beard         a colour: a very short beard and moustache (none when left out); beardGrey greys the chin
-    inner         a colour: an open hoodie, the T-shirt showing between the zip edges
+    inner         a colour: a hoodie zipped halfway, the T-shirt showing in a V at the top
     slim          narrower body and arms
     lashes        eyelashes and a touch of blush
     flip          mirror horizontally (faces the other way for 'point')
@@ -61,6 +61,11 @@ function hairBack(g, style, color) {
 function hairFront(g, style, color) {
   if (style === 'short' || style === 'bun') path(g, 'M-32 -72 C-36 -104 -2 -118 24 -106 C38 -98 38 -84 32 -70 C26 -86 10 -94 -6 -89 C-18 -86 -27 -80 -32 -72 Z', '', fillInk(color));
   if (style === 'bun') el('circle', { cx: 4, cy: -112, r: 12, ...fillInk(color) }, g);
+  if (style === 'swept') {
+    path(g, 'M-32 -72 C-34 -95 -21 -113 2 -114 C25 -114 37 -98 33 -73 L30 -79 C29 -89 24 -95 16 -96 C10 -100 0 -100 -6 -97 C-14 -98 -22 -94 -26 -87 C-29 -83 -30 -78 -32 -72 Z', '', fillInk(color));
+    path(g, 'M-20 -101 C-9 -109 6 -109 19 -103 M-13 -95 C-3 -103 10 -103 24 -96', '', { style: 'fill: none; stroke: #4c3d31', 'stroke-width': 2, 'stroke-linecap': 'round' });
+    path(g, 'M-32 -76 C-32 -70 -31 -66 -30 -62 L-26 -64 C-27 -68 -27 -72 -27 -79 Z M32 -76 C32 -70 31 -66 30 -62 L26 -64 C27 -68 27 -72 27 -79 Z', '', fillInk(color));
+  }
   if (style === 'messy') path(g, 'M-33 -70 l-6 -20 l12 6 l-2 -20 l14 12 l4 -18 l10 14 l10 -16 l4 18 l12 -10 l-2 18 l10 -2 l-6 18 C24 -86 10 -94 -6 -89 C-18 -86 -27 -80 -33 -70 Z', '', fillInk(color));
   if (style === 'long') path(g, 'M-31 -74 C-26 -104 22 -108 31 -76 C18 -90 -6 -92 -31 -74 Z', '', fillInk(color));
   if (style === 'curly') {
@@ -77,8 +82,9 @@ function outfit(g, kind, color, skin, inner) {
     path(g, 'M-28 -10 C-34 -30 34 -30 28 -10', '', fillInk(color));
     if (inner) {
       // worn open: the T-shirt shows between the two zip edges
-      path(g, 'M-15 -8 C-6 -2 6 -2 15 -8 L11 120 H-11 Z', '', fillInk(inner));
-      path(g, 'M-15 -7 L-11 120 M15 -7 L11 120', '', { style: 'fill: none; stroke: #8c8c90', 'stroke-width': 2, 'stroke-linecap': 'round' });
+      path(g, 'M-15 -8 C-6 -2 6 -2 15 -8 L0 50 Z', '', fillInk(inner));
+      path(g, 'M-15 -7 L0 50 L15 -7 M0 50 V120', '', { style: 'fill: none; stroke: #8c8c90', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      el('rect', { x: -3, y: 50, width: 6, height: 11, rx: 1.5, style: 'fill: #a8a8ad; stroke: #1a120c', 'stroke-width': 1.2 }, g); // the zip pull, halfway
     } else path(g, 'M-8 2 v26 M8 2 v26', '', { ...INK, 'stroke-width': 2 });
     path(g, 'M-30 84 H30 L24 108 H-24 Z', '', { ...fillInk('none'), 'stroke-width': 2 });
   }
@@ -213,10 +219,14 @@ export function figure(parent, opts = {}) {
   if (beard) {
     // a very short beard (a few days' growth): a thin band along the jaw and chin, a thin moustache;
     // the mouth stays visible on top
-    // filled solid, no light edge: along the jaw, full around the mouth and chin
-    path(head, 'M-31 -64 C-31 -44 -18 -24 0 -22 C18 -24 31 -44 31 -64 C28 -54 24 -50 18 -50 C14 -56 6 -58 0 -55 C-6 -58 -14 -56 -18 -50 C-24 -50 -28 -54 -31 -64 Z', '', { style: `fill: ${beard}; stroke: ${beard}`, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
+    // short and full over the cheeks and chin, squared off a little below the jaw; solid, no light edge
+    // the cheeks stay clear: the beard line runs from just below the ear diagonally down to the
+    // corner of the mouth; a moustache over the lip; fuller on the chin
+    path(head, 'M-30 -60 C-29 -46 -25 -35 -19 -27 C-13 -20 -7 -18 0 -18 C7 -18 13 -20 19 -27 C25 -35 29 -46 30 -60 C27 -54 21 -48 14 -44 C13 -49 8 -52 0 -50 C-8 -52 -13 -49 -14 -44 C-21 -48 -27 -54 -30 -60 Z', '', { style: `fill: ${beard}; stroke: ${beard}`, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
     // grey coming in on the chin
-    if (beardGrey) path(head, 'M-10 -33 C-8 -25 8 -25 10 -33 C6 -30 -6 -30 -10 -33 Z', '', { style: `fill: ${beardGrey}; stroke: none` });
+    if (beardGrey) path(head, 'M-10 -25 C-7 -19 7 -19 10 -25 C5 -22 -5 -22 -10 -25 Z', '', { style: `fill: ${beardGrey}; stroke: none` });
+    // the lips show through
+    el('ellipse', { cx: 0, cy: -45, rx: 9, ry: 4.2, style: 'fill: #b9796a; stroke: none' }, head);
   }
   const parts = face(head, { glasses, lashes });
   hairFront(head, hair, hairColor);
