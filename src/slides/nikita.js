@@ -227,7 +227,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     // 5. the spring: the lid bursts open, the file springs back up, and it fires him out in one arc;
     //    he tumbles and lands on his feet on the floor, dazed.
     const T = 8.7;
-    tl.to(lid, { y: -70, rotation: -9, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.22, ease: 'power3.out' }, T);
+    tl.to(lid, { y: -70, rotation: -9, transformOrigin: '0% 100%', duration: 0.22, ease: 'power3.out' }, T); // its own corner (svgOrigin drifts on a nested group)
     tl.to(rot, { scaleY: 1.1, transformOrigin: '50% 100%', duration: 0.45, ease: 'elastic.out(1, 0.35)' }, T);
     poses.open.expr(tl, { eyes: 'wide', mouth: 'frown', brows: 'raised' }, T);
     const landX = 0; // back where he started, clear of the case list
@@ -237,7 +237,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     tl.set(roots, { rotation: 0 }, T + 0.9);
     tl.to(roots, { scaleY: 0.86, transformOrigin: '50% 100%', duration: 0.09, yoyo: true, repeat: 1 }, T + 0.9); // lands
     tl.to(roots, { rotation: -6, transformOrigin: '50% 100%', duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, T + 1.1); // wobbles, dazed
-    tl.to(lid, { y: 0, rotation: 0, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.5, ease: 'bounce.out' }, T + 0.3); // and bangs shut
+    tl.to(lid, { y: 0, rotation: 0, transformOrigin: '0% 100%', duration: 0.5, ease: 'bounce.out' }, T + 0.3); // and bangs shut
 
     // 6. Claude compacts: a nozzle with Claude's ✻ reaches out of the terminal's left wall, takes the
     //    file's sections one at a time and sends them down a hose into a wire basket on the floor,
@@ -296,6 +296,8 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
       tl.to(bit, { ...at(BX + (j % 2 ? 4 : -4), row), scale: 1, rotation: j % 2 ? 2 : -2, duration: 0.22, ease: 'power2.in' }, t + 0.72);
     });
     const done = C + 0.3 + steps.length * P;
+    const inside = TX + TW - 14 - (IX + FW);         // what is left slides in until its right edge is inside the frame
+    tl.to(pos, { x: IX + inside, duration: done - C - 0.3, ease: 'power2.inOut' }, C + 0.3);
     tl.to(spark, { rotation: 360 * 3, transformOrigin: '50% 50%', duration: done - C, ease: 'none' }, C);
     meter(243, 31, C + 0.55, done - C - 0.6);
     tl.to(sizeTxt, { opacity: 0, duration: 0.12 }, done);
