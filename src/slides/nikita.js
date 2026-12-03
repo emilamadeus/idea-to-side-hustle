@@ -25,7 +25,7 @@ export function nikitaVariant() {
   try { const q = new URLSearchParams(location.search); return NIKITA_VARIANTS.find((k) => q.has(k)) || 'suitcase'; } catch { return 'suitcase'; }
 }
 
-const LOOK = { hair: 'messy', hairColor: '#6b4128', beard: '#5a3620', skin: '#e2b48f', outfit: 'hoodie', color: '#55603a' };
+const LOOK = { hair: 'messy', hairColor: '#6b4128', beard: '#5a3620', skin: '#e2b48f', outfit: 'hoodie', color: '#1f1b19' }; // black hoodie
 const S = 0.7, FLOOR = 780, NECK = FLOOR - 252 * S; // a standing figure's neck, feet on the floor
 const TX = 1000, TY = 290, TW = 440, TH = 400;
 const INK = '#1a120c';

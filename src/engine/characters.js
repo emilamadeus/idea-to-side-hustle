@@ -200,8 +200,8 @@ export function figure(parent, opts = {}) {
   path(head, 'M-30 -68 q-10 2 -7 15 q3 6 9 4 M30 -68 q10 2 7 15 q-3 6 -9 4', '', fillInk(skin));
   path(head, 'M-31 -70 C-31 -106 31 -106 31 -70 C31 -44 18 -27 0 -25 C-18 -27 -31 -44 -31 -70 Z', '', fillInk(skin));
   if (beard) {
-    // a short full beard along the jaw and chin, and a moustache; the mouth stays visible on top
-    path(head, 'M-31 -66 C-31 -40 -18 -18 0 -16 C18 -18 31 -40 31 -66 C27 -54 22 -48 14 -48 C8 -51 -8 -51 -14 -48 C-22 -48 -27 -54 -31 -66 Z', '', fillInk(beard));
+    // a short beard that follows the jaw and chin closely, and a moustache; the mouth stays visible on top
+    path(head, 'M-31 -64 C-30 -44 -18 -27 0 -24 C18 -27 30 -44 31 -64 C27 -55 22 -50 14 -49 C8 -51 -8 -51 -14 -49 C-22 -50 -27 -55 -31 -64 Z', '', fillInk(beard));
     path(head, 'M-15 -49 C-10 -56 -3 -55 0 -52 C3 -55 10 -56 15 -49 C8 -50 -8 -50 -15 -49 Z', '', fillInk(beard));
   }
   const parts = face(head, { glasses, lashes });
