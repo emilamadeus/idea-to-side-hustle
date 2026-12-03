@@ -36,8 +36,9 @@ HOW TO UPDATE
                file paths and traps here.
     updated    ISO date of last change to this task.
 - Mark "done" only after verifying in the browser, not after writing code.
-- Every task has a "✻ prompt" button: it copies «Sjekk status på <id> i spec.html og fortsett
-  derfra.» Keep each task's status, blocker and next action current enough that an agent given
+- Every task has a "✻ prompt" button: it copies "Check the status of TALK-<id> ("<title>") in
+  ~/Development/ai-workflow-talk/docs/spec.html and continue from there." (project.key and
+  project.file). TALK-<id> always means task <id> in this file. Keep each task's status, blocker and next action current enough that an agent given
   only that line can pick the task up.
 - Add one entry to "log" per working session: date + what changed, plain words.
 - Update "project.updated" on every edit.
@@ -52,7 +53,9 @@ HOW TO UPDATE
     "name": "Fra idé til lansering, med AI",
     "subtitle": "Live talk in two parts with lunch between, 51 slides. The room takes part from their phones (ved.atladeus.com).",
     "deadline": "2026-12-10",
-    "updated": "2026-12-03"
+    "updated": "2026-12-03",
+    "key": "TALK",
+    "file": "~/Development/ai-workflow-talk/docs/spec.html"
   },
   "groups": [
     {"id":"F","name":"Foundation"},
@@ -119,6 +122,8 @@ HOW TO UPDATE
     {"id":"R2","title":"Full run-through","group":"R","status":"todo","owner":"Speaker","deps":["F6"],"summary":"Timed run with presenter console and notes.","details":"","next":"","agent":"","updated":"2026-12-03"}
   ],
   "log": [
+    {"date":"2026-12-03","text":"Copyable prompts are in English: the spec's ✻ prompt (Check the status of TALK-<id> … and continue from there.), 7 spec's example of it, and the Skriv prompts on all 25 Grepene cards. The rest of the cards stays Norwegian."},
+    {"date":"2026-12-03","text":"✻ prompt now copies the full id and the file's path, so it works from a session in any folder: «Sjekk status på TALK-R1 («Venue test on the TV») i ~/Development/ai-workflow-talk/docs/spec.html og fortsett derfra.» (project.key, project.file). 7 spec's example and the Grepene card follow the same form."},
     {"date":"2026-12-03","text":"Copy status no longer says who owns the task (it read Owner: Claude), and the expanded task no longer lists an owner; the field stays in the data for planning."},
     {"date":"2026-12-03","text":"Every task in this spec now has a ✻ prompt button next to Copy status: it copies «Sjekk status på <id> i spec.html og fortsett derfra.», the same thing 7 spec teaches, so the live spec on its last step is a real example. The Grepene card for the spec uses the same line."},
     {"date":"2026-12-03","text":"Spec brought up to date: every built slide marked done with what it is now (number and file), the room's features, the after-lunch sheet, Grepene and in-room/online added as tasks; dropped the offline build (internet at the venue); title, phone placement and speaker material closed."},
@@ -442,7 +447,11 @@ HOW TO UPDATE
     return lines.join('\n');
   }
   // the task's prompt: Claude reads the spec itself, so one line with the id is enough
-  function promptText(t) { return `Sjekk status på ${t.id} i spec.html og fortsett derfra.`; }
+  // the full id (project key + task id) and the file's path, so any session in any folder finds it
+  function promptText(t) {
+    const id = project.key ? `${project.key}-${t.id}` : t.id;
+    return `Check the status of ${id} ("${t.title}") in ${project.file || 'spec.html'} and continue from there.`;
+  }
   function summaryText() {
     const by = (s) => tasks.filter((t) => eff(t) === s);
     const part = (s) => by(s).length ? `${LABEL[s]} (${by(s).length}): ${by(s).map((t) => t.title).join('; ')}` : '';

@@ -53,7 +53,7 @@ export default {
     'Røntgen: det skjulte laget som bare agentene leser.',
     'Kollega spør om status. Kopier, lim inn. Nå har dere fått den på telefonen: gi en tommel.',
     'Spør de om én oppgave, kopierer du den: status, hvorfor, hva den venter på, planen.',
-    'Hver oppgave har også en prompt-knapp: «Sjekk status på V3 og fortsett derfra.» Claude leser specen selv.',
+    'Hver oppgave har også en prompt-knapp: full id og hvor filen ligger, så den virker fra hvilken som helst session. Claude leser specen selv.',
     'Og dette er specen for denne presentasjonen.',
   ],
 
@@ -249,7 +249,7 @@ export default {
         tl.fromTo(fly, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 1.7);
         tl.to(fly, { x: -640, y: 160, opacity: 0, duration: 0.6, ease: 'power2.in' }, 1.8);
         tl.to(cur, { opacity: 0, duration: 0.3 }, 2.0);
-        claude.user(tl, ['Sjekk status på V3 i spec.html', 'og fortsett derfra.'], 2.3);
+        claude.user(tl, ['Check the status of VED-V3 in', '~/dev/ved/spec.html and continue', 'from there.'], 2.3);
         const t = claude.think(tl, 3.1, 1.0);
         claude.reply(tl, 'V3 venter på R2. Ruteplanen er klar nå, så jeg starter på V3.', t);
         ctx.focus(tl, [claude.root, r.g, cur, fly], 0.3);
