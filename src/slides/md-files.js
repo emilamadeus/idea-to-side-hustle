@@ -418,7 +418,7 @@ export default {
       if (i === 3) {
         // Nikita: a 240k CLAUDE.md and a 200k context. The desk, the chat and the file tree step aside
         // for him and his terminal; the gag is one of four (src/slides/nikita.js, ?suitcase …)
-        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree].filter(Boolean), { opacity: 0, duration: 0.3 }, 0);
+        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree, P.tokHead, ...P.tabs.map((t) => t.g)].filter(Boolean), { opacity: 0, duration: 0.3 }, 0);
         P.nik = nikitaScene(tl, svg);
       }
 
@@ -426,7 +426,7 @@ export default {
         // Nikita's terminal makes way: the desk comes back for the next case
         if (P.nik) {
           tl.to(P.nik.g, { opacity: 0, duration: 0.3 }, 0);
-          tl.to([P.desk.g, P.desk.plate, P.chat.root, P.tree], { opacity: 1, duration: 0.4 }, 0.2);
+          tl.to([P.desk.g, P.desk.plate, P.chat.root, P.tree, P.tokHead, ...P.tabs.map((t) => t.g)], { opacity: 1, duration: 0.4 }, 0.2);
         }
         tl.call(spillOff, null, 0.4); // split up: the phones are swept clean
         // several files: the block splits; CLAUDE.md shrinks to an index and docs/ takes its place
@@ -519,7 +519,7 @@ export default {
       }
       // focus: the scene, the chat and the active case; the other cases step back
       const all = i === 3
-        ? [P.nik.g, P.tabs[1].g] // Nikita and his terminal
+        ? [P.nik.g] // Nikita and his terminal, alone
         : [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[i <= 1 ? 0 : i <= 3 ? 1 : 2].g, P.term, P.ok, i === 2 ? P.strips : null].filter(Boolean);
       if (i >= 1) ctx.focus(tl, all, 0.3);
       // while Claude reads, the reading is the step: the chat steps back until the answer comes

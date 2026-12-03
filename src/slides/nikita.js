@@ -4,8 +4,13 @@ import { figure } from '../engine/characters.js';
 import { FILL } from '../engine/props.js';
 
 /*
-  Nikita and the CLAUDE.md that does not fit (11 md-files, step 3). Four versions of the gag, picked
-  in the address: ?suitcase (the default), ?sofa, ?vacuum or ?stomp. All four share the same terminal
+  Nikita and the CLAUDE.md that does not fit (11 md-files, step 3). Versions of the gag, picked in
+  the address: ?squeeze (the default), ?suitcase, ?sofa, ?vacuum or ?stomp.
+
+    squeeze   the file is soft and a size too big: he pushes it into the terminal and it bulges out
+              the other side, he pushes that side and it bulges back, he bear-hugs it in until the
+              meter reads 199k for one smug beat, and it springs out onto the terminal's roof and
+              throws him on his back; then the API's refusal. No sticky note. All four share the same terminal
   with the messages Claude Code really shows: the startup warning about a large CLAUDE.md, the
   prompt, and the API's refusal; and the same payoff: /compact, and the only thing left is a sticky
   note on Nikita's forehead, «ALDRI RØR PRODUKSJON!!!».
@@ -20,19 +25,21 @@ import { FILL } from '../engine/props.js';
     terminal  x 1000–1440, y 290–690: title bar y 290–330, lines y 362–582, meter y 642–666
 */
 
-export const NIKITA_VARIANTS = ['suitcase', 'sofa', 'vacuum', 'stomp'];
+export const NIKITA_VARIANTS = ['squeeze', 'suitcase', 'sofa', 'vacuum', 'stomp'];
 export function nikitaVariant() {
-  try { const q = new URLSearchParams(location.search); return NIKITA_VARIANTS.find((k) => q.has(k)) || 'suitcase'; } catch { return 'suitcase'; }
+  try { const q = new URLSearchParams(location.search); return NIKITA_VARIANTS.find((k) => q.has(k)) || 'squeeze'; } catch { return 'squeeze'; }
 }
 
-const LOOK = { hair: 'messy', hairColor: '#6b4128', beard: '#5a3620', skin: '#e2b48f', outfit: 'hoodie', color: '#1f1b19' }; // black hoodie
+// Nikita as he looks: short dark hair swept back, a short dark beard going grey on the chin, an open
+// black zip hoodie over a grey T-shirt
+const LOOK = { hair: 'short', hairColor: '#2e231c', beard: '#33271f', beardGrey: '#9a948c', skin: '#e8bf9c', outfit: 'hoodie', color: '#1c1a19', inner: '#6e6e72', slim: true };
 const S = 0.7, FLOOR = 780, NECK = FLOOR - 252 * S; // a standing figure's neck, feet on the floor
 const TX = 1000, TY = 290, TW = 440, TH = 400;
 const INK = '#1a120c';
 
 export function nikitaScene(tl, svg, variant = nikitaVariant()) {
   const g = D.g(svg);
-  D.p(g, `M560 ${FLOOR} H1460`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'data-bg': '' });
+  D.p(g, `M300 ${FLOOR} H1460`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'data-bg': '' });
 
   // ---- the terminal ----
   const term = D.g(g, { 'data-unit': '', 'data-overlap-ok': '' }); // Nikita and the file get into it on purpose
@@ -121,6 +128,90 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
 
   const parts = { g, term };
   const v = variant;
+
+  if (v === 'squeeze') {
+    // the bundle: a soft, quilted CLAUDE.md, a size too big for the window. Its outline is drawn
+    // from a few numbers (centre, half-sizes, and how far each side bulges), so pressing one side
+    // in visibly pushes another side out.
+    const CW = { x0: TX + 10, x1: TX + TW - 10, y0: 444, y1: 630 }; // the window the file must fit in
+    const B = { cx: 700, cy: FLOOR - 112, rx: 236, ry: 110, bl: 0, br: 0, bt: 0, sq: 0 };
+    const bun = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' });
+    const body = D.p(bun, '', '', { style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+    const seam = D.p(bun, '', '', { style: 'fill: none; stroke: #d8c3a5', 'stroke-width': 2.5, 'stroke-dasharray': '7 7' });
+    const lab = D.g(bun);
+    D.text(lab, 0, -6, 'CLAUDE.md', 'bl', { 'text-anchor': 'middle', style: `font: 800 26px var(--font-display); fill: ${INK}` });
+    D.text(lab, 0, 22, '240k', 'bk', { 'text-anchor': 'middle', style: 'font: 700 17px var(--font-mono); fill: #c4405e' });
+    const outline = (k) => {
+      const pts = [];
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        const ex = c > 0 ? B.br * Math.abs(c) : B.bl * Math.abs(c); // broad, round bulges
+        const ey = s < 0 ? B.bt * Math.abs(s) : 0;
+        const rx = (B.rx + ex) * (1 - B.sq * 0.08), ry = (B.ry + ey) * (1 + B.sq * 0.05);
+        pts.push([B.cx + c * rx * k, B.cy + s * ry * k]);
+      }
+      // a smooth closed curve through the points (Catmull-Rom as cubic Béziers)
+      let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length; i++) {
+        const p0 = pts[(i + pts.length - 1) % pts.length], p1 = pts[i], p2 = pts[(i + 1) % pts.length], p3 = pts[(i + 2) % pts.length];
+        d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d + ' Z';
+    };
+    const draw = () => {
+      body.setAttribute('d', outline(1));
+      seam.setAttribute('d', outline(0.72));
+      lab.setAttribute('transform', `translate(${(B.cx + (B.br - B.bl) * 0.25).toFixed(1)} ${(B.cy - B.bt * 0.3).toFixed(1)})`);
+    };
+    draw();
+    gsap.set(bun, { opacity: 0 });
+    tl.to(bun, { opacity: 1, duration: 0.3 }, 0.5);
+    const shape = (vars, at, d = 0.45, ease = 'power2.inOut') => tl.to(B, { ...vars, duration: d, ease, onUpdate: draw }, at);
+
+    // Nikita, cut between spots rather than walking through things
+    const left = nik(400, 'push', { eyes: 'open', mouth: 'neutral', brows: 'annoyed' });
+    show(left, 0.4);
+    // 1. wind up, and shove it into the window: it squeezes in, and bulges out the right side
+    tl.to(left.root, { x: -18, duration: 0.3, ease: 'power2.out' }, 1.5);
+    tl.to(left.root, { x: 500, duration: 0.55, ease: 'power3.in' }, 1.8);
+    shape({ cx: (CW.x0 + CW.x1) / 2 + 40, cy: 540, rx: 236, ry: 110 }, 1.85, 0.5, 'power3.in');
+    shape({ bl: -40, br: 70, bt: 26, sq: 0.6 }, 2.3, 0.35, 'back.out(3)');
+    left.expr(tl, { eyes: 'closed', mouth: 'grin', brows: 'annoyed' }, 1.85);
+    meter(0, 208, 1.9, 0.6);
+    // 2. he goes round to the right and shoves the bulge back: it pops out the left and the top
+    hide(left, 2.9);
+    const right = nik(1520, 'push', { flip: true, eyes: 'open', mouth: 'frown', brows: 'annoyed' });
+    show(right, 3.0, 0.2);
+    tl.to(right.root, { x: 14, duration: 0.25, ease: 'power2.out' }, 3.1);
+    tl.to(right.root, { x: -20, duration: 0.35, ease: 'power3.in' }, 3.35);
+    shape({ cx: (CW.x0 + CW.x1) / 2 - 40, br: -36, bl: 78, bt: 40, sq: 0.7 }, 3.45, 0.4, 'back.out(3)');
+    right.expr(tl, { eyes: 'closed', mouth: 'grin' }, 3.4);
+    meter(208, 214, 3.45, 0.4);
+    // 3. the bear hug: arms round it, everything squeezed in at once
+    hide(right, 4.2);
+    const hug = nik(1220, 'hug', { eyes: 'closed', mouth: 'grin', brows: 'annoyed' });
+    show(hug, 4.3, 0.2);
+    shape({ cx: (CW.x0 + CW.x1) / 2, cy: (CW.y0 + CW.y1) / 2, bl: 0, br: 0, bt: 0, sq: 0, rx: (CW.x1 - CW.x0) / 2 - 8, ry: (CW.y1 - CW.y0) / 2 - 6 }, 4.5, 0.7, 'power3.inOut');
+    tl.to(hug.root, { scaleX: 0.94, transformOrigin: '50% 100%', duration: 0.15, yoyo: true, repeat: 3 }, 4.5);
+    meter(214, 199, 4.6, 0.6);
+    // the beat: it fits. 199k, green. He looks at the room, pleased with himself.
+    tl.call(() => { num.textContent = '199k / 200k'; fill.setAttribute('style', 'fill: #8fe3a2'); }, null, 5.25);
+    hug.expr(tl, { eyes: 'open', mouth: 'smile', brows: 'raised' }, 5.3);
+    // 4. boing: it springs out, the same size as before, up onto the terminal's roof, and throws him
+    shape({ cx: TX + TW / 2, cy: TY - 96, rx: 236, ry: 100, sq: 0 }, 6.4, 0.55, 'back.out(1.8)');
+    shape({ sq: 1 }, 6.95, 0.12, 'power2.out');
+    shape({ sq: 0 }, 7.07, 0.5, 'elastic.out(1, 0.4)');
+    meter(199, 243, 6.4, 0.25);
+    tl.to(hug.root, { x: -180, y: -90, rotation: -50, transformOrigin: '50% 100%', opacity: 0, duration: 0.35, ease: 'power2.out' }, 6.45);
+    hug.expr(tl, { eyes: 'wide', mouth: 'frown', brows: 'raised' }, 6.45);
+    // flat on his back on the floor, feet toward the terminal
+    const flat = nik(820, 'down', { eyes: 'wide', mouth: 'frown', brows: 'raised' });
+    gsap.set(flat.root, { rotation: -90, svgOrigin: `820 ${FLOOR}`, y: -46 });
+    tl.fromTo(flat.root, { opacity: 0, y: -110 }, { opacity: 1, y: -46, duration: 0.35, ease: 'bounce.out' }, 6.75);
+    refuse(6.9);
+    Object.assign(parts, { f: flat });
+    return parts;
+  }
 
   if (v === 'suitcase') {
     // stuffed in, sat on, bounced on: the sides bulge and the lid bursts

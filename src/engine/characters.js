@@ -10,10 +10,12 @@ import { el, g as group, p as path, inkFor } from './draw.js';
     pose          'sit' (upper body) | 'stand' | 'lie'
     arms          'phone' | 'phoneLow' | 'phoneHigh' | 'table' | 'cross' | 'point' | 'fork' | 'down' | 'open'
                   | 'push' (both arms forward to the right, at chest height) | 'up' (both hands over the head)
+                  | 'hug' (arms wide around something big)
     hair          'short' | 'messy' | 'long' | 'bun' | 'curly'
     hairColor, skin, outfit ('hoodie'|'shirt'|'sweater'|'dress'|'blazer'), color
     glasses       boolean
-    beard         a colour: a short full beard and moustache (none when left out)
+    beard         a colour: a very short beard and moustache (none when left out); beardGrey greys the chin
+    inner         a colour: an open hoodie, the T-shirt showing between the zip edges
     slim          narrower body and arms
     lashes        eyelashes and a touch of blush
     flip          mirror horizontally (faces the other way for 'point')
@@ -66,14 +68,18 @@ function hairFront(g, style, color) {
   }
 }
 
-function outfit(g, kind, color, skin) {
+function outfit(g, kind, color, skin, inner) {
   // neck
   path(g, 'M-10 -32 V-4 H10 V-32', '', fillInk(skin));
   // torso
   path(g, 'M-12 -8 C-42 -6 -60 6 -62 42 L-64 124 H64 L62 42 C60 6 42 -6 12 -8 Z', '', fillInk(color));
   if (kind === 'hoodie') {
     path(g, 'M-28 -10 C-34 -30 34 -30 28 -10', '', fillInk(color));
-    path(g, 'M-8 2 v26 M8 2 v26', '', { ...INK, 'stroke-width': 2 });
+    if (inner) {
+      // worn open: the T-shirt shows between the two zip edges
+      path(g, 'M-15 -8 C-6 -2 6 -2 15 -8 L11 120 H-11 Z', '', fillInk(inner));
+      path(g, 'M-15 -7 L-11 120 M15 -7 L11 120', '', { style: 'fill: none; stroke: #8c8c90', 'stroke-width': 2, 'stroke-linecap': 'round' });
+    } else path(g, 'M-8 2 v26 M8 2 v26', '', { ...INK, 'stroke-width': 2 });
     path(g, 'M-30 84 H30 L24 108 H-24 Z', '', { ...fillInk('none'), 'stroke-width': 2 });
   }
   if (kind === 'shirt' || kind === 'blazer') {
@@ -127,6 +133,11 @@ function arms(g, kind, color, skin) {
     limb(g, `M${L[0]} ${L[1]} Q10 44 70 30`, color); hand(g, 74, 30, skin);
     limb(g, `M${R[0]} ${R[1]} Q76 26 98 40`, color); hand(g, 102, 42, skin);
   }
+  if (kind === 'hug') {
+    // both arms wide around something big in front of him
+    limb(g, `M${L[0]} ${L[1]} Q-118 30 -96 92`, color); hand(g, -92, 96, skin);
+    limb(g, `M${R[0]} ${R[1]} Q118 30 96 92`, color); hand(g, 92, 96, skin);
+  }
   if (kind === 'up') {
     limb(g, `M${L[0]} ${L[1]} Q-74 -40 -44 -118`, color); hand(g, -44, -122, skin);
     limb(g, `M${R[0]} ${R[1]} Q74 -40 44 -118`, color); hand(g, 44, -122, skin);
@@ -176,7 +187,7 @@ export function figure(parent, opts = {}) {
     x = 0, y = 0, s = 1, pose = 'sit', arms: armKind = 'table', hair = 'short',
     hairColor = PALETTE.hair.dark, skin = PALETTE.skin[0], outfit: kind = 'shirt',
     color = PALETTE.cloth.slate, glasses = false, flip = false, slim = false, lashes = false,
-    eyes = 'open', mouth = 'neutral', brows = 'neutral', beard = null,
+    eyes = 'open', mouth = 'neutral', brows = 'neutral', beard = null, beardGrey = null, inner = null,
   } = opts;
   const wrap = group(parent, { 'data-figure': '' });
   const root = group(wrap, { transform: `translate(${x} ${y}) scale(${flip ? -s : s} ${s})` });
@@ -192,7 +203,7 @@ export function figure(parent, opts = {}) {
   }
   let phone = null;
   if (pose !== 'lie') {
-    outfit(body, kind, color, skin);
+    outfit(body, kind, color, skin, inner);
     phone = arms(body, armKind, color, skin).phone;
   }
   const head = group(root, { 'data-head': '' });
@@ -200,9 +211,12 @@ export function figure(parent, opts = {}) {
   path(head, 'M-30 -68 q-10 2 -7 15 q3 6 9 4 M30 -68 q10 2 7 15 q-3 6 -9 4', '', fillInk(skin));
   path(head, 'M-31 -70 C-31 -106 31 -106 31 -70 C31 -44 18 -27 0 -25 C-18 -27 -31 -44 -31 -70 Z', '', fillInk(skin));
   if (beard) {
-    // a short beard that follows the jaw and chin closely, and a moustache; the mouth stays visible on top
-    path(head, 'M-31 -64 C-30 -44 -18 -27 0 -24 C18 -27 30 -44 31 -64 C27 -55 22 -50 14 -49 C8 -51 -8 -51 -14 -49 C-22 -50 -27 -55 -31 -64 Z', '', fillInk(beard));
-    path(head, 'M-15 -49 C-10 -56 -3 -55 0 -52 C3 -55 10 -56 15 -49 C8 -50 -8 -50 -15 -49 Z', '', fillInk(beard));
+    // a very short beard (a few days' growth): a thin band along the jaw and chin, a thin moustache;
+    // the mouth stays visible on top
+    // filled solid, no light edge: along the jaw, full around the mouth and chin
+    path(head, 'M-31 -64 C-31 -44 -18 -24 0 -22 C18 -24 31 -44 31 -64 C28 -54 24 -50 18 -50 C14 -56 6 -58 0 -55 C-6 -58 -14 -56 -18 -50 C-24 -50 -28 -54 -31 -64 Z', '', { style: `fill: ${beard}; stroke: ${beard}`, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
+    // grey coming in on the chin
+    if (beardGrey) path(head, 'M-10 -33 C-8 -25 8 -25 10 -33 C6 -30 -6 -30 -10 -33 Z', '', { style: `fill: ${beardGrey}; stroke: none` });
   }
   const parts = face(head, { glasses, lashes });
   hairFront(head, hair, hairColor);
