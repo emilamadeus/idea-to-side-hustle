@@ -18,9 +18,8 @@ import { nikitaScene } from './nikita.js';
                  read top to bottom, then the right code.
     Nikita     : the desk, chat and tree step aside for Nikita and his terminal (200k context). His
                  CLAUDE.md is 240k; Claude Code warns at startup, the API refuses (prompt is too
-                 long), and after /compact all that is left is a sticky note on his forehead. Four
-                 versions of the gag in src/slides/nikita.js, picked by ?suitcase / ?sofa / ?vacuum /
-                 ?stomp in the address.
+                 long); Claude compacts, and the important sections end up in a basket
+                 (src/slides/nikita.js).
     several    : the block splits: CLAUDE.md shrinks to an index and docs/ appears where the
                  block was. A nested src/CLAUDE.md opens under src/ (the rows below slide down one).
                  It reads three docs; the moment it enters src/, the nested file loads by itself
@@ -417,7 +416,7 @@ export default {
 
       if (i === 3) {
         // Nikita: a 240k CLAUDE.md and a 200k context. The desk, the chat and the file tree step aside
-        // for him and his terminal; the gag is one of four (src/slides/nikita.js, ?suitcase …)
+        // for him and his terminal (src/slides/nikita.js); the case list stays
         tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree].filter(Boolean), { opacity: 0, duration: 0.3 }, 0); // the case list stays
         P.nik = nikitaScene(tl, svg);
       }
