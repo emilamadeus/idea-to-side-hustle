@@ -50,6 +50,38 @@ export function applyTheme(t) {
 }
 
 // ---------- the vote ----------
+// Voting throws a log of firewood: it leaves the top of the phone, and a moment later it comes up
+// out of the bottom of the TV with your name and lands on that design's woodpile (prototypes.js).
+// Swipe the picture up, or tap the button. The vote is sent as the log leaves the screen.
+const throwCss = document.createElement('style');
+throwCss.textContent = `
+  .v-card { touch-action: pan-x; }
+  .v-log { position: fixed; z-index: 60; width: 150px; height: 56px; margin: -28px 0 0 -75px; pointer-events: none; will-change: transform; }
+  .v-hint { margin-top: 14px; font: 700 11px var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: #9c8670; }
+`;
+document.head.append(throwCss);
+const LOG_SVG = `<svg viewBox="0 0 150 56"><g stroke="#1a120c" stroke-width="3" stroke-linejoin="round">
+  <path d="M18 8 H128 A20 20 0 0 1 128 48 H18 A12 20 0 0 1 18 8 Z" fill="#8a5a3a"/>
+  <path d="M34 18 C54 15 72 20 96 17 M30 38 C52 40 76 35 104 39" fill="none" stroke="#5e3c25" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="128" cy="28" rx="13" ry="20" fill="#e9c98f"/>
+  <ellipse cx="128" cy="28" rx="7" ry="11" fill="none" stroke="#b8894f" stroke-width="2.2"/>
+  <circle cx="128" cy="28" r="2.4" fill="#b8894f" stroke="none"/></g></svg>`;
+function throwLog(card, fast) {
+  const r = $('.v-shot', card).getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const log = document.createElement('div');
+  log.className = 'v-log';
+  log.innerHTML = LOG_SVG;
+  log.style.left = `${x}px`; log.style.top = `${y}px`;
+  document.body.append(log);
+  const out = -(y + 120), spin = -(300 + Math.random() * 220), T = fast ? 420 : 620;
+  log.animate([
+    { transform: 'translateY(0) scale(.2) rotate(0deg)', opacity: 0, easing: 'ease-out' },
+    { transform: 'translateY(8px) scale(1.15) rotate(-8deg)', opacity: 1, offset: 0.25, easing: 'cubic-bezier(.45,0,.85,.4)' },
+    { transform: `translateY(${out}px) scale(.8) rotate(${spin}deg)`, opacity: 1 },
+  ], { duration: T + 160, fill: 'forwards' }).onfinish = () => log.remove();
+  return T + 60; // about when it leaves the top edge
+}
 let vote = { phase: 'idle' }, offset = 0, lastPhase = 'idle', voted = false, changing = false, revealTimer = null, tick = null;
 const ui = {};
 function build() {
@@ -59,6 +91,7 @@ function build() {
     <div class="v-head"><p class="v-eye">Stem nå</p><h2>Velg visuell retning</h2><p>Den som vinner, blir ekte.</p></div>
     <div class="v-track"></div>
     <div class="v-dots"></div>
+    <p class="v-hint">Sveip bildet opp for å kaste</p>
     <div class="v-done hide">
       <svg class="v-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
       <h3>Stemmen er sendt.</h3>
@@ -69,6 +102,7 @@ function build() {
   ui.vote = v;
   ui.track = $('.v-track', v);
   ui.dots = $('.v-dots', v);
+  ui.hint = $('.v-hint', v);
   ui.done = $('.v-done', v);
   ui.bars = $('.v-bars', v);
   LANDINGS.forEach((l) => {
@@ -79,6 +113,7 @@ function build() {
     c.innerHTML = `<div class="v-shot"></div><div class="v-name">${l.name}</div><button class="v-btn" type="button">Stem på ${l.name}</button>`;
     $('.v-shot', c).append(shot(l.key));
     $('.v-btn', c).addEventListener('click', () => cast(l.key, c));
+    flick(c, l.key);
     ui.track.append(c);
     const d = document.createElement('i'); ui.dots.append(d);
     const b = document.createElement('div');
@@ -106,14 +141,27 @@ function build() {
   ui.reveal = r;
 }
 
-function cast(key, card) {
-  if (vote.phase !== 'open') return;
+let throwing = false;
+function cast(key, card, fast = false) {
+  if (vote.phase !== 'open' || throwing) return;
+  throwing = true;
   navigator.vibrate?.(30);
-  window.vedSend?.({ type: 'vote', choice: key });
-  vote.mine = key;
   card.classList.add('lift');
-  setTimeout(() => card.classList.add('fly'), 260);
-  setTimeout(() => { card.classList.remove('lift', 'fly'); voted = true; changing = false; render(); }, 950);
+  const out = throwLog(card, fast);
+  // sent as the log leaves the top of the phone, so the TV's log comes up right after
+  setTimeout(() => { window.vedSend?.({ type: 'vote', choice: key }); vote.mine = key; navigator.vibrate?.(15); }, out);
+  setTimeout(() => { card.classList.remove('lift'); throwing = false; voted = true; changing = false; render(); }, out + 380);
+}
+// swipe the picture up to throw (a quick flick throws faster)
+function flick(card, key) {
+  let y0 = 0, x0 = 0, t0 = 0, on = false;
+  card.addEventListener('pointerdown', (e) => { if (e.target.closest('.v-btn')) return; on = true; y0 = e.clientY; x0 = e.clientX; t0 = performance.now(); });
+  card.addEventListener('pointerup', (e) => {
+    if (!on) return; on = false;
+    const dy = e.clientY - y0, dx = e.clientX - x0, dt = performance.now() - t0;
+    if (dy < -45 && Math.abs(dy) > Math.abs(dx) * 1.3) cast(key, card, dt < 220);
+  });
+  card.addEventListener('pointercancel', () => { on = false; });
 }
 
 // sudden death: each tap is an axe chop
@@ -161,6 +209,7 @@ function render() {
     const showDone = (voted || vote.mine) && !changing;
     ui.track.classList.toggle('hide', !!showDone);
     ui.dots.classList.toggle('hide', !!showDone);
+    ui.hint.classList.toggle('hide', !!showDone);
     ui.done.classList.toggle('hide', !showDone);
     const total = Object.values(vote.tally || {}).reduce((a, b) => a + b, 0);
     [...ui.bars.children].forEach((b) => {

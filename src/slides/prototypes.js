@@ -18,7 +18,8 @@ const ROWX = (k) => ROW0 + k * (CARDW + GAP), ROWY = 280, PILE_Y = 572, COUNT_Y 
     0. Asked for four real proposals for the site.
     1. They flip past one at a time: Skog, Nordisk enkel, Rask levering, Varm peis.
     2. The room votes on their phones (ved.atladeus.com). Or press S: no vote, all four go straight
-       into a 15-second sudden death (it finishes on its own; the next click moves on). Each vote is a log that arcs up from the
+       into a 15-second sudden death (it finishes on its own; the next click moves on). Each vote is a log thrown up off a phone
+       (ved/public/js/vote.js): it comes up out of the room below the frame with the thrower's name, and arcs up from the
        bottom edge onto a woodpile under its design; the leader glows and grows a little.
     3. Closed. A tie becomes a 15-second sudden death: phones chop, chips fly onto the piles, a
        countdown runs. Then three go in the bin and the winner is stamped VALGT. No votes (or no
@@ -95,7 +96,7 @@ export default {
       const side = left === 0 ? 0 : (left % 2 ? 1 : -1) * Math.ceil(left / 2);
       return { dx: side * 20 + (row % 2 ? 10 : 0) * (cap % 2 ? 0 : 1), dy: -row * 17 };
     };
-    function addLog(key, animate = true) {
+    function addLog(key, animate = true, name = '') {
       const p = P.piles?.find((q) => q.key === key);
       if (!p) return;
       const { dx, dy } = slot(p.n++);
@@ -104,17 +105,22 @@ export default {
       D.el('circle', { cx: 0, cy: 0, r: 9, style: `fill: #c9935a; stroke: #1a120c; stroke-width: 2.4` }, l);
       D.el('circle', { cx: 0, cy: 0, r: 3.4, style: 'fill: none; stroke: #8a5a34; stroke-width: 2' }, l);
       p.logs.push(l);
-      p.count.textContent = p.n;
-      if (!animate) { gsap.set(l, { x, y }); return; }
-      // it rises from the room (the bottom edge) and arcs onto the pile, spinning, then settles
-      const sx = 200 + Math.random() * 1200, s = { t: 0 }, peak = 380 + Math.random() * 90;
+      if (!animate) { p.count.textContent = p.n; gsap.set(l, { x, y }); return; }
+      // (between the help line and the title block) thrown up off a phone, it comes up out of the room (from below the frame), arcs onto the
+      // pile spinning, and settles; the thrower's name rides beside it and fades once it lands
+      const sx = 650 + Math.random() * 500, s = { t: 0 }, peak = 500 + Math.random() * 40, Y0 = 960; // the arc stays under the cards
+      const top = Math.min(peak, y - 10), cy = top - Math.sqrt((top - Y0) * (top - y));
       const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360);
-      gsap.set(l, { x: sx, y: 880, rotation: 0, opacity: 0 });
-      gsap.to(l, { opacity: 1, duration: 0.15 });
-      gsap.to(s, { t: 1, duration: 1.05, ease: 'power1.inOut', onUpdate: () => {
-        const t = s.t, ex = sx + (x - sx) * t, ey = 880 + (y - 880) * t - 4 * (880 - peak) * t * (1 - t) * 0.9;
+      gsap.set(l, { x: sx, y: Y0, rotation: 0, opacity: 1 });
+      const tag = name ? D.text(svg, sx, Y0 - 22, name, 'vn', { 'text-anchor': 'middle', 'data-bg': '', style: 'font: 800 20px var(--font-display); fill: var(--fg)' }) : null;
+      gsap.to(s, { t: 1, duration: 1.15, ease: 'power1.inOut', onUpdate: () => {
+        // a curve whose highest point is `peak` (under the cards), whatever the pile's height
+        const t = s.t, ex = sx + (x - sx) * t, ey = (1 - t) * (1 - t) * Y0 + 2 * t * (1 - t) * cy + t * t * y;
         gsap.set(l, { x: ex, y: ey, rotation: spin * t });
+        if (tag) { tag.setAttribute('x', ex.toFixed(1)); tag.setAttribute('y', (ey - 22).toFixed(1)); }
       }, onComplete: () => {
+        if (tag) gsap.to(tag, { opacity: 0, duration: 0.5, delay: 0.5, onComplete: () => tag.remove() });
+        p.count.textContent = p.logs.length; // counted when it lands
         gsap.fromTo(l, { scaleY: 0.7, scaleX: 1.2 }, { scaleY: 1, scaleX: 1, duration: 0.35, ease: 'elastic.out(1.2, 0.5)', transformOrigin: '50% 100%' });
         puff(x, y + 9);
         gsap.fromTo(p.count, { scale: 1.35, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
@@ -250,7 +256,7 @@ export default {
     window.addEventListener('keydown', onKey);
     const offRelay = onRelay((m) => {
       if (!P.live) return;
-      if (m.type === 'voted') { addLog(m.choice); if (m.prev) removeLog(m.prev); }
+      if (m.type === 'voted') { addLog(m.choice, true, m.p?.name || ''); if (m.prev) removeLog(m.prev); }
       if (m.type === 'chopped') chip(m.choice);
       if (m.type === 'vote-state' && m.vote.phase === 'sudden') { sudden(m.vote); chopCounts(m.vote); }
       if (m.type === 'vote-state' && m.vote.phase === 'closed' && m.vote.winner && (P.step === 3 || P.suddenOnly)) runFinale(m.vote.winner);

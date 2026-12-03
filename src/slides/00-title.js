@@ -7,8 +7,9 @@ const SITE = import.meta.env.VITE_VED_SITE || 'https://ved.atladeus.com';
 /*
   Title, in two states. Particles swirl outside the frame. Zones (1600×900 frame):
   - The room's orbit: an ellipse (cx 800, cy 430, rx 770, ry 270; y 160–700), drawn as a faint
-    dashed ring. Everyone who joins becomes a named glowing mote on it: a small burst where it
-    lands, then it orbits. Names sit outside the ring. The phones' lobby (ved/public/js/lobby.js)
+    dashed ring. Everyone who joins becomes a named glowing mote on it: it leaves their phone
+    (up off the top), comes up out of the room below the frame, rides the ring from its lowest
+    point to its place and lands with a flash, then it orbits. Names sit outside the ring. The phones' lobby (ved/public/js/lobby.js)
     shows the same room in the same colours, with the count in the middle.
   - Step 0, arrival: inside the ring, "Bli med" + the address (y 215), a 300 px QR code
     (x 650–950, y 235–535, about 35 cm on the 100" TV) and a large live count (y 612).
@@ -94,7 +95,7 @@ export default {
     let spin = 0;
     let shown = 0;
     const setCount = () => {
-      const n = motes.size;
+      const n = [...motes.values()].filter((m) => !m.fly).length; // one still on its way counts when it lands
       if (n === shown) return;
       bigNum.textContent = n; smallNum.textContent = n;
       if (n > shown && shown > 0) {
@@ -106,7 +107,18 @@ export default {
     const layout = () => { [...motes.values()].sort((a, b) => a.n - b.n).forEach((m, i, all) => { m.target = (i / all.length) * Math.PI * 2; }); };
     const place = (m) => {
       const a = spin + m.off - Math.PI / 2;
-      const x = O.cx + O.rx * Math.cos(a), y = O.cy + O.ry * Math.sin(a);
+      let x = O.cx + O.rx * Math.cos(a), y = O.cy + O.ry * Math.sin(a);
+      if (m.fly) {
+        // joining: up out of the room (from below the frame) to the ring's lowest point, then
+        // along the ring, the short way round, to its place (never across the middle)
+        const f = m.fly;
+        if (f.rise < 1) { x = O.cx; y = 1150 + (O.cy + O.ry - 1150) * f.rise; }
+        else {
+          const d = ((((a - Math.PI / 2) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          const aa = Math.PI / 2 + d * f.ride;
+          x = O.cx + O.rx * Math.cos(aa); y = O.cy + O.ry * Math.sin(aa);
+        }
+      }
       m.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
       if (m.label) {
         const lx = Math.min(Math.max(x, 24 + m.w / 2), 1576 - m.w / 2) - x;
@@ -128,20 +140,23 @@ export default {
       place(m);
       setCount();
       if (!live) return;
-      // a small burst where it lands: sparks pull in, the mote pops, a ring flashes out
+      // it left a phone (ved/public/js/room.js shoots it up off the top): a moment later it comes
+      // up out of the room, rides the ring to its place, and lands with a flash
       const tl = ctx.tl();
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2, r = 70 + Math.random() * 40;
-        const s = D.el('circle', { r: 3.5, cx: Math.cos(a) * r, cy: Math.sin(a) * r, style: `fill: ${c}` }, g);
-        tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.15 }, k * 0.02);
-        tl.to(s, { attr: { cx: 0, cy: 0 }, duration: 0.55, ease: 'power3.in' }, 0.1 + k * 0.02);
-        tl.to(s, { opacity: 0, duration: 0.1, onComplete: () => s.remove() }, 0.62 + k * 0.02);
-      }
-      const flash = D.el('circle', { r: 8, style: `fill: none; stroke: ${c}; stroke-width: 3` }, g);
-      tl.fromTo(g.children[0], { attr: { r: 0 } }, { attr: { r: 20 }, duration: 0.6, ease: 'back.out(3)' }, 0.75);
-      tl.fromTo(dot, { attr: { r: 0 } }, { attr: { r: 9 }, duration: 0.6, ease: 'back.out(3)' }, 0.75);
-      tl.fromTo(flash, { attr: { r: 8 }, opacity: 1 }, { attr: { r: 60 }, opacity: 0, duration: 0.9, ease: 'power2.out', onComplete: () => flash.remove() }, 0.75);
-      if (label) tl.fromTo(label, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.9);
+      const a0 = spin + m.off - Math.PI / 2;
+      const d0 = Math.abs(((((a0 - Math.PI / 2) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const ride = 0.45 + (d0 / Math.PI) * 0.9;
+      m.fly = { rise: 0, ride: 0 };
+      place(m);
+      if (label) gsap.set(label, { opacity: 0 });
+      tl.to(m.fly, { rise: 1, duration: 0.85, ease: 'power2.out' }, 0.75);
+      tl.to(m.fly, { ride: 1, duration: ride, ease: 'power2.inOut' });
+      tl.call(() => { m.fly = null; setCount(); });
+      const land = tl.duration();
+      const flash = D.el('circle', { r: 8, opacity: 0, style: `fill: none; stroke: ${c}; stroke-width: 3` }, g);
+      tl.fromTo(g.children[0], { attr: { r: 20 } }, { attr: { r: 34 }, duration: 0.2, yoyo: true, repeat: 1, ease: 'power2.out' }, land);
+      tl.fromTo(flash, { attr: { r: 8 }, opacity: 1 }, { attr: { r: 60 }, opacity: 0, duration: 0.9, ease: 'power2.out', onComplete: () => flash.remove() }, land);
+      if (label) tl.to(label, { opacity: 1, duration: 0.5 }, land + 0.1);
     };
     ctx.tick(() => {
       spin += 0.0012;

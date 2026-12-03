@@ -24,6 +24,13 @@ css.textContent = `
   .room-go { width: 100%; border: 0; border-radius: 99px; padding: 16px; font: 800 18px var(--font-display); color: #1a0d07; background: linear-gradient(180deg, #ffb25e, #ff6a24); cursor: pointer; }
   .room-skip { margin-top: 12px; background: none; border: 0; color: #9c8670; font: 600 14px var(--font-display); cursor: pointer; }
   .room-me { display: grid; place-items: center; gap: 14px; }
+  /* joining: you leave the phone as your dot, up off the top, and land in the TV's ring */
+  .room-launch { position: fixed; inset: 0; z-index: 31; pointer-events: none; display: grid; place-items: center; }
+  .room-launch .me { display: grid; place-items: center; gap: 14px; will-change: transform; }
+  .room-launch .dot { width: 56px; height: 56px; border-radius: 50%; background: var(--c, #fff3e3); border: 3px solid #1a120c;
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--c, #fff3e3) 22%, transparent), 0 0 60px 14px var(--c, #fff3e3); transition: background .3s, box-shadow .3s; }
+  .room-launch b { font: 800 30px var(--font-display); letter-spacing: -.02em; color: var(--c, #fff3e3); transition: color .3s; }
+  .room-launch .trail { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c, #fff3e3); }
   .room-dot { width: 64px; height: 64px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 6px rgba(255,255,255,.06), 0 0 50px 10px var(--c); animation: r-pulse 1.8s ease-in-out infinite; }
   @keyframes r-pulse { 50% { transform: scale(1.12); } }
 
@@ -73,12 +80,47 @@ function askJoin() {
     <input type="text" maxlength="18" autocomplete="given-name" placeholder="Fornavn"><button class="room-go" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
   document.body.append(o);
   const input = $('input', o);
-  const go = (name) => { join(name.trim()); o.remove(); navigator.vibrate?.(20); };
+  const go = (name) => { join(name.trim()); launch(name.trim()); o.remove(); navigator.vibrate?.(20); };
   $('.room-go', o).addEventListener('click', () => go(input.value));
   $('.room-skip', o).addEventListener('click', () => go(''));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(input.value); });
 }
+// you, as your dot with your name, shrink out of the card and shoot up off the top of the phone;
+// the TV's dot comes up out of the room a moment later (00-title.js). The colour is the room's
+// colour for you, as soon as the relay has said who you are.
+function launch(name) {
+  const o = document.createElement('div');
+  o.className = 'room-launch';
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  o.innerHTML = `<div class="me"><div class="dot"></div><b>${esc(name)}</b></div>`;
+  document.body.append(o);
+  const me_ = $('.me', o), label = $('b', o);
+  const paint = () => { if (!me) return false; o.style.setProperty('--c', DOT[(me.n - 1) % DOT.length]); if (!name && me.name) label.textContent = me.name; return true; };
+  const poll = setInterval(() => { if (paint()) clearInterval(poll); }, 60);
+  const H = window.innerHeight;
+  me_.animate([
+    { transform: 'translateY(0) scale(.4)', opacity: 0, easing: 'ease-out' },
+    { transform: 'translateY(10px) scale(1.08)', opacity: 1, offset: 0.25, easing: 'ease-in-out' },
+    { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.4)' },
+    { transform: `translateY(${-H * 0.8}px) scale(.7)`, opacity: 1 },
+  ], { duration: 1100, fill: 'forwards' });
+  // a short trail of sparks behind it on the way up
+  launching = true;
+  setTimeout(() => { launching = false; if (pendingWelcome) { welcome(pendingWelcome); pendingWelcome = null; } }, 1500);
+  setTimeout(() => {
+    for (let k = 0; k < 7; k++) setTimeout(() => {
+      const t = document.createElement('i');
+      t.className = 'trail';
+      o.append(t);
+      t.animate([{ transform: `translateY(${-H * 0.12 * k}px) scale(1)`, opacity: 0.8 }, { transform: `translateY(${-H * 0.12 * k + 30}px) scale(.2)`, opacity: 0 }], { duration: 600, fill: 'forwards' });
+    }, k * 55);
+  }, 560);
+  navigator.vibrate?.([10, 40, 30]);
+  setTimeout(() => { clearInterval(poll); o.remove(); }, 1500);
+}
+let launching = false, pendingWelcome = null;
 function welcome(m) {
+  if (launching) { pendingWelcome = m; return; } // after your dot has left the phone
   const o = document.createElement('div');
   o.className = 'room-join';
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

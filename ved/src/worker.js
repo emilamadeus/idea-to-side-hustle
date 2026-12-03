@@ -17,7 +17,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck: sudden-start skips the vote: all four go straight into a 15-second sudden death.
     deck: theme-set { theme } sets the look by hand (the presenter console's Design switch).
     phone → { type: 'vote', choice } · { type: 'chop', choice }
-    deck  ← { type: 'vote-state', vote } on every change · { type: 'voted', choice, prev } ·
+    deck  ← { type: 'vote-state', vote } on every change · { type: 'voted', choice, prev, p } ·
             { type: 'chopped', choice }
   The room (the talk's audience):
     phone → { type: 'join', name }            first name, optional; a word filter keeps the screen clean;
@@ -558,7 +558,7 @@ export class Room {
       if (prev === m.choice) return;
       v.votes[a.voter] = m.choice;
       this.note(a.voter, { vote: m.choice });
-      this.send('deck', { type: 'voted', choice: m.choice, prev });
+      this.send('deck', { type: 'voted', choice: m.choice, prev, p: this.people[a.voter] ? this.who(a.voter) : null }); // p: the log carries the thrower's name on the TV
       await this.saveVote();
     }
     if (m.type === 'chop' && v.phase === 'sudden' && v.contenders.includes(m.choice) && Date.now() < v.endsAt) {
