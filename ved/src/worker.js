@@ -183,7 +183,8 @@ export class Room {
       this.alert = (await ctx.storage.get('alert')) ?? null;         // survives hibernation between alarm and tap
       this.watchNames = (await ctx.storage.get('watchNames')) ?? null;
       this.where = (await ctx.storage.get('where')) ?? '';
-      this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false; // html-deck's finale gave every phone the talk (stays, for later)
+      this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false;
+      this.deckSheet = (await ctx.storage.get('deckSheet')) ?? 0; // html-deck's finale gave every phone the talk (stays, for later)
       this.g = (await ctx.storage.get('game')) ?? null;               // the running room game (price, bug, clicker, arena)
       this.price = (await ctx.storage.get('price')) ?? 129;
       this.talk = (await ctx.storage.get('talk')) ?? false;           // the talk has started: phones show the tip list
@@ -333,6 +334,9 @@ export class Room {
       this.sheet = { n: Number(m.n) || 0, total: Number(m.total) || 0, part: clean(m.part, 30), title: clean(m.title, 60) };
       await this.ctx.storage.put('sheet', this.sheet);
       this.send('cust', { type: 'sheet', sheet: this.sheet });
+      // the talk on the phones belongs to the sheet that opened it: any other sheet takes it away
+      // (also if that sheet's own deck-close never came: a closed tab, an older deck page)
+      if (this.deckOpen && this.sheet.n !== this.deckSheet) await this.setDeckOpen(false);
       // the talk moved on: whatever the break was, it is over
       if (this.pause?.on) await this.pauseOff();
     }
@@ -383,12 +387,9 @@ export class Room {
       this.recapOn = true; await this.ctx.storage.put('recapOn', true);
       this.eachPhone((ws, v) => { if (v && this.people[v]) ws.send(JSON.stringify({ type: 'recap', facts: this.recapFor(v) })); });
     }
-    if (m.type === 'deck-open' || m.type === 'deck-close') {
-      this.deckOpen = m.type === 'deck-open'; await this.ctx.storage.put('deckOpen', this.deckOpen);
-      this.send('cust', { type: m.type });
-    }
+    if (m.type === 'deck-open' || m.type === 'deck-close') await this.setDeckOpen(m.type === 'deck-open');
     if (m.type === 'people-reset') {
-      this.deckOpen = false; await this.ctx.storage.put('deckOpen', false); this.send('cust', { type: 'deck-close' });
+      await this.setDeckOpen(false);
       this.recapOn = false; await this.ctx.storage.put('recapOn', false);
       // a new run: the room, the talk's start and the tip list all go
       this.talk = false; this.tips = []; this.questions = [];
@@ -406,6 +407,7 @@ export class Room {
     }
     // a fresh deck page: the games it simulated died with the old page, and it starts unpaused
     if (m.type === 'deck-boot') {
+      if (this.deckOpen) await this.setDeckOpen(false); // a fresh deck page: the phones' copy goes too
       if (this.g?.kind === 'arena') { this.g = null; await this.saveGame(); this.send('cust', { type: 'arena-end', winner: '', name: '' }); }
       if (this.g?.kind === 'tio') { this.g = null; await this.saveGame(); this.send('cust', { type: 'tio-end', winner: '', name: '', ranks: [] }); }
       if (this.g?.kind === 'mc') { this.g = null; await this.saveGame(); this.send('cust', { type: 'mc-end', name: '' }); }
@@ -924,6 +926,14 @@ export class Room {
     return { on: true, left: Math.max(0, p.until - Date.now()) };
   }
   roster() { return Object.keys(this.people).map((v) => this.person(v)).sort((a, b) => a.n - b.n); }
+  // the talk itself on every phone (html-deck's finale): open while the talk stays on that sheet
+  async setDeckOpen(on) {
+    this.deckOpen = on;
+    this.deckSheet = on ? (this.sheet?.n ?? 0) : 0;
+    await this.ctx.storage.put('deckOpen', on);
+    await this.ctx.storage.put('deckSheet', this.deckSheet);
+    this.send('cust', { type: on ? 'deck-open' : 'deck-close' });
+  }
   eachPhone(fn) {
     for (const ws of this.ctx.getWebSockets('cust')) { const a = ws.deserializeAttachment() || {}; try { fn(ws, a.voter); } catch {} }
   }
