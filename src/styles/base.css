@@ -236,6 +236,10 @@ body.room-on .title-block .tb-room b { color: #1a120c; font-size: calc(var(--u) 
 /* zoom-out view: the slide layer steps aside; the panels live in the 3D stage */
 .slides, .deco, .backdrop, .hud-progress { transition: opacity .3s; }
 body.zoom-open .slides, body.zoom-open .deco, body.zoom-open .backdrop, body.zoom-open .hud-progress { opacity: 0; pointer-events: none; }
+/* nothing in the hidden slide may catch the pointer in the zoom-out, not even an element a slide
+   switched on inline (7 spec's live spec frame, 44 projects' site frame): it would swallow the
+   scroll and the clicks meant for the panels */
+body.zoom-open .slides * { pointer-events: none !important; }
 .zoom-tip { position: fixed; z-index: 50; transform: translate(-50%, calc(-100% - 22px)); pointer-events: none;
   padding: 8px 14px; border-radius: 10px; background: rgba(15, 10, 7, .9); border: 2px solid var(--accent);
   font: 700 18px var(--font-display); color: var(--fg); white-space: nowrap; opacity: 0; transition: opacity .2s; }
