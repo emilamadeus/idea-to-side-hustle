@@ -32,12 +32,12 @@ export function phoneView(deck) {
 
   const back = document.createElement('button');
   back.className = 'pv-back zoom-ui';
-  back.textContent = '← Alle ark';
+  back.textContent = '← Alle slides';
   back.hidden = true;
   back.addEventListener('click', (e) => { e.stopPropagation(); deck.zoom.out(); });
   const hint = document.createElement('div');
   hint.className = 'pv-hint';
-  hint.textContent = 'Knip for å zoome · trykk på et ark';
+  hint.textContent = 'Knip for å zoome · trykk på en slide';
   hint.style.opacity = 0;
   document.body.append(back, hint);
 
@@ -51,7 +51,7 @@ export function phoneView(deck) {
   const turn = document.createElement('div');
   turn.className = 'pv-hint';
   turn.style.cssText = 'top: calc(84px + env(safe-area-inset-top)); bottom: auto; opacity: 0';
-  turn.textContent = 'Snu telefonen for større ark';
+  turn.textContent = 'Snu telefonen for større bilde';
   document.body.append(turn);
   gsap.ticker.add(() => {
     const out = !!deck.zoom.level;
@@ -63,7 +63,7 @@ export function phoneView(deck) {
   });
 
   // ?open=<id> (a card in Grepene, ved/public/js/grepene.js): straight onto that sheet, step by
-  // step from its start; "← Alle ark" still leads out to the whole talk
+  // step from its start; "← Alle slides" still leads out to the whole talk
   const open = new URLSearchParams(location.search).get('open');
   const at = open ? deck.defs.findIndex((d) => d.id === open) : -1;
   if (at >= 0) { if (deck.index !== at) deck.go(at, 0, { dir: 1, swap: true }); return; }
