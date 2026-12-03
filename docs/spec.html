@@ -36,6 +36,9 @@ HOW TO UPDATE
                file paths and traps here.
     updated    ISO date of last change to this task.
 - Mark "done" only after verifying in the browser, not after writing code.
+- Every task has a "✻ prompt" button: it copies «Sjekk status på <id> i spec.html og fortsett
+  derfra.» Keep each task's status, blocker and next action current enough that an agent given
+  only that line can pick the task up.
 - Add one entry to "log" per working session: date + what changed, plain words.
 - Update "project.updated" on every edit.
 - Writing rules from CLAUDE.md apply here too: plain, specific, no filler.
@@ -116,6 +119,7 @@ HOW TO UPDATE
     {"id":"R2","title":"Full run-through","group":"R","status":"todo","owner":"Speaker","deps":["F6"],"summary":"Timed run with presenter console and notes.","details":"","next":"","agent":"","updated":"2026-12-03"}
   ],
   "log": [
+    {"date":"2026-12-03","text":"Every task in this spec now has a ✻ prompt button next to Copy status: it copies «Sjekk status på <id> i spec.html og fortsett derfra.», the same thing 7 spec teaches, so the live spec on its last step is a real example. The Grepene card for the spec uses the same line."},
     {"date":"2026-12-03","text":"Spec brought up to date: every built slide marked done with what it is now (number and file), the room's features, the after-lunch sheet, Grepene and in-room/online added as tasks; dropped the offline build (internet at the venue); title, phone placement and speaker material closed."},
     {"date":"2026-12-03","text":"50 html-deck light-up: the relay keeps it while it runs (light in its state) and hands it to every phone that connects, so a woken, reloaded or new phone joins in on the beat at its place in the wave; light-off, a new run or a fresh deck page clears it. Tested with a joined, a reloaded and a new phone against a local relay."},
     {"date":"2026-12-03","text":"The I salen / På nett switch moved off the phone's main screen into the sheet that opens when you tap your name; the cell reads Du · nett for people on the network. Tested against a local relay."},
@@ -283,7 +287,7 @@ HOW TO UPDATE
 
   .task { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; box-shadow: var(--shadow); transition: border-color .2s; }
   .task.flash { border-color: var(--active); }
-  .row { display: grid; grid-template-columns: 22px 52px 1fr auto auto; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; }
+  .row { display: grid; grid-template-columns: 22px 52px 1fr auto auto auto; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; }
   .chev { color: var(--muted); transition: transform .2s; font-size: 12px; text-align: center; }
   .task.open .chev { transform: rotate(90deg); }
   .id { font: 500 12px var(--mono); color: var(--muted); }
@@ -302,6 +306,9 @@ HOW TO UPDATE
   }
   .copy:hover { color: var(--fg); border-color: var(--muted); }
   .copy.ok { color: var(--done); border-color: var(--done); }
+  /* one line for Claude: read this task's status in the spec and carry on from there (the 7 spec slide shows it) */
+  .copy.prompt { color: #ff9a5f; border-color: color-mix(in srgb, #ff9a5f 45%, transparent); white-space: nowrap; }
+  .copy.prompt:hover { color: #ffb380; border-color: #ff9a5f; }
 
   .body { display: none; padding: 0 16px 16px 100px; }
   .task.open .body { display: block; }
@@ -433,6 +440,8 @@ HOW TO UPDATE
     lines.push(`Owner: ${t.owner}. Updated ${t.updated}.`);
     return lines.join('\n');
   }
+  // the task's prompt: Claude reads the spec itself, so one line with the id is enough
+  function promptText(t) { return `Sjekk status på ${t.id} i spec.html og fortsett derfra.`; }
   function summaryText() {
     const by = (s) => tasks.filter((t) => eff(t) === s);
     const part = (s) => by(s).length ? `${LABEL[s]} (${by(s).length}): ${by(s).map((t) => t.title).join('; ')}` : '';
@@ -487,6 +496,7 @@ HOW TO UPDATE
         <span class="ttl">${esc(t.title)}<small>${esc(t.summary)}</small></span>
         <span class="pill s-${s}">${LABEL[s]}</span>
         <button class="copy" data-copy="${t.id}" title="Copy status for this task">Copy status</button>
+        <button class="copy prompt" data-prompt="${t.id}" title="Copy a prompt that starts an agent on this task: it reads its status here and carries on">✻ prompt</button>
       </div>
       <div class="body">
         ${s === 'blocked' && t.blocked ? `<div class="reason"><b>Blocked:</b> ${esc(t.blocked)}</div>` : ''}
@@ -506,6 +516,8 @@ HOW TO UPDATE
   list.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');
     if (c) { e.stopPropagation(); copy(statusText(byId[c.dataset.copy]), c); return; }
+    const pr = e.target.closest('[data-prompt]');
+    if (pr) { e.stopPropagation(); copy(promptText(byId[pr.dataset.prompt]), pr); return; }
     const go = e.target.closest('[data-go]');
     if (go) { e.stopPropagation(); focusTask(go.dataset.go); return; }
     const row = e.target.closest('.row');

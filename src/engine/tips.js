@@ -20,7 +20,7 @@ export const TIPS = [
   { id: 'spec', slide: 'spec', stage: 'Plan', tip: 'La agenten føre en levende spec',
     when: 'Når jobben går over flere dager eller flere sessions.',
     prompt: 'Før en spec i spec.html: hver oppgave med status, hva den venter på og hvorfor. Oppdater den hver gang noe endrer seg.',
-    how: 'Ny session? Pek på spec-en og oppgaven: «Sjekk V3 i spec.html og fortsett derfra.»' },
+    how: 'Hver oppgave får en prompt-knapp: «Sjekk status på V3 i spec.html og fortsett derfra.»' },
   { id: 'full-scope', slide: 'full-scope', stage: 'Plan', tip: 'Definer hele scopet før du starter',
     when: 'Når kravene henger sammen og ett kan velte et annet.',
     prompt: 'Dette skal den kunne, alt sammen: [liste]. Planlegg hele løsningen før du bygger noe.',
