@@ -67,6 +67,25 @@ css.textContent = `
   .lb-block .y b { color: #ffd23f; }
   .lb-block .w { min-width: 0; } .lb-block .w b { overflow: hidden; text-overflow: ellipsis; }
   .lb-block .me { max-width: 40vw; min-width: 0; } .lb-block .me b { overflow: hidden; text-overflow: ellipsis; }
+  /* your name: tap it to change it */
+  .lb-block .me.can { cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
+  .lb-block .me.can b { text-decoration: underline dashed rgba(255,210,63,.6); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .lb-block .me.can::after { content: ''; position: absolute; inset: -12px -10px; }
+  .lb-name { position: fixed; inset: 0; z-index: 25; display: grid; place-items: end center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    background: rgba(12,7,4,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: lbn-in .3s ease-out both; }
+  @keyframes lbn-in { from { opacity: 0; } }
+  .lb-name form { width: min(100%, 420px); display: grid; gap: 12px; padding: 20px; border-radius: 22px; background: #1d1510; border: 2px solid rgba(255,190,120,.4);
+    animation: lbn-up .35s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes lbn-up { from { transform: translateY(30px); } }
+  .lb-name small { font: 700 11px 'Space Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: #ff7a2f; }
+  .lb-name input { width: 100%; box-sizing: border-box; padding: 15px 16px; border-radius: 14px; border: 2px solid rgba(255,190,120,.35); background: #120c08; color: #fff3e3;
+    font: 800 20px 'Bricolage Grotesque', sans-serif; outline: none; }
+  .lb-name input:focus { border-color: #ffd23f; }
+  .lb-name .row { display: flex; gap: 10px; justify-content: flex-end; }
+  .lb-name .row button { min-height: 46px; border: 0; border-radius: 99px; padding: 0 20px; font: 800 16px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
+  .lb-name .row .x { background: transparent; color: #a8927c; }
+  .lb-name .row [type=submit] { background: linear-gradient(180deg, #ffb25e, #ff5a1f); color: #1a0d07; }
+  .lb-name p { margin: 0; min-height: 18px; font: 600 14px 'Bricolage Grotesque', sans-serif; color: #ff9cb8; }
   /* the talk has started: a dim page that says to watch the screen */
   .lobby.talk { transition: background .8s; }
   .lobby.talk .lb-hero, .lobby.talk .lb-hint { display: none; }
@@ -167,6 +186,9 @@ function mount() {
       <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
   document.body.append(el);
   ask();
+  const meCell = $('.lb-block .me', el);
+  meCell.addEventListener('click', openName);
+  meCell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openName(); } });
   el.querySelectorAll('.lb-where button').forEach((b) => b.addEventListener('click', () => {
     const away = b.dataset.away === '1';
     try { localStorage.setItem('ved-away', away ? '1' : '0'); } catch {}
@@ -222,9 +244,51 @@ let myName = window.vedMeNow?.name || '';
 function setMe(name) {
   myName = name || '';
   if (!el) return;
-  $('.lb-block .me small', el).textContent = myName ? 'Du' : 'Dato';
-  $('.lb-block .me b', el).textContent = myName || '10.12.26';
+  const cell = $('.lb-block .me', el);
+  cell.querySelector('small').textContent = myName ? 'Du' : 'Dato';
+  cell.querySelector('b').textContent = myName || '10.12.26';
+  cell.classList.toggle('can', !!myName);
+  if (myName) { cell.setAttribute('role', 'button'); cell.setAttribute('tabindex', '0'); cell.setAttribute('aria-label', `Du heter ${myName}. Trykk for å endre navnet`); }
+  else { cell.removeAttribute('role'); cell.removeAttribute('tabindex'); cell.removeAttribute('aria-label'); }
+  if (pendingName) nameAnswer(myName);
 }
+
+// ---------- your name: tap it in the corner to change it ----------
+// The relay gets the new name as a join (so the TV's ring and everyone's lobby follow); its word
+// filter, or a name the presenter set, can keep the old one: then it says so here.
+var nameBox = null, pendingName = null, nameT = 0; // var: setMe may run before this line
+function openName() {
+  if (!myName || nameBox) return;
+  nameBox = document.createElement('div');
+  nameBox.className = 'lb-name';
+  nameBox.innerHTML = `<form><small>Navnet ditt på skjermen</small><input maxlength="18" autocomplete="given-name" enterkeyhint="done" aria-label="Nytt navn"><p role="status"></p>
+    <div class="row"><button type="button" class="x">Avbryt</button><button type="submit">Lagre</button></div></form>`;
+  const input = $('input', nameBox);
+  input.value = myName;
+  nameBox.addEventListener('click', (e) => { if (e.target === nameBox || e.target.closest('.x')) closeName(); });
+  $('form', nameBox).addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = input.value.trim().slice(0, 18);
+    if (!name || name === myName) { closeName(); return; }
+    const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+    const sent = window.vedSend?.({ type: 'join', name, gen: Number(get('ved-room-gen') || 0), away: get('ved-away') === '1' });
+    if (!sent) { $('p', nameBox).textContent = 'Ingen kobling. Prøv igjen om litt.'; return; }
+    pendingName = name;
+    clearTimeout(nameT); nameT = setTimeout(() => nameAnswer(myName), 2500);
+  });
+  document.body.append(nameBox);
+  setTimeout(() => { input.focus(); input.select(); }, 60);
+}
+function nameAnswer(now) {
+  if (!pendingName) return;
+  const asked = pendingName; pendingName = null; clearTimeout(nameT);
+  if (now && now.toLowerCase() === asked.toLowerCase()) {
+    try { localStorage.setItem('ved-name', now); } catch {}
+    navigator.vibrate?.(15);
+    closeName();
+  } else if (nameBox) $('p', nameBox).textContent = 'Det navnet kunne ikke brukes. Prøv et annet.';
+}
+function closeName() { nameBox?.remove(); nameBox = null; pendingName = null; }
 function setWhere(label) { where = label || ''; if (el) $('.lb-block .w b', el).textContent = where || 'Salen'; }
 
 function live(on) { liveOn = on; if (!el) return; $('.lb-live', el).classList.toggle('on', on); $('.lb-live span', el).textContent = on ? 'Live' : 'Kobler til'; }
