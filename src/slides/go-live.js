@@ -81,7 +81,7 @@ export default {
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Fra idé til<br><em>inntekt</em>.</h2>`;
     const tip = ctx.$('.tip');
     const svg = D.stage(el);
-    const control = new URLSearchParams(location.search).get('view') !== 'preview';
+    const control = !['preview', 'phone'].includes(new URLSearchParams(location.search).get('view'));
     let P = {};
     let step = -1;
     const orders = [];            // every order seen, live or recorded

@@ -6,6 +6,7 @@ import { applyTheme } from './theme.js';
 const params = new URLSearchParams(location.search);
 const role = params.has('presenter') ? 'presenter'
   : params.get('view') === 'preview' ? 'preview'
+  : params.get('view') === 'phone' ? 'phone' // the room's own copy of the talk (ved.atladeus.com/deck/, html-deck's finale)
   : 'main';
 
 document.body.classList.add(`role-${role}`);

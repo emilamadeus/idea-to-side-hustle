@@ -27,6 +27,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → watch-start { sessions } · watch-alert { k, text } · watch-end      the room keeps watch
     phone → { type: 'watch-ack', k }           deck ← { type: 'watch-acked', k, name, ms }
     deck  → light { mode, delay, dur } · light-off                              the finale light-up (runs until light-off; capped at 10 min)
+    deck  → deck-open · deck-close            phone ← the same; state.deckOpen   the talk itself on every phone (/deck/, js/deckview.js)
     deck  → price-open · price-close         phone ← price-open · price-set { price, mine }   phone → price { kr }
             deck ← price-state · price-vote { p, kr } · price-set { price, count }
     deck  → heal-start · heal-end            phone ← heal-start { fixed } · heal-ok { bug, ms, rank } · heal-miss { reason }
@@ -182,6 +183,7 @@ export class Room {
       this.alert = (await ctx.storage.get('alert')) ?? null;         // survives hibernation between alarm and tap
       this.watchNames = (await ctx.storage.get('watchNames')) ?? null;
       this.where = (await ctx.storage.get('where')) ?? '';
+      this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false; // html-deck's finale gave every phone the talk (stays, for later)
       this.g = (await ctx.storage.get('game')) ?? null;               // the running room game (price, bug, clicker, arena)
       this.price = (await ctx.storage.get('price')) ?? 129;
       this.talk = (await ctx.storage.get('talk')) ?? false;           // the talk has started: phones show the tip list
@@ -243,7 +245,7 @@ export class Room {
     if (role !== 'deck') this.liveSoon();
     server.send(JSON.stringify(role === 'deck'
       ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
-      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen }));
+      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen, deckOpen: this.deckOpen }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -381,7 +383,12 @@ export class Room {
       this.recapOn = true; await this.ctx.storage.put('recapOn', true);
       this.eachPhone((ws, v) => { if (v && this.people[v]) ws.send(JSON.stringify({ type: 'recap', facts: this.recapFor(v) })); });
     }
+    if (m.type === 'deck-open' || m.type === 'deck-close') {
+      this.deckOpen = m.type === 'deck-open'; await this.ctx.storage.put('deckOpen', this.deckOpen);
+      this.send('cust', { type: m.type });
+    }
     if (m.type === 'people-reset') {
+      this.deckOpen = false; await this.ctx.storage.put('deckOpen', false); this.send('cust', { type: 'deck-close' });
       this.recapOn = false; await this.ctx.storage.put('recapOn', false);
       // a new run: the room, the talk's start and the tip list all go
       this.talk = false; this.tips = []; this.questions = [];

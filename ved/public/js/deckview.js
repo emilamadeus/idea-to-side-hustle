@@ -1,0 +1,79 @@
+// The talk itself on the phone (html-deck's finale): as the TV pulls back to the whole talk, every
+// phone opens the same view, live (/deck/?view=phone, the talk built without its relay key). It is
+// theirs: pan, pinch, fly into any slide, with everyone who joined drifting by name. The room is
+// passed in here, since the copy has no line to the relay.
+//   relay → deck-open · deck-close · state.deckOpen (a phone that joins or reloads later gets it too)
+// "Lukk" closes it; a small "Foredraget" pill brings it back. The files are fetched ahead while the
+// finale lights the room (light), so the copy opens at once.
+const css = document.createElement('style');
+css.textContent = `
+  .dv { position: fixed; inset: 0; z-index: 30; background: #16100b; animation: dv-in .6s ease-out both; }
+  @keyframes dv-in { from { opacity: 0; } }
+  .dv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .dv-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 2; min-width: 44px; min-height: 44px; padding: 0 16px;
+    border-radius: 99px; border: 2px solid rgba(255,190,120,.55); background: rgba(20,12,8,.88); color: #fff3e3;
+    font: 700 12px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; }
+  .dv-pill { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 12; min-height: 44px; padding: 0 16px;
+    border-radius: 99px; border: 2px solid #ff5a1f; background: #1a120c; color: #fff3e3;
+    font: 700 12px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; }
+`;
+document.head.append(css);
+
+let box = null, frame = null, pill = null, fetched = false;
+let room = Array.isArray(window.vedRoomNow) ? window.vedRoomNow.slice() : [];
+const CLOSED = 'ved-deck-closed';
+const closedHere = () => { try { return sessionStorage.getItem(CLOSED) === '1'; } catch { return false; } };
+const setClosed = (on) => { try { if (on) sessionStorage.setItem(CLOSED, '1'); else sessionStorage.removeItem(CLOSED); } catch {} };
+
+function tell() {
+  if (!frame?.contentWindow) return;
+  frame.contentWindow.postMessage({ type: 'room', people: room, theme: window.vedLast?.theme || null }, location.origin);
+}
+
+function open() {
+  pill?.remove(); pill = null;
+  if (box) return;
+  box = document.createElement('div');
+  box.className = 'dv';
+  box.innerHTML = '<iframe title="Foredraget" allow="fullscreen"></iframe><button class="dv-x" type="button">Lukk</button>';
+  frame = box.querySelector('iframe');
+  frame.addEventListener('load', () => { tell(); setTimeout(tell, 1500); });
+  frame.src = '/deck/?view=phone';
+  box.querySelector('.dv-x').addEventListener('click', () => { setClosed(true); close(true); });
+  document.body.append(box);
+}
+
+function close(keepPill) {
+  if (box) { box.remove(); box = null; frame = null; }
+  pill?.remove(); pill = null;
+  if (!keepPill) return;
+  pill = document.createElement('button');
+  pill.className = 'dv-pill';
+  pill.type = 'button';
+  pill.textContent = 'Foredraget';
+  pill.addEventListener('click', () => { setClosed(false); open(); });
+  document.body.append(pill);
+}
+
+// fetch the copy's files ahead, so it opens at once when the finale comes
+function prefetch() {
+  if (fetched) return;
+  fetched = true;
+  fetch('/deck/').then((r) => r.text()).then((html) => {
+    for (const m of html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)) fetch(`/deck/${m[1]}`).catch(() => {});
+  }).catch(() => {});
+}
+
+const prev = window.vedHook;
+window.vedHook = (m) => {
+  prev?.(m);
+  if (Array.isArray(m.room)) { room = m.room.slice(); tell(); }
+  if (m.type === 'room-joined' && m.p && !room.some((p) => p.id === m.p.id)) { room.push(m.p); tell(); }
+  if (m.type === 'room-reset') { room = []; tell(); }
+  if (m.theme && box) tell();
+  if (m.type === 'light') prefetch();
+  if (m.type === 'deck-open') { setClosed(false); open(); }
+  if (m.type === 'deck-close') { setClosed(false); close(false); }
+  if (m.type === 'state' && m.deckOpen) { if (closedHere()) close(true); else open(); }
+};
+if (window.vedDeckNow) { if (closedHere()) close(true); else open(); }

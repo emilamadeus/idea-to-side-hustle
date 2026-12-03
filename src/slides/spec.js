@@ -262,7 +262,7 @@ export default {
         tl.to(P.page.body, { opacity: 0, duration: 0.4 }, 0.1);
         tl.call(() => {
           P.url.textContent = 'ai-workflow-talk/docs/spec.html';
-          if (!frame.getAttribute('src')) frame.setAttribute('src', '/docs/spec.html');
+          if (!frame.getAttribute('src')) frame.setAttribute('src', 'docs/spec.html');
         }, null, 0.3);
         tl.to(frame, { opacity: 1, duration: 0.6, onComplete: () => gsap.set(frame, { pointerEvents: 'auto' }) }, 0.5);
       }

@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "thumbs": "node scripts/thumbs.mjs",
     "ved:sync": "node scripts/ved-sync.mjs",
-    "ved:deploy": "node scripts/ved-sync.mjs && node scripts/ved-deploy.mjs"
+    "ved:deploy": "node scripts/ved-sync.mjs && node scripts/ved-deck.mjs && node scripts/ved-deploy.mjs",
+    "ved:deck": "node scripts/ved-deck.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

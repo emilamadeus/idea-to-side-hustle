@@ -70,9 +70,9 @@ export function createZoom(deck, stage) {
   // a slide's picture; slides that show the room's design choice (def.themed) have one per design
   const setMap = (mat, t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = stage.renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.needsUpdate = true; };
   function loadPicture(d, i, mat) {
-    const plain = () => loader.load(`/thumbs/${d.id}.jpg`, (t) => setMap(mat, t), undefined, () => { mat.map = fallback(d, i); mat.needsUpdate = true; });
+    const plain = () => loader.load(`thumbs/${d.id}.jpg`, (t) => setMap(mat, t), undefined, () => { mat.map = fallback(d, i); mat.needsUpdate = true; });
     if (!d.themed) return plain();
-    loader.load(`/thumbs/${d.id}-${relayState.theme}.jpg`, (t) => setMap(mat, t), undefined, plain);
+    loader.load(`thumbs/${d.id}-${relayState.theme}.jpg`, (t) => setMap(mat, t), undefined, plain);
   }
   // slides where the room takes part from their phones (def.room) wear a small phone badge on
   // the panel's top-right corner: a yellow disc with an ink rim and an ink phone. It grows as you
@@ -466,6 +466,7 @@ export function createZoom(deck, stage) {
   });
   window.addEventListener('click', (e) => {
     if (!level || busy || e.target.closest?.('.zoom-ui')) return;
+    if (dragged) { dragged = false; return; } // the end of a pan, not a tap
     const i = pick();
     if (i >= 0) close(i, 0);
   });
@@ -545,6 +546,35 @@ export function createZoom(deck, stage) {
     }
     setView();
   }, { passive: false });
+
+  // ── touch (the phones' copy, ?view=phone): one finger pans, two pinch; a tap opens a panel ──
+  let touch = null, dragged = false;
+  const apart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  window.addEventListener('touchstart', (e) => {
+    if (!level || !view) return;
+    if (e.touches.length === 1) dragged = false;
+    touch = null; // the next move starts the gesture with however many fingers are down
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!level || !view || busy) return;
+    e.preventDefault();
+    const t = e.touches;
+    if (t.length >= 2) {
+      if (!touch?.pinch) { touch = { pinch: apart(t), f: view.f }; return; }
+      view.f = Math.max(FMIN, Math.min(FMAX, touch.f * (touch.pinch / apart(t))));
+      dragged = true;
+    } else {
+      if (!touch || touch.pinch) { touch = { x: t[0].clientX, y: t[0].clientY, x0: t[0].clientX, y0: t[0].clientY }; return; }
+      if (!dragged && Math.hypot(t[0].clientX - touch.x0, t[0].clientY - touch.y0) < 10) return;
+      dragged = true;
+      const k = (2 * Math.tan((camera.fov * Math.PI) / 360) * view.d * view.f) / window.innerHeight;
+      view.cx -= (t[0].clientX - touch.x) * k;
+      view.cy += (t[0].clientY - touch.y) * k;
+      touch.x = t[0].clientX; touch.y = t[0].clientY;
+    }
+    setView(0.15);
+  }, { passive: false });
+  window.addEventListener('touchend', (e) => { if (!e.touches.length) touch = null; }, { passive: true });
 
   // ── per frame: float, lift, hover ──
   stage.tick((t) => {

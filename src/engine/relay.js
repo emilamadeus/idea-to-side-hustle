@@ -16,7 +16,8 @@
 
 const WS = import.meta.env.VITE_VED_WS || 'wss://ved.atladeus.com';
 const KEY = import.meta.env.VITE_VED_KEY || '';
-const control = typeof location !== 'undefined' && new URLSearchParams(location.search).get('view') !== 'preview';
+const VIEW = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('view') : null;
+const control = typeof location !== 'undefined' && VIEW !== 'preview' && VIEW !== 'phone';
 
 let ws = null, timer = null;
 let queue = [];
@@ -28,7 +29,7 @@ export const relayState = { theme: forcedTheme || 'peis', vote: null, connected:
 if (typeof window !== 'undefined') window.relayState = relayState; // handy from the devtools console (try other themes)
 
 function connect() {
-  if (!KEY) return null;
+  if (!KEY || VIEW === 'phone') return null;
   if (ws && ws.readyState <= 1) return ws;
   try { ws = new WebSocket(`${WS}/api/ws?role=deck&key=${encodeURIComponent(KEY)}`); } catch { return null; }
   ws.onopen = () => { relayState.connected = true; queue.forEach((m) => ws.send(m)); queue = []; };
@@ -109,3 +110,15 @@ if (control && typeof window !== 'undefined') {
   });
 }
 export const relayControl = control;
+
+// The phones' copy of the talk (?view=phone) has no line to the relay: the order page around it
+// passes the room in ({ type: 'room', people, theme }), so the zoom-out shows everyone by name.
+if (VIEW === 'phone' && typeof window !== 'undefined') {
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.type !== 'room') return;
+    const m = { type: 'room', people: Array.isArray(e.data.people) ? e.data.people : [] };
+    if (e.data.theme && !forcedTheme) { relayState.theme = e.data.theme; m.theme = e.data.theme; }
+    relayState.people = m.people;
+    relayLocal(m);
+  });
+}

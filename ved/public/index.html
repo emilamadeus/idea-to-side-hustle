@@ -616,6 +616,7 @@
       if (m.type === 'state') window.vedPauseNow = m.pause || null; // the break (js/pause.js may load later)
       if (typeof m.roomGen === 'number') window.vedRoomGen = m.roomGen; // the room's reset counter (js/room.js may load later)
       if (typeof m.where === 'string') window.vedWhereNow = m.where;
+      if (m.type === 'state') window.vedDeckNow = !!m.deckOpen; // the talk on this phone (js/deckview.js may load later)
       if (typeof m.talk === 'boolean') window.vedTalkNow = { on: m.talk, tips: m.tips || [], sheet: m.sheet || null }; // the tip list (js/lobby.js may load later)
       if (m.price) { PRICE = m.price; update(); }
       if (m.type === 'price-set') { PRICE = m.price; update(); }
@@ -682,5 +683,6 @@
 <script type="module" src="/js/spotlight.js"></script>
 <script type="module" src="/js/pause.js"></script>
 <script type="module" src="/js/deliver.js"></script>
+<script type="module" src="/js/deckview.js"></script>
 </body>
 </html>

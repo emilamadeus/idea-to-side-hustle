@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { FILL } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
+import goalSrc from './goal.js?raw'; // the code that scrolls past (step 2), bundled so the phones' copy has it too
 import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
 
 /*
@@ -16,6 +17,8 @@ import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
     3. The finale: the deck zooms out on its own to the whole talk, every slide a panel in the
        particle space with everyone who joined drifting between them by name. Next (→, the
        clicker or the console) flies on to the next slide; Esc goes back into this one.
+       At the same moment every phone opens the same view, theirs to keep (deck-open: the talk
+       built without its relay key at ved.atladeus.com/deck/, src/engine/phone-view.js).
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -37,7 +40,7 @@ export default {
     'Et vanlig lysbilde prøver det denne har gjort.',
     'Denne presentasjonen er en nettside. Her er den, inni seg selv. Og telefonene deres lyser nå.',
     'Og den er tekst. Claude Code skriver og endrer alt.',
-    'Og alt dette er én nettside. Her er hele foredraget. Navnene deres er med. Klikk videre for spørsmål.',
+    'Og alt dette er én nettside. Her er hele foredraget, og nå ligger det på telefonene deres. Navnene deres er med. Klikk videre for spørsmål.',
   ],
 
   create(ctx) {
@@ -55,10 +58,7 @@ export default {
     // DOM layers sit above the drawing so the drawn window frames them
     [frame, code].forEach((n) => el.appendChild(n));
     let P = {};
-    // ?raw returns a JS module exporting the file as a string
-    const src = fetch('/src/slides/goal.js?raw').then((r) => r.text()).then((t) => {
-      try { return JSON.parse(t.slice(t.indexOf('"'), t.lastIndexOf('"') + 1)); } catch { return t; }
-    }).catch(() => '');
+    const src = Promise.resolve(goalSrc);
 
     // the party runs off one tick; it only moves while it is on the page
     let party = null;
@@ -122,7 +122,7 @@ export default {
         svg.insertBefore(win, svg.firstChild);
         tl.to(P.ppt.s, { scale: 0.2, transformOrigin: '50% 50%', opacity: 0, duration: 0.6, ease: 'power2.in' }, 0);
         tl.fromTo(win, { opacity: 0, scale: 1.15, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'power2.out' }, 0.65); // after the old slide has gone
-        tl.call(() => { if (!frame.getAttribute('src')) frame.setAttribute('src', '/?view=preview#/full-scope/5'); }, null, 0.3);
+        tl.call(() => { if (!frame.getAttribute('src')) frame.setAttribute('src', './?view=preview#/full-scope/5'); }, null, 0.3);
         tl.to(frame, { opacity: 1, duration: 0.6 }, 1.1);
         // so is every phone in the room: they light up together (live only, never on replays)
         const live = !instant && !ctx.deck?.instant;
@@ -162,6 +162,8 @@ export default {
         tl.to(P.codeBox, { opacity: 0, duration: 0.3 }, 0);
         const live = !instant && !ctx.deck?.instant && !ctx.preview;
         tl.call(() => { if (live) ctx.deck?.zoom?.out({ finale: true }); }, null, 0.6);
+        // and the same view opens on every phone, theirs to keep (ved.atladeus.com/deck/, ved/public/js/deckview.js)
+        tl.call(() => relaySend({ type: 'deck-open' }, live), null, 0.6);
       }
       return tl;
     };

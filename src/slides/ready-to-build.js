@@ -70,7 +70,7 @@ export default {
       const n = (ctx.deck?.defs?.findIndex((d) => d.id === id) ?? -1) + 1;
       const g = D.g(svg, { 'data-unit': '' });
       D.el('rect', { x: 100, y: 300, width: 400, height: 225, rx: 6, style: 'fill: #120c08; stroke: var(--deco)', 'stroke-width': 2.5 }, g);
-      if (pic) D.el('image', { href: `/thumbs/${id}.jpg`, x: 103, y: 303, width: 394, height: 219, preserveAspectRatio: 'xMidYMid slice' }, g);
+      if (pic) D.el('image', { href: `thumbs/${id}.jpg`, x: 103, y: 303, width: 394, height: 219, preserveAspectRatio: 'xMidYMid slice' }, g);
       else {
         D.text(g, 130, 352, 'EN SEKK VED, LEVERT', 'pl', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
         D.text(g, 130, 448, String(relayState.price || 129), 'pv', { style: 'font: 700 92px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });

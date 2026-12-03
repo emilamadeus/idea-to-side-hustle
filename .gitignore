@@ -6,3 +6,4 @@ dist/
 .dev.vars
 .wrangler/
 .env.local
+ved/public/deck/

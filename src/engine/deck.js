@@ -1,4 +1,5 @@
 import { createZoom } from './zoom.js';
+import { phoneView } from './phone-view.js';
 import { createPause } from './pause.js';
 import { relaySend, roomCue, relayState, relayToast } from './relay.js';
 import { spotlightTV } from './spotlight.js';
@@ -29,7 +30,8 @@ export async function start(defs, role, theme) {
     `400 100px "${theme.display.family}"`,
     `500 100px "${theme.mono}"`,
   ];
-  const preview = role === 'preview';
+  // the phones' copy (?view=phone) runs like a preview (light, sends nothing) but keeps the zoom-out
+  const preview = role === 'preview' || role === 'phone';
   const app = document.getElementById('app');
   app.innerHTML = `
     <canvas class="stage"></canvas>
@@ -74,6 +76,11 @@ export async function start(defs, role, theme) {
   const h = fromHash();
   deck.go(h.index, h.step, { dir: 1 });
 
+  if (role === 'phone') {
+    deck.zoom = createZoom(deck, stage);
+    phoneView(deck);
+    return;
+  }
   if (preview) {
     window.addEventListener('hashchange', () => { const s = fromHash(); deck.go(s.index, s.step); });
     return;

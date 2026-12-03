@@ -67,6 +67,12 @@ export function createStage(canvas, { preview = false, theme } = {}) {
   // Camera rig: slides animate `rig`; pointer parallax is layered on top.
   const rig = { pos: new THREE.Vector3(0, 0, 14), look: new THREE.Vector3(0, 0, 0), parallax: 1 };
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  // pointerdown too: a tap on a phone moves no pointer first
+  const aim = (e) => {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+  };
+  window.addEventListener('pointerdown', aim);
   window.addEventListener('pointermove', (e) => {
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
