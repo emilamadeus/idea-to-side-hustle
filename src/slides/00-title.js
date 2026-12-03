@@ -250,5 +250,5 @@ export const rejoin = makeTitle({
   where: 'Del 2 · Slik jobber jeg med AI',
   rejoin: true,
   steps: 1,
-  notes: ['Etter lunsj. Salen kommer tilbake, nye skanner koden. Neste klikk: Del 2.'],
+  notes: ['Etter lunsj. Salen kommer tilbake, nye skanner koden. Neste klikk: Arbeidsflyt.'],
 });

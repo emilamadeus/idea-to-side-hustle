@@ -15,7 +15,15 @@ const only = process.argv.slice(2);
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
+// the pictures never show an audience: the relay (live room, orders, names) is cut off in every page
+const noRoom = (pg) => pg.addInitScript(() => {
+  const W = window.WebSocket;
+  window.WebSocket = function (url, ...rest) { if (String(url).includes('/api/ws')) throw new Error('no room in thumbnails'); return new W(url, ...rest); };
+  Object.assign(window.WebSocket, W);
+  window.WebSocket.prototype = W.prototype;
+});
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 0.7 });
+await noRoom(page);
 await page.goto(`${DECK}&theme=peis`); // base pictures in the default design
 await page.waitForFunction(() => window.deck?.defs?.length > 0);
 await page.waitForTimeout(1500);
@@ -44,6 +52,7 @@ for (const d of defs) {
 const themed = defs.filter((d) => d.themed && (!only.length || only.includes(d.id)));
 for (const theme of themed.length ? ['skog', 'nordisk', 'rask', 'peis'] : []) {
   const tp = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 0.7 });
+  await noRoom(tp);
   await tp.goto(`${DECK}&theme=${theme}`);
   await tp.waitForFunction(() => window.deck?.defs?.length > 0);
   await tp.waitForTimeout(1500);

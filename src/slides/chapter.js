@@ -39,7 +39,7 @@ export function chapter(k) {
     title: `${k + 1} · ${STAGES[k]}`,
     steps: 1,
     stage: k,
-    notes: [`Del ${k + 1}: ${STAGES[k]}.`],
+    notes: [`Reisen ${k + 1} av ${STAGES.length}: ${STAGES[k]}.`],
 
     create(ctx) {
       const { el, stage, shapes, fx } = ctx;
@@ -100,14 +100,14 @@ export function part(n, name, parts = ['Reisen', name]) {
   return {
     id: `del-${n}`,
     mood: name, // the camera angle of the part it opens (deck.js MOODS)
-    title: `Del ${n} · ${name}`,
+    title: name, // the invitation has two parts (before and after lunch): these are sections of part 2, so no numbers
     steps: 1,
-    notes: [`Del ${n}: ${name}.`],
+    notes: [`${name}.`],
 
     create(ctx) {
       const { el, stage, shapes, fx } = ctx;
       el.innerHTML = `
-        <div class="ch-num label" style="position:absolute;left:0;right:0;top:calc(var(--u)*15);text-align:center;font-size:calc(var(--u)*1.4)">DEL ${n}</div>
+        <div class="ch-num label" style="position:absolute;left:0;right:0;top:calc(var(--u)*15);text-align:center;font-size:calc(var(--u)*1.4)">DEL 2</div>
         <h1 class="ch-name" style="position:absolute;left:0;right:0;top:calc(var(--u)*19);text-align:center;margin:0;
           font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);
           font-size:calc(var(--u)*10);line-height:1;color:var(--fg)">${name}</h1>`;
@@ -115,7 +115,7 @@ export function part(n, name, parts = ['Reisen', name]) {
       const nm = ctx.$('.ch-name');
       const play = (i, instant) => {
         if ((!instant || ctx.deck?.settle) && !ctx.deck?.instant) {
-          relaySend({ type: 'where', label: `Del ${n} · ${name}` });
+          relaySend({ type: 'where', label: name });
           // the journey is over: the shop closes, and every phone goes back to the talk's page
           if (n === 2) relaySend({ type: 'close' });
         }
