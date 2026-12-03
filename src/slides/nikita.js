@@ -5,7 +5,12 @@ import { FILL } from '../engine/props.js';
 
 /*
   Nikita and the CLAUDE.md that does not fit (11 md-files, step 3). Versions of the gag, picked in
-  the address: ?squeeze (the default), ?suitcase, ?sofa, ?vacuum or ?stomp.
+  the address: ?combo (the default), ?squeeze, ?suitcase, ?sofa, ?vacuum or ?stomp.
+
+    combo     he carries the file overhead and rams it sideways into the terminal; PIVOT!; on end
+              it jams half in; forced in, it lies too wide for the window; he jumps on the file,
+              each landing squashing it; the lid bursts and the spring shoots him out, the file
+              after him; then the API's refusal.
 
     squeeze   the file is soft and a size too big: he pushes it into the terminal and it bulges out
               the other side, he pushes that side and it bulges back, he bear-hugs it in until the
@@ -25,9 +30,9 @@ import { FILL } from '../engine/props.js';
     terminal  x 1000–1440, y 290–690: title bar y 290–330, lines y 362–582, meter y 642–666
 */
 
-export const NIKITA_VARIANTS = ['squeeze', 'suitcase', 'sofa', 'vacuum', 'stomp'];
+export const NIKITA_VARIANTS = ['combo', 'squeeze', 'suitcase', 'sofa', 'vacuum', 'stomp'];
 export function nikitaVariant() {
-  try { const q = new URLSearchParams(location.search); return NIKITA_VARIANTS.find((k) => q.has(k)) || 'squeeze'; } catch { return 'squeeze'; }
+  try { const q = new URLSearchParams(location.search); return NIKITA_VARIANTS.find((k) => q.has(k)) || 'combo'; } catch { return 'combo'; }
 }
 
 // Nikita as he looks: short dark hair swept back, a short dark beard going grey on the chin, an open
@@ -100,7 +105,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
   };
   // a section torn loose: a paper strip with a heading
   const strip = (parent, text) => {
-    const s = D.g(parent, { opacity: 0 });
+    const s = D.g(parent, { opacity: 0, 'data-unit': '' }); // its text sits on its own paper
     D.el('rect', { x: -6, y: -15, width: 20 + text.length * 8.2, height: 24, rx: 3, style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2 }, s);
     D.text(s, 4, 2, text, 'st', { style: 'font: 700 13px var(--font-mono); fill: #c4562a' });
     return s;
@@ -128,6 +133,117 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
 
   const parts = { g, term };
   const v = variant;
+
+  if (v === 'combo') {
+    // One continuous piece of acting. Nothing moves by itself: the file moves only when Nikita moves
+    // it, and the spring in the terminal is what throws him. He is one person throughout; where his
+    // arms change pose, the new pose takes over at exactly the same spot.
+    const FW = 470, FH = 230; // the suitcase's document, wider than the window (440)
+    const pos = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // where the file is (gsap x/y)
+    const rot = D.g(pos);                                                  // how it is turned and squashed
+    sheet(rot, FW, FH);
+    const HX = 640, HY = NECK - 122 * S; // his hands, overhead: the bottom middle of the file
+    gsap.set(pos, { x: HX - FW / 2, y: HY - FH });
+    // the same Nikita in the arm poses he needs, all moved together so a pose change is seamless
+    const poses = { up: nik(HX, 'up', { mouth: 'grin', brows: 'annoyed' }), push: nik(HX, 'push', { mouth: 'grin', brows: 'annoyed' }), open: nik(HX, 'open', { mouth: 'grin', brows: 'annoyed' }) };
+    const roots = Object.values(poses).map((f) => f.root);
+    gsap.set(poses.up.root, { opacity: 1 });
+    const pose = (name, at) => {
+      roots.forEach((r) => tl.set(r, { opacity: r === poses[name].root ? 1 : 0 }, at));
+    };
+    const walk = (dx, at, d, ease = 'power1.inOut') => tl.to(roots, { x: `+=${dx}`, duration: d, ease }, at);
+
+    // 0. he walks in with it overhead
+    tl.fromTo([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - 320 }, { x: (i) => (i === 0 ? HX - FW / 2 : 0), duration: 1.1, ease: 'power1.out', immediateRender: false }, 0.3);
+    gsap.set([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - 320 });
+    tl.fromTo(roots, { y: 0 }, { y: -7, duration: 0.14, yoyo: true, repeat: 7, ease: 'sine.inOut', immediateRender: false }, 0.3);
+
+    // 1. into the side of the terminal, edge first: the end hits the frame and bounces him back
+    tl.to(roots, { x: '-=14', duration: 0.22, ease: 'power2.out' }, 1.5);                 // wind-up
+    tl.to(pos, { x: `-=14`, duration: 0.22, ease: 'power2.out' }, 1.5);
+    walk(184, 1.72, 0.38, 'power3.in');
+    tl.to(pos, { x: '+=184', duration: 0.38, ease: 'power3.in' }, 1.72);
+    walk(-34, 2.1, 0.3, 'back.out(3)');
+    tl.to(pos, { x: '-=34', duration: 0.3, ease: 'back.out(3)' }, 2.1);
+    tl.to(term, { x: 7, duration: 0.05, yoyo: true, repeat: 5 }, 2.1);
+    poses.up.expr(tl, { eyes: 'wide', mouth: 'frown', brows: 'raised' }, 2.12);
+
+    // 2. PIVOT! — he turns it on end, to his right
+    const bub = D.g(g, { 'data-unit': '' });
+    D.el('rect', { x: 560, y: 150, width: 150, height: 56, rx: 18, style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2.5, 'data-body': '' }, bub);
+    D.p(bub, 'M650 206 L662 228 L674 206', '', { style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2.5 });
+    D.text(bub, 635, 188, 'PIVOT!', 'pv', { 'text-anchor': 'middle', style: `font: 800 28px var(--font-display); fill: ${INK}` });
+    gsap.set(bub, { opacity: 0 });
+    tl.fromTo(bub, { opacity: 0, scale: 0.6, transformOrigin: '50% 100%' }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(3)', immediateRender: false }, 2.45);
+    poses.up.expr(tl, { eyes: 'open', mouth: 'grin', brows: 'annoyed' }, 2.5);
+    tl.to(rot, { rotation: 90, transformOrigin: '50% 100%', duration: 0.65, ease: 'power2.inOut' }, 2.65);
+    tl.to(roots, { rotation: 4, transformOrigin: '50% 100%', duration: 0.32, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 2.65); // his body follows the turn
+    tl.to(bub, { opacity: 0, duration: 0.3 }, 3.4);
+
+    // 3. on end, he shoves it in sideways: half in, and stuck. The terminal bulges.
+    pose('push', 3.45);
+    walk(150, 3.5, 0.45, 'power3.in');
+    tl.to(pos, { x: '+=150', duration: 0.45, ease: 'power3.in' }, 3.5);
+    tl.to(frame, { attr: { x: TX - 10, width: TW + 20 }, duration: 0.12, yoyo: true, repeat: 3 }, 3.95);
+    tl.to([pos, ...roots], { x: '+=4', duration: 0.04, yoyo: true, repeat: 9, ease: 'none' }, 4.0); // straining
+    poses.push.expr(tl, { eyes: 'closed', mouth: 'grin', brows: 'annoyed' }, 4.0);
+    meter(0, 140, 3.7, 0.7);
+    // one more heave: it tips over into the window, lying down, too wide, its ends past both edges
+    const IX = TX + TW / 2 - FW / 2, IY = 630 - FH;
+    walk(30, 4.6, 0.25, 'power3.in');
+    tl.to(rot, { rotation: 0, duration: 0.5, ease: 'power2.in' }, 4.62);
+    tl.to(pos, { x: IX, y: IY, duration: 0.5, ease: 'power2.in' }, 4.62);
+    tl.to(rot, { scaleY: 0.92, transformOrigin: '50% 100%', duration: 0.1, yoyo: true, repeat: 1 }, 5.12); // it lands
+    tl.to(frame, { attr: { y: TY + 4 }, duration: 0.08, yoyo: true, repeat: 1 }, 5.12);
+    walk(-20, 4.85, 0.3, 'power2.out');
+    meter(140, 175, 4.7, 0.5);
+
+    // 4. he jumps up onto the file itself (one arc), and stamps: each landing squashes it, sections
+    //    squeeze out of the sides. He stands to the right, so the messages stay readable.
+    pose('open', 5.35);
+    poses.open.expr(tl, { eyes: 'open', mouth: 'grin', brows: 'annoyed' }, 5.35);
+    const onX = 1350 - HX;           // his x on the file, relative to where his figure is drawn
+    const onY = IY - FLOOR;          // feet on the file's top
+    tl.to(roots, { keyframes: [{ y: onY - 120, duration: 0.3, ease: 'power2.out' }, { y: onY, duration: 0.25, ease: 'power2.in' }] }, 5.45);
+    tl.to(roots, { x: onX, duration: 0.55, ease: 'none' }, 5.45);
+    tl.to(rot, { scaleY: 0.9, transformOrigin: '50% 100%', duration: 0.08, yoyo: true, repeat: 1 }, 6.0);
+    const squash = [0.84, 0.7, 0.58, 0.5];
+    const outs = ['## Vipps', '## Release', '## Design', '## Gamle notater'].map((t) => strip(g, t));
+    squash.forEach((k, j) => {
+      const t = 6.25 + j * 0.44;
+      const was = j ? (1 - squash[j - 1]) * FH : 0, now = (1 - k) * FH;
+      tl.to(roots, { y: onY + was - 46, duration: 0.18, ease: 'power2.out' }, t);
+      tl.to(roots, { y: onY + now, duration: 0.17, ease: 'power3.in' }, t + 0.18);
+      tl.to(rot, { scaleY: k, transformOrigin: '50% 100%', duration: 0.1, ease: 'power3.in' }, t + 0.3);
+      tl.to(frame, { attr: { x: TX - 6 - j * 3, width: TW + 12 + j * 6 }, duration: 0.1, yoyo: true, repeat: 1 }, t + 0.32);
+      const left = j % 2 === 0, y = 612 - j * 18;
+      gsap.set(outs[j], { x: left ? TX + 30 : TX + TW - 150, y, opacity: 0 });
+      tl.to(outs[j], { x: left ? TX - 118 - j * 4 : TX + TW + 6, opacity: 1, rotation: left ? -6 : 7, duration: 0.3, ease: 'back.out(2)' }, t + 0.32);
+    });
+    poses.open.expr(tl, { eyes: 'closed', mouth: 'grin', brows: 'annoyed' }, 6.3);
+    meter(175, 243, 6.3, 1.5);
+    refuse(7.7); // squashed flat, the window is clear above it: the refusal
+
+    // 5. the spring: the lid bursts open, the file springs back up, and it fires him out in one arc;
+    //    he tumbles and lands on his feet on the floor, dazed. The sections fly with the blast.
+    const T = 8.7;
+    tl.to(lid, { y: -70, rotation: -9, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.22, ease: 'power3.out' }, T);
+    tl.to(rot, { scaleY: 1.1, transformOrigin: '50% 100%', duration: 0.45, ease: 'elastic.out(1, 0.35)' }, T);
+    poses.open.expr(tl, { eyes: 'wide', mouth: 'frown', brows: 'raised' }, T);
+    const landX = 420 - HX;
+    tl.to(roots, { keyframes: [{ y: onY - 140, duration: 0.42, ease: 'power2.out' }, { y: 0, duration: 0.48, ease: 'power2.in' }] }, T); // an arc that stays on screen
+    tl.to(roots, { x: landX, duration: 0.9, ease: 'none' }, T);
+    tl.to(roots, { rotation: -360, transformOrigin: '50% 60%', duration: 0.9, ease: 'none' }, T);
+    tl.set(roots, { rotation: 0 }, T + 0.9);
+    tl.to(roots, { scaleY: 0.86, transformOrigin: '50% 100%', duration: 0.09, yoyo: true, repeat: 1 }, T + 0.9); // lands
+    tl.to(roots, { rotation: -6, transformOrigin: '50% 100%', duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, T + 1.1); // wobbles, dazed
+    // they come down in front of the terminal, two rows, none on top of another
+    const land = [[1030, 764, 3], [1160, 764, -3], [1290, 764, 2], [1080, 732, -2]];
+    outs.forEach((st, k) => tl.to(st, { x: land[k][0], y: land[k][1], rotation: land[k][2], duration: 0.75, ease: 'bounce.out' }, T + 0.05 + k * 0.05));
+    tl.to(lid, { y: 0, rotation: 0, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.5, ease: 'bounce.out' }, T + 0.3); // and bangs shut
+    Object.assign(parts, { f: poses.open });
+    return parts;
+  }
 
   if (v === 'squeeze') {
     // the bundle: a soft, quilted CLAUDE.md, a size too big for the window. Its outline is drawn
