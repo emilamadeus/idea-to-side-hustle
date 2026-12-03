@@ -65,6 +65,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → room-live                        deck ← room-live { list: [{ id, name, n, on, vis }] } (also sent on every change)
     deck  → person-rename { id, name }       the name sticks, also when that phone reconnects
     deck  → person-remove { id }             gone from the room; that phone asks for a name again
+    deck  → person-away { id, away }         the presenter sets where someone is: in the room or on the network (sticks)
+    phone → join { name, gen, away }         away: true = following on the network (Teams); prizes and room picks are for the room
     deck  → spotlight { id }                 phone ← spotlight ("Du har ordet") · deck ← spotlight { p } (the TV shows the name)
     phone → vis { on }                       the page is in front (on) or in the background
     deck  → recap                             "Din kveld" (the closing slide): every phone gets its own facts
@@ -377,6 +379,15 @@ export class Room {
       this.send('deck', { type: 'people', people: this.roster() });
       this.sendLive();
     }
+    if (m.type === 'person-away') {
+      const v = this.byShort(m.id);
+      if (!v) return;
+      Object.assign(this.people[v], { away: !!m.away, awayLock: true });
+      await this.ctx.storage.put('people', this.people);
+      const p = this.person(v);
+      this.eachPhone((ws, x) => { if (x === v) ws.send(JSON.stringify({ type: 'me', me: p, total: Object.keys(this.people).length })); });
+      this.sendLive();
+    }
     if (m.type === 'spotlight') {
       const v = this.byShort(m.id);
       if (!v) return;
@@ -444,10 +455,11 @@ export class Room {
         const a = ws.deserializeAttachment() || {};
         const p = a.voter && this.people[a.voter];
         if (!p?.name) continue;
-        const k = (p.made ? 0 : 2) + (a.vis !== false ? 1 : 0); // a name they typed beats a made-up one; in front beats away
+        // in the room beats on the network; then a name they typed beats a made-up one; in front beats in the background
+        const k = (p.away ? 0 : 4) + (p.made ? 0 : 2) + (a.vis !== false ? 1 : 0);
         (tiers[k] ||= new Set()).add(a.voter);
       }
-      const pool = [...(tiers[3] || tiers[2] || tiers[1] || tiers[0] || [])];
+      const pool = [...([7, 6, 5, 4, 3, 2, 1, 0].map((k) => tiers[k]).find((t) => t?.size) || [])];
       const to = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
       if (to) {
         const name = this.people[to].name;
@@ -497,6 +509,8 @@ export class Room {
       const p = known ?? { n: Object.keys(this.people).length + 1, t: Date.now(), chops: 0 };
       if (known?.lock) { /* the presenter renamed this one: keep it */ }
       else if (name) { p.name = name; p.made = false; }
+      // where they follow from: the phone says so on join; the presenter's setting wins (awayLock)
+      if (!p.awayLock && typeof m.away === 'boolean') p.away = m.away;
       else if (!(known?.made && known.name)) {
         // a made-up name, unique in the room (a reconnecting phone keeps the one it got)
         const taken = new Set(Object.entries(this.people).filter(([v]) => v !== a.voter).map(([, q]) => String(q.name || '').toLowerCase()));
@@ -632,7 +646,7 @@ export class Room {
       const a = ws.deserializeAttachment() || {};
       if (a.voter) on.set(a.voter, (on.get(a.voter) || false) || a.vis !== false);
     }
-    return Object.entries(this.people).map(([v, p]) => ({ id: v.slice(0, 6), name: p.name || '', n: p.n, on: on.has(v), vis: !!on.get(v), made: !!p.made, lock: !!p.lock }))
+    return Object.entries(this.people).map(([v, p]) => ({ id: v.slice(0, 6), name: p.name || '', n: p.n, on: on.has(v), vis: !!on.get(v), made: !!p.made, lock: !!p.lock, away: !!p.away }))
       .sort((x, y) => x.n - y.n);
   }
   sendLive() { clearTimeout(this.liveTimer); this.liveTimer = null; this.send('deck', { type: 'room-live', list: this.liveList() }); }
@@ -736,7 +750,9 @@ export class Room {
       this.send('cust', { type: 'pick-start', ...card, mine: null });
     }
     if (m.type === 'clicker-start') {
-      const phones = this.connected();
+      const all = this.connected();
+      const room = all.filter((v) => this.inRoom(v));
+      const phones = room.length ? room : all; // the remote goes to someone in the room
       const named = phones.filter((v) => this.people[v]?.name);
       const pool = named.length ? named : phones;
       const holder = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -912,7 +928,8 @@ export class Room {
   }
 
   // ---- the room ----
-  person(v) { const p = this.people[v]; return p && { id: v.slice(0, 6), name: p.name || '', n: p.n, made: !!p.made }; }
+  person(v) { const p = this.people[v]; return p && { id: v.slice(0, 6), name: p.name || '', n: p.n, made: !!p.made, away: !!p.away }; }
+  inRoom(v) { return !!v && !!this.people[v] && !this.people[v].away; }
   // the break as a phone sees it: time left rather than a clock time (phones' clocks differ);
   // a break whose time ran out over a minute ago is over
   async pauseOff() {
@@ -938,18 +955,20 @@ export class Room {
     for (const ws of this.ctx.getWebSockets('cust')) { const a = ws.deserializeAttachment() || {}; try { fn(ws, a.voter); } catch {} }
   }
   // the evening's awards, from what the room actually did
+  // only people in the room: the prizes are handed over physically (people on the network never win)
   awards() {
-    const P = this.people, nameOf = (v, fallback) => (P[v]?.name || fallback || 'Gjest');
+    const P = Object.fromEntries(Object.entries(this.people).filter(([, p]) => !p.away)), nameOf = (v, fallback) => (P[v]?.name || fallback || 'Gjest');
     const out = [];
     // ring rundt feilen (Kvalitet): the fastest to circle a bug
     const bug = Object.entries(P).filter(([, p]) => p.healMs > 0).sort((a, b) => a[1].healMs - b[1].healMs)[0];
     if (bug) out.push({ title: 'Skarpeste øye', voter: bug[0], name: nameOf(bug[0]), detail: `fant en feil på ${(bug[1].healMs / 1000).toFixed(1).replace('.', ',')} s` });
-    const first = [...this.orders].sort((a, b) => a.t - b.t)[0];
+    const orders = this.orders.filter((o) => o.voter && P[o.voter]);
+    const first = [...orders].sort((a, b) => a.t - b.t)[0];
     if (first) out.push({ title: 'Første kunde', voter: first.voter, name: nameOf(first.voter, first.navn), detail: first.sted || first.adresse });
-    const far = [...this.orders].sort((a, b) => km(DEPOT, [b.lon, b.lat]) - km(DEPOT, [a.lon, a.lat]))[0];
+    const far = [...orders].sort((a, b) => km(DEPOT, [b.lon, b.lat]) - km(DEPOT, [a.lon, a.lat]))[0];
     if (far) out.push({ title: 'Lengst unna', voter: far.voter, name: nameOf(far.voter, far.navn), detail: `${far.sted || far.adresse}, ${Math.round(km(DEPOT, [far.lon, far.lat])).toLocaleString('nb-NO')} km` });
     const sacks = {};
-    this.orders.forEach((o) => { const k = o.voter || o.id; sacks[k] = (sacks[k] || { n: 0, o }); sacks[k].n += o.sekker; });
+    orders.forEach((o) => { const k = o.voter || o.id; sacks[k] = (sacks[k] || { n: 0, o }); sacks[k].n += o.sekker; });
     const most = Object.entries(sacks).sort((a, b) => b[1].n - a[1].n)[0];
     if (most) out.push({ title: 'Mest ved', voter: most[1].o.voter, name: nameOf(most[1].o.voter, most[1].o.navn), detail: `${most[1].n} sekker` });
     const arena = Object.entries(P).filter(([, p]) => p.arenaWin).sort((a, b) => b[1].arenaT - a[1].arenaT)[0];

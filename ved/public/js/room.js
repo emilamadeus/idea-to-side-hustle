@@ -22,6 +22,10 @@ css.textContent = `
     color: #fff3e3; font: 700 18px var(--font-display); outline: none; text-align: center; }
   .room-card input:focus { border-color: #ff7a2f; }
   .room-go { width: 100%; border: 0; border-radius: 99px; padding: 16px; font: 800 18px var(--font-display); color: #1a0d07; background: linear-gradient(180deg, #ffb25e, #ff6a24); cursor: pointer; }
+  /* where you follow from: in the room (the default) or on the network */
+  .room-where { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 12px; padding: 5px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,228,200,.14); }
+  .room-where button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: #a8917a; font: 700 15px var(--font-display); cursor: pointer; transition: background .2s, color .2s; }
+  .room-where button.on { background: #fff3e3; color: #1a0d07; }
   .room-skip { margin-top: 12px; background: none; border: 0; color: #9c8670; font: 600 14px var(--font-display); cursor: pointer; }
   .room-me { display: grid; place-items: center; gap: 14px; }
   /* joining: you leave the phone as your dot, up off the top, and land in the TV's ring */
@@ -64,12 +68,14 @@ let joined = store.get('ved-joined') === '1';
 let me = null;
 // the room's reset counter this phone joined under (the relay bumps it when the room is emptied)
 const gen = () => Number(store.get('ved-room-gen') || 0);
+// following from the room or on the network (Teams): prizes and room picks are for the room
+const away = () => store.get('ved-away') === '1';
 function join(name) {
   if (typeof window.vedRoomGen === 'number') store.set('ved-room-gen', String(window.vedRoomGen)); // joining now, under the current counter
   store.set('ved-name', name || '');
   store.set('ved-joined', '1');
   joined = true;
-  const tryJoin = () => { if (!send({ type: 'join', name: name || '', gen: gen() })) setTimeout(tryJoin, 500); };
+  const tryJoin = () => { if (!send({ type: 'join', name: name || '', gen: gen(), away: away() })) setTimeout(tryJoin, 500); };
   tryJoin();
   const f = $('#nameInput'); if (f && name && !f.value) f.value = name; // the order form gets the name too
 }
@@ -77,9 +83,14 @@ function askJoin() {
   const o = document.createElement('div');
   o.className = 'room-join';
   o.innerHTML = `<div class="room-card"><p class="room-eye">Bli med</p><h2>Hva heter du?</h2><p>Fornavnet ditt vises på skjermen. Hopper du over, får du et navn av oss.</p>
-    <input type="text" maxlength="18" autocomplete="given-name" placeholder="Fornavn"><button class="room-go" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
+    <input type="text" maxlength="18" autocomplete="given-name" placeholder="Fornavn">
+    <div class="room-where" role="radiogroup" aria-label="Hvor følger du med fra?"><button type="button" role="radio" data-away="0">I salen</button><button type="button" role="radio" data-away="1">På nett</button></div>
+    <button class="room-go" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
   document.body.append(o);
   const input = $('input', o);
+  const mark = () => o.querySelectorAll('.room-where button').forEach((b) => { const on = (b.dataset.away === '1') === away(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  o.querySelectorAll('.room-where button').forEach((b) => b.addEventListener('click', () => { store.set('ved-away', b.dataset.away); mark(); }));
+  mark();
   const go = (name) => { join(name.trim()); launch(name.trim()); o.remove(); navigator.vibrate?.(20); };
   $('.room-go', o).addEventListener('click', () => go(input.value));
   $('.room-skip', o).addEventListener('click', () => go(''));
@@ -330,7 +341,8 @@ window.vedHook = (m) => {
     if (joined && m.roomGen !== gen()) forget();
     store.set('ved-room-gen', String(m.roomGen));
   }
-  if (m.type === 'state' && joined) send({ type: 'join', name: store.get('ved-name') || '', gen: gen() }); // every (re)connect
+  if (m.type === 'state' && joined) send({ type: 'join', name: store.get('ved-name') || '', gen: gen(), away: away() }); // every (re)connect
+  if ((m.type === 'me' || m.type === 'state') && m.me && typeof m.me.away === 'boolean') store.set('ved-away', m.me.away ? '1' : '0'); // the presenter may have moved you
   // the lobby greets you itself, so the welcome card is only for phones past it
   if (m.type === 'me') { const first = !me; me = m.me; if (first && sessionStorage.getItem('ved-welcomed') !== '1' && !document.documentElement.classList.contains('lobby-on')) { sessionStorage.setItem('ved-welcomed', '1'); welcome(m.me); } }
   if (m.type === 'watch') onShift(m);
@@ -351,5 +363,5 @@ function forget() {
 }
 // the first state may have come before this script loaded
 if (joined && typeof window.vedRoomGen === 'number' && window.vedRoomGen !== gen()) { store.set('ved-room-gen', String(window.vedRoomGen)); joined = false; store.set('ved-joined', ''); }
-if (joined) { const n = store.get('ved-name'); const tryJoin = () => { if (!joined) return; if (!send({ type: 'join', name: n || '', gen: gen() })) setTimeout(tryJoin, 600); }; tryJoin(); const f = $('#nameInput'); if (f && n && !f.value) f.value = n; }
+if (joined) { const n = store.get('ved-name'); const tryJoin = () => { if (!joined) return; if (!send({ type: 'join', name: n || '', gen: gen(), away: away() })) setTimeout(tryJoin, 600); }; tryJoin(); const f = $('#nameInput'); if (f && n && !f.value) f.value = n; }
 else askJoin();

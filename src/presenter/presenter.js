@@ -95,15 +95,16 @@ export function start(defs) {
   const renderRoom = () => {
     const on = room.filter((p) => p.on).length, awake = room.filter((p) => p.vis).length;
     $('.room-count').textContent = String(room.length);
-    $('.rp-stats').innerHTML = `<span><b>${room.length}</b> med</span><span><b>${on}</b> tilkoblet</span><span class="${awake < on ? 'warn' : ''}"><b>${awake}</b> våkne</span>`;
+    const net = room.filter((p) => p.away).length;
+    $('.rp-stats').innerHTML = `<span><b>${room.length - net}</b> i salen</span>${net ? `<span><b>${net}</b> på nett</span>` : ''}<span><b>${on}</b> tilkoblet</span><span class="${awake < on ? 'warn' : ''}"><b>${awake}</b> våkne</span>`;
     if (!roomPanel.classList.contains('open')) return;
     roomList.innerHTML = room.length ? room.map((p) => {
       const st = p.vis ? 'awake' : p.on ? 'sleep' : 'off';
       const name = editing === p.id
         ? `<span class="rp-who"><input class="rp-in" maxlength="18" value="${escH(p.name)}"><button data-a="save">Lagre</button><button data-a="cancel">Avbryt</button></span>`
-        : `<span class="rp-who"><span class="rp-name">${escH(p.name || 'Gjest')}</span>${p.made ? '<em>laget navn</em>' : ''}${p.lock ? '<em>endret</em>' : ''}</span>`;
+        : `<span class="rp-who"><span class="rp-name">${escH(p.name || 'Gjest')}</span>${p.made ? '<em>laget navn</em>' : ''}${p.lock ? '<em>endret</em>' : ''}${p.away ? '<em class="rp-away">på nett</em>' : ''}</span>`;
       return `<div class="rp-row" data-id="${p.id}"><i class="rp-dot ${st}" title="${{ awake: 'Våken', sleep: 'Tilkoblet, i bakgrunnen', off: 'Ikke tilkoblet' }[st]}"></i><span class="rp-n">${p.n}</span>${name}
-        <span class="rp-acts">${editing === p.id ? '' : `<button data-a="spot" ${p.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === p.id ? 'arm' : ''}">${arming === p.id ? 'Sikker?' : 'Fjern'}</button>`}</span></div>`;
+        <span class="rp-acts">${editing === p.id ? '' : `<button data-a="away" title="${p.away ? 'Følger på nett: ingen premier, ikke valgt til fjernkontrollen eller SMS-en' : 'I salen'}">${p.away ? 'På nett' : 'I salen'}</button><button data-a="spot" ${p.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === p.id ? 'arm' : ''}">${arming === p.id ? 'Sikker?' : 'Fjern'}</button>`}</span></div>`;
     }).join('') : '<p class="rp-empty">Ingen har blitt med ennå. Telefonene dukker opp her når de blir med på ved.atladeus.com.</p>';
     roomList.querySelector('.rp-in')?.focus();
   };
@@ -121,6 +122,7 @@ export function start(defs) {
     const b = e.target.closest('button'), row = e.target.closest('.rp-row');
     if (!b || !row) return;
     const id = row.dataset.id, a = b.dataset.a;
+    if (a === 'away') { const p = room.find((x) => x.id === id); relaySend({ type: 'person-away', id, away: !p?.away }); return; }
     if (a === 'spot') { relaySend({ type: 'spotlight', id }); b.textContent = 'Sendt'; setTimeout(renderRoom, 1500); return; }
     if (a === 'rename') { editing = id; arming = null; }
     if (a === 'cancel') editing = null;

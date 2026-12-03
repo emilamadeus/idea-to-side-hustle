@@ -150,3 +150,6 @@ body.paused .pause-panel { display: grid; }
 .rp-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rp-who .rp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-empty { color: var(--muted, #9a8a78); font-size: 16px; }
+/* in the room or on the network: a person on the network wins no prizes and is never picked for the room */
+.rp-row em.rp-away { color: #7fd0ff; }
+.rp-row button[data-a="away"] { min-width: 64px; text-align: center; }
