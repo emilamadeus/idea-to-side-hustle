@@ -124,6 +124,7 @@ function build() {
   ui.track.addEventListener('scroll', () => {
     const k = Math.round(ui.track.scrollLeft / ui.track.clientWidth);
     [...ui.dots.children].forEach((d, i) => d.classList.toggle('on', i === k));
+    look();
   }, { passive: true });
   ui.dots.children[0]?.classList.add('on');
   $('.v-change', v).addEventListener('click', () => { changing = true; voted = false; render(); });
@@ -141,6 +142,19 @@ function build() {
   ui.reveal = r;
 }
 
+// which design this phone is looking at while it decides: the TV shows a dot above that design
+// for every phone (14 prototypes). Sent when it changes, a moment after the swipe settles.
+let lookT = 0, looked;
+function look() {
+  clearTimeout(lookT);
+  lookT = setTimeout(() => {
+    const deciding = vote.phase === 'open' && !(voted || vote.mine) || changing;
+    const k = deciding && !ui.track.classList.contains('hide') ? LANDINGS[Math.round(ui.track.scrollLeft / Math.max(1, ui.track.clientWidth))]?.key || null : null;
+    if (k === looked) return;
+    looked = k;
+    window.vedSend?.({ type: 'look', k });
+  }, 160);
+}
 let throwing = false;
 function cast(key, card, fast = false) {
   if (vote.phase !== 'open' || throwing) return;
@@ -240,6 +254,8 @@ function render() {
     revealTimer = setTimeout(() => r.classList.add('hide'), 6500);
   }
   if (p === 'idle') { voted = false; changing = false; }
+  if (p !== 'open') looked = undefined; // a new vote starts from nothing
+  else look();
   lastPhase = p;
 }
 

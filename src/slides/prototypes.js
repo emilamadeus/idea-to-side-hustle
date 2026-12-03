@@ -30,6 +30,7 @@ const ROWX = (k) => ROW0 + k * (CARDW + GAP), ROWY = 280, PILE_Y = 572, COUNT_Y 
     chat       x 80–520, y 262–560 (gone in step 2) · QR x 1336–1486, y 104–254, text to its left (step 2)
     card       x 620–1460, y 160–632 (one direction at a time); label y 680
     vote row   cards x 225–1375, y 280–431, names y 446; piles grow up from y 582; counts y 612
+    looking    y 262 (r 6): one dot per phone above the design it is looking at, live, until it votes
     countdown  centred, x 660–940, y 140–250 (sudden death)
     bin        x 1360–1460, y 600–760
 */
@@ -167,7 +168,42 @@ export default {
     }
     // sudden death: only the contenders stay, slid to the middle; their votes stay on show and
     // the chops count up under them; a big countdown above
+    // ---- who is looking at what, live (before they vote) ----
+    // every phone that is still deciding is a dot in its colour above the design on its screen; the
+    // dots drift between designs as people swipe, and leave when they throw their log
+    const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
+    function lookAt(id, n, k) {
+      if (!P.lookG) return;
+      P.looks ||= new Map();
+      let d = P.looks.get(id);
+      if (!k) { if (d) { P.looks.delete(id); gsap.to(d.c, { opacity: 0, attr: { r: 0 }, duration: 0.3, onComplete: () => d.c.remove() }); layoutLooks(); } return; }
+      if (!d) {
+        const c = D.el('circle', { cx: 0, cy: 262, r: 0, style: `fill: ${DOT[(Math.max(1, n) - 1) % DOT.length]}; stroke: #1a120c; stroke-width: 2` }, P.lookG);
+        d = { c, n, k, fresh: true };
+        P.looks.set(id, d);
+      }
+      d.k = k;
+      layoutLooks();
+    }
+    function layoutLooks() {
+      KEYS.forEach((key, j) => {
+        const list = [...P.looks.values()].filter((d) => d.k === key).sort((a, b) => a.n - b.n);
+        const cx = ROWX(j) + CARDW / 2, gap = list.length > 1 ? Math.min(16, (CARDW - 16) / (list.length - 1)) : 0;
+        list.forEach((d, i) => {
+          const x = cx + (i - (list.length - 1) / 2) * gap;
+          if (d.fresh) { d.fresh = false; gsap.set(d.c, { attr: { cx: x } }); gsap.to(d.c, { attr: { r: 6 }, duration: 0.35, ease: 'back.out(3)' }); }
+          else gsap.to(d.c, { attr: { cx: x, r: 6 }, duration: 0.45, ease: 'power2.inOut', overwrite: 'auto' });
+        });
+      });
+    }
+    function clearLooks() {
+      if (!P.lookG) return;
+      gsap.to(P.lookG, { opacity: 0, duration: 0.3 });
+      P.lookG = null; P.looks = null;
+    }
+
     function sudden(v) {
+      clearLooks();
       if (P.sd) return;
       const g = D.g(svg, { 'data-unit': '' });
       D.text(g, 800, 160, 'UTSLAGSRUNDE', 'sdl', { 'text-anchor': 'middle', style: 'font: 700 18px var(--font-mono); letter-spacing: .22em; fill: var(--accent)' });
@@ -257,6 +293,8 @@ export default {
     const offRelay = onRelay((m) => {
       if (!P.live) return;
       if (m.type === 'voted') { addLog(m.choice, true, m.p?.name || ''); if (m.prev) removeLog(m.prev); }
+      if (m.type === 'look') lookAt(m.id, m.n, m.k);
+      if (m.type === 'vote-state' && m.vote.phase === 'closed') clearLooks();
       if (m.type === 'chopped') chip(m.choice);
       if (m.type === 'vote-state' && m.vote.phase === 'sudden') { sudden(m.vote); chopCounts(m.vote); }
       if (m.type === 'vote-state' && m.vote.phase === 'closed' && m.vote.winner && (P.step === 3 || P.suddenOnly)) runFinale(m.vote.winner);
@@ -295,6 +333,7 @@ export default {
         });
         tl.to(P.chat.root, { opacity: 0, x: -20, duration: 0.4 }, 0); // the chat steps out: the room has the floor
         P.piles = KEYS.map((key, k) => pile(key, k));
+        P.lookG = D.g(svg, { 'data-bg': '' });
         P.qr = joinCode();
         tl.fromTo([...P.piles.map((p) => p.g), P.qr], { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.05 }, 0.8);
         tl.call(() => relaySend({ type: 'vote-open' }, !instant && !ctx.deck?.instant), null, 0.6);

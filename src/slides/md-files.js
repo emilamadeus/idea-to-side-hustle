@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { figure, PALETTE } from '../engine/characters.js';
 import { chatPhone, FILL } from '../engine/props.js';
+import { relaySend } from '../engine/relay.js';
 
 /*
   Tip: split the instructions. The same task ("add a new district") in three setups, then what
@@ -31,6 +32,9 @@ import { chatPhone, FILL } from '../engine/props.js';
     case list    x 80–520, y 600–790 (active row highlighted, tokens, ✗ / ✓ when a case ends)
     desk scene   x 600–990, y 300–770 (Claude, desk, the terminal in case 0, the ✓)
     file tree    x 1020–1480, y 150–770 (header, then one row per file)
+    overflow     case 1 only: lines of the big file push out of its block's right edge (x 1480) and
+                 off the frame; the same lines pour down every phone (spill on the relay, js/spill.js),
+                 and the next case (the file split up) sweeps them off the phones (spill-end)
 */
 
 const AGENT = { hair: 'short', hairColor: PALETTE.hair.dark, skin: PALETTE.skin[0], outfit: 'hoodie', color: '#c4562a' };
@@ -68,6 +72,16 @@ const BX = 1380, KPX = 12; // size bar: 12 units per k tokens (the largest code 
 const BIG = 30; // the one big CLAUDE.md, in k tokens
 // the one big file: a line in capitals at the top (everyone has written one), then the sections
 const SECTIONS = ['ALDRI RØR PRODUKSJON!!! ALDRI!!!', '## Vipps', '## Release', '## Design', '## Bydeler', '## Gamle notater'];
+// what does not fit: the rest of the big file, the lines that spill off the TV onto the phones
+const SPILL = [
+  'ALDRI RØR PRODUKSJON!!! ALDRI!!!', '## Vipps', '- test-nøkkel i dev, ekte i prod', '- callback-URL står i .env', '## Release',
+  '- bump versjon før deploy', '- migreringer kjøres for hånd (!!)', '- fredag: ikke deploy', '## Design', '- oransje er #ff5a1f, ikke #ff6a1f',
+  '- knapper: 99px radius', '- ikke bruk Comic Sans (igjen)', '## Bydeler', '- Frogner og Majorstua deler sone', '- 0552 hører til Grünerløkka',
+  '- Sagene: levering tirsdag', '## Kunder', '- pause gjelder fra neste levering', '- Vipps-kvittering på e-post', '## Gamle notater',
+  '- (mars) midlertidig fiks i routes.ts', '- TODO: fjern gammel kartmodul', '- spør Ola om nøkkelen', '- bruk pnpm, ikke npm', '- (april) se over Vipps igjen',
+  '- hvorfor er det to zones.ts?', '- ikke slett denne linjen', '- testene i tests/old kjøres ikke', '- NB: nyttårsaften er ikke en leveringsdag',
+  '## Mer om release', '- sjekk at sitemap er oppdatert', '- husk 404-siden', '## Mer om design', '- logoen har to versjoner', '- mørk modus: senere',
+];
 
 const LIT = {
   read: { row: '#ffd23f' },
@@ -281,9 +295,12 @@ export default {
       P.chat.user(tl, 'Legg til en ny bydel.', 0.2, { label: 'NY SESSION' });
     };
 
-    const reset = () => { svg.innerHTML = ''; P = {}; lit.clear(); spent = 0; };
+    // the overflow on the phones: on while case 1 reads the big file, swept away when it is split
+    let spilled = false;
+    const spillOff = () => { if (!spilled) return; spilled = false; relaySend({ type: 'spill-end' }, !ctx.deck?.instant); };
+    const reset = () => { spillOff(); svg.innerHTML = ''; P = {}; lit.clear(); spent = 0; };
 
-    const play = (i) => {
+    const play = (i, instant) => {
       const tl = gsap.timeline();
 
       if (i === 0) {
@@ -368,9 +385,29 @@ export default {
         agent.expr(tl, { eyes: 'open', brows: 'neutral', mouth: 'smile' }, 4.1);
         P.ok = check(tl, 4.3);
         verdict(tl, 1, true, 4.4);
+        // it does not fit: the rest of the file pushes out of the block's right edge and off the frame,
+        // and pours down every phone in the room (live only)
+        const live = !instant && !ctx.deck?.instant;
+        if (live) tl.call(() => { spilled = true; relaySend({ type: 'spill', lines: SPILL }); }, null, 1.6);
+        // the strips slide out from under the block's right edge (they never cover its text) and off the frame
+        const strips = D.g(svg, { 'data-bg': '' });
+        svg.insertBefore(strips, P.tree); // under the tree, so the block sits on top of where they start
+        for (let k = 0; k < 12; k++) {
+          const y = b.by + 14 + ((k * 53) % (b.bh - 34));
+          const s = D.g(strips, { opacity: 0 });
+          const line = SPILL[(k * 5) % SPILL.length];
+          D.el('rect', { x: 0, y: -12, width: 22 + line.length * 8.2, height: 24, rx: 3, style: 'fill: #fff3e3; stroke: #1a120c', 'stroke-width': 2 }, s);
+          D.text(s, 10, 5, line, 'spl', { style: 'font: 700 13px var(--font-mono); fill: #7a5a3a' });
+          const at = 1.6 + k * 0.14;
+          tl.set(s, { x: TX + TW - 236, y, opacity: 1 }, at);
+          tl.to(s, { x: 1730, rotation: (k % 2 ? 4 : -3), duration: 1.0, ease: 'power2.in' }, at);
+        }
+        tl.call(() => strips.remove(), null, 1.6 + 12 * 0.14 + 1.3);
+        P.strips = strips;
       }
 
       if (i === 3) {
+        tl.call(spillOff, null, 0.4); // split up: the phones are swept clean
         // several files: the block splits; CLAUDE.md shrinks to an index and docs/ takes its place
         nextCase(tl, 2);
         const r = P.rows.claude, b = P.block;
@@ -460,7 +497,7 @@ export default {
         verdict(tl, 2, true, t + 0.7);
       }
       // focus: the scene, the chat and the active case; the other cases step back
-      const all = [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[Math.max(0, Math.min(2, i - 1))].g, P.term, P.ok].filter(Boolean);
+      const all = [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[Math.max(0, Math.min(2, i - 1))].g, P.term, P.ok, i === 2 ? P.strips : null].filter(Boolean);
       if (i >= 1) ctx.focus(tl, all, 0.3);
       // while Claude reads, the reading is the step: the chat steps back until the answer comes
       const READING = { 1: [0.55, 3.8], 2: [1.1, 4.1], 3: [1.6, 3.7] };
@@ -471,6 +508,7 @@ export default {
       return tl;
     };
 
-    return D.stepper(ctx, { reset, play });
+    const s = D.stepper(ctx, { reset, play });
+    return { ...s, dispose() { spillOff(); } };
   },
 };

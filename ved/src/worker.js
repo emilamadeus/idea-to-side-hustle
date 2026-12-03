@@ -67,6 +67,9 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → person-remove { id }             gone from the room; that phone asks for a name again
     deck  → person-away { id, away }         the presenter sets where someone is: in the room or on the network (sticks)
     phone → join { name, gen, away }         away: true = following on the network (Teams); prizes and room picks are for the room
+    phone → look { k }                       the design this phone is looking at while the vote is open (null: none / voted)
+            deck ← look { id, n, k }          the TV shows one dot per phone above the design it is on (14 prototypes)
+    deck  → spill { lines } · spill-end       the big CLAUDE.md overflows the TV onto every phone (11 md-files)
     phone → away { away }                    changed on the phone later (the latest change wins, the presenter's or the phone's)
     deck  → spotlight { id }                 phone ← spotlight ("Du har ordet") · deck ← spotlight { p } (the TV shows the name)
     phone → vis { on }                       the page is in front (on) or in the background
@@ -278,6 +281,9 @@ export class Room {
       await this.saveVote();
     }
     if (m.type === 'vote-close' && this.vote.phase === 'open') await this.closeVote();
+    if (m.type === 'vote-open' || m.type === 'vote-close' || m.type === 'sudden-start') this.looks = {};
+    if (m.type === 'spill') this.send('cust', { type: 'spill', lines: (Array.isArray(m.lines) ? m.lines : []).slice(0, 80).map((l) => String(l).slice(0, 80)) });
+    if (m.type === 'spill-end') this.send('cust', { type: 'spill-end' });
     // straight to sudden death, all four in it (the presenter's choice instead of a regular vote)
     if (m.type === 'sudden-start' && (this.vote.phase === 'idle' || this.vote.phase === 'open' || this.vote.phase === 'closed')) {
       this.vote = { phase: 'sudden', votes: {}, chops: Object.fromEntries(THEMES.map((k) => [k, 0])), contenders: [...THEMES], endsAt: Date.now() + SUDDEN_MS, winner: null, only: true };
@@ -579,7 +585,16 @@ export class Room {
       this.eachPhone((w, vv) => { if (this.people[vv]?.watch === m.k) w.send(done); });
       return;
     }
+    if (m.type === 'look' && a.voter && v.phase === 'open') {
+      const k = THEMES.includes(m.k) ? m.k : null;
+      if ((this.looks ||= {})[a.voter] === k) return;
+      this.looks[a.voter] = k;
+      this.send('deck', { type: 'look', id: a.voter.slice(0, 6), n: this.people[a.voter]?.n || 0, k });
+      return;
+    }
     if (m.type === 'vote' && v.phase === 'open' && a.voter && THEMES.includes(m.choice)) {
+      // a vote ends the looking: the dot leaves (the log takes over)
+      if (this.looks?.[a.voter]) { this.looks[a.voter] = null; this.send('deck', { type: 'look', id: a.voter.slice(0, 6), n: this.people[a.voter]?.n || 0, k: null }); }
       const prev = v.votes[a.voter] ?? null;
       if (prev === m.choice) return;
       v.votes[a.voter] = m.choice;
@@ -999,7 +1014,16 @@ export class Room {
     return out;
   }
 
-  webSocketClose(ws, code) { try { ws.close(code, 'bye'); } catch {} this.liveSoon(); }
+  webSocketClose(ws, code) {
+    try { ws.close(code, 'bye'); } catch {}
+    this.liveSoon();
+    // a phone that left takes its dot off the vote
+    const a = ws.deserializeAttachment?.() || {};
+    if (a.voter && this.looks?.[a.voter] && !this.connected().includes(a.voter)) {
+      this.looks[a.voter] = null;
+      this.send('deck', { type: 'look', id: a.voter.slice(0, 6), n: this.people[a.voter]?.n || 0, k: null });
+    }
+  }
 
   send(tag, msg) {
     const s = typeof msg === 'string' ? msg : JSON.stringify(msg);
