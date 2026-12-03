@@ -37,7 +37,7 @@ import { nikitaScene } from './nikita.js';
     chat phone   x 80–520, y 262–568 (the app flow)
     case list    x 80–520, y 600–790 (active row highlighted, tokens, ✗ / ✓ when a case ends)
     desk scene   x 600–990, y 300–770 (Claude, desk, the terminal in case 0, the ✓)
-    Nikita       step 3, over the desk and the tree: see src/slides/nikita.js (Nikita x 560–1000 on a
+    Nikita       step 3, over the desk and the tree (the case list stays): see src/slides/nikita.js (Nikita x 560–1000 on a
                  floor at y 780, terminal x 1000–1440, y 290–690)
     file tree    x 1020–1480, y 150–770 (header, then one row per file)
     overflow     case 1 only: lines of the big file push out of its block's right edge (x 1480) and
@@ -418,7 +418,7 @@ export default {
       if (i === 3) {
         // Nikita: a 240k CLAUDE.md and a 200k context. The desk, the chat and the file tree step aside
         // for him and his terminal; the gag is one of four (src/slides/nikita.js, ?suitcase …)
-        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree, P.tokHead, ...P.tabs.map((t) => t.g)].filter(Boolean), { opacity: 0, duration: 0.3 }, 0);
+        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree].filter(Boolean), { opacity: 0, duration: 0.3 }, 0); // the case list stays
         P.nik = nikitaScene(tl, svg);
       }
 
@@ -426,7 +426,7 @@ export default {
         // Nikita's terminal makes way: the desk comes back for the next case
         if (P.nik) {
           tl.to(P.nik.g, { opacity: 0, duration: 0.3 }, 0);
-          tl.to([P.desk.g, P.desk.plate, P.chat.root, P.tree, P.tokHead, ...P.tabs.map((t) => t.g)], { opacity: 1, duration: 0.4 }, 0.2);
+          tl.to([P.desk.g, P.desk.plate, P.chat.root, P.tree], { opacity: 1, duration: 0.4 }, 0.2);
         }
         tl.call(spillOff, null, 0.4); // split up: the phones are swept clean
         // several files: the block splits; CLAUDE.md shrinks to an index and docs/ takes its place
@@ -519,7 +519,7 @@ export default {
       }
       // focus: the scene, the chat and the active case; the other cases step back
       const all = i === 3
-        ? [P.nik.g] // Nikita and his terminal, alone
+        ? [P.nik.g, P.tabs[1].g] // Nikita and his terminal, and the case it belongs to
         : [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[i <= 1 ? 0 : i <= 3 ? 1 : 2].g, P.term, P.ok, i === 2 ? P.strips : null].filter(Boolean);
       if (i >= 1) ctx.focus(tl, all, 0.3);
       // while Claude reads, the reading is the step: the chat steps back until the answer comes

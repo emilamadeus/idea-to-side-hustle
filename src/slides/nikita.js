@@ -147,15 +147,18 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     // the same Nikita in the arm poses he needs, all moved together so a pose change is seamless
     const poses = { up: nik(HX, 'up', { mouth: 'grin', brows: 'annoyed' }), push: nik(HX, 'push', { mouth: 'grin', brows: 'annoyed' }), open: nik(HX, 'open', { mouth: 'grin', brows: 'annoyed' }) };
     const roots = Object.values(poses).map((f) => f.root);
-    gsap.set(poses.up.root, { opacity: 1 });
     const pose = (name, at) => {
       roots.forEach((r) => tl.set(r, { opacity: r === poses[name].root ? 1 : 0 }, at));
     };
     const walk = (dx, at, d, ease = 'power1.inOut') => tl.to(roots, { x: `+=${dx}`, duration: d, ease }, at);
 
     // 0. he walks in with it overhead
-    tl.fromTo([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - 320 }, { x: (i) => (i === 0 ? HX - FW / 2 : 0), duration: 1.1, ease: 'power1.out', immediateRender: false }, 0.3);
-    gsap.set([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - 320 });
+    //    (a short walk that fades in: the case list on the left stays clear)
+    const IN = 70;
+    tl.fromTo([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - IN }, { x: (i) => (i === 0 ? HX - FW / 2 : 0), duration: 1.1, ease: 'power1.out', immediateRender: false }, 0.3);
+    gsap.set([pos, ...roots], { x: (i) => (i === 0 ? HX - FW / 2 : 0) - IN });
+    tl.fromTo([pos, poses.up.root], { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, 0.3);
+    gsap.set([pos, poses.up.root], { opacity: 0 });
     tl.fromTo(roots, { y: 0 }, { y: -7, duration: 0.14, yoyo: true, repeat: 7, ease: 'sine.inOut', immediateRender: false }, 0.3);
 
     // 1. into the side of the terminal, edge first: the end hits the frame and bounces him back
@@ -230,7 +233,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     tl.to(lid, { y: -70, rotation: -9, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.22, ease: 'power3.out' }, T);
     tl.to(rot, { scaleY: 1.1, transformOrigin: '50% 100%', duration: 0.45, ease: 'elastic.out(1, 0.35)' }, T);
     poses.open.expr(tl, { eyes: 'wide', mouth: 'frown', brows: 'raised' }, T);
-    const landX = 420 - HX;
+    const landX = 0; // back where he started, clear of the case list
     tl.to(roots, { keyframes: [{ y: onY - 140, duration: 0.42, ease: 'power2.out' }, { y: 0, duration: 0.48, ease: 'power2.in' }] }, T); // an arc that stays on screen
     tl.to(roots, { x: landX, duration: 0.9, ease: 'none' }, T);
     tl.to(roots, { rotation: -360, transformOrigin: '50% 60%', duration: 0.9, ease: 'none' }, T);
