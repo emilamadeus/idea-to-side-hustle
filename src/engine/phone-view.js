@@ -14,6 +14,8 @@ export function phoneView(deck) {
   const css = document.createElement('style');
   css.textContent = `
     html, body { touch-action: none; overscroll-behavior: none; }
+    /* until the first slide is opened, no slide ever shows: the copy starts in the zoom-out */
+    .pv-start .slides, .pv-start .deco, .pv-start .backdrop, .pv-start .hud-progress { opacity: 0 !important; transition: none !important; }
     .pv-back { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
       min-height: 44px; padding: 0 20px; border-radius: 99px; border: 2px solid rgba(255,190,120,.55); background: rgba(20,12,8,.88);
       color: #fff3e3; font: 700 13px var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; transition: opacity .3s; }
@@ -22,6 +24,11 @@ export function phoneView(deck) {
       color: #d9c6b0; font: 700 12px var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; transition: opacity .6s; }
   `;
   document.head.append(css);
+  // iOS: no page scroll, pinch-zoom or double-tap zoom of the copy itself, ever (it would take the
+  // touches away from the talk); the zoom-out does its own panning and pinching (zoom.js)
+  const stop = (e) => e.preventDefault();
+  document.addEventListener('touchmove', stop, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach((t) => document.addEventListener(t, stop, { passive: false }));
 
   const back = document.createElement('button');
   back.className = 'pv-back zoom-ui';
@@ -55,8 +62,11 @@ export function phoneView(deck) {
     if (!out && shownHint && !turned && window.innerHeight > window.innerWidth) { turned = true; turn.style.opacity = 1; gsap.to(turn, { opacity: 0, duration: 0.6, delay: 3 }); }
   });
 
-  // start where the TV is (html-deck) and pull back to the whole talk with it
+  // start on html-deck's panel (where the TV is) and pull back to the whole talk in one move
+  document.body.classList.add('pv-start');
   const i = deck.defs.findIndex((d) => d.id === 'html-deck');
-  if (i >= 0) deck.go(i, 0, { dir: 1 });
-  gsap.delayedCall(0.8, () => deck.zoom.out({ finale: true }));
+  if (i >= 0 && deck.index !== i) deck.go(i, 0, { dir: 1, swap: true });
+  deck.zoom.out({ direct: true });
+  const off = () => { if (!deck.zoom.level) { document.body.classList.remove('pv-start'); gsap.ticker.remove(off); } };
+  gsap.delayedCall(1, () => gsap.ticker.add(off));
 }

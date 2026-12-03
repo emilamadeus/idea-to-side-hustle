@@ -1,15 +1,17 @@
 // The talk itself on the phone (html-deck's finale): as the TV pulls back to the whole talk, every
 // phone opens the same view, live (/deck/?view=phone, the talk built without its relay key). It is
-// theirs: pan, pinch, fly into any slide, with everyone who joined drifting by name. The room is
+// theirs while the TV stays on that step: pan, pinch, fly into any slide, with everyone who joined
+// drifting by name. When the talk moves on (deck-close) it is gone from every phone. The room is
 // passed in here, since the copy has no line to the relay.
 //   relay → deck-open · deck-close · state.deckOpen (a phone that joins or reloads later gets it too)
 // "Lukk" closes it; a small "Foredraget" pill brings it back. The files are fetched ahead while the
 // finale lights the room (light), so the copy opens at once.
 const css = document.createElement('style');
 css.textContent = `
-  .dv { position: fixed; inset: 0; z-index: 30; background: #16100b; animation: dv-in .6s ease-out both; }
+  .dv { position: fixed; inset: 0; z-index: 30; background: #16100b; animation: dv-in .6s ease-out both; touch-action: none; overscroll-behavior: none; }
+  html.dv-on, html.dv-on body { overflow: hidden; overscroll-behavior: none; }
   @keyframes dv-in { from { opacity: 0; } }
-  .dv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .dv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; touch-action: none; }
   .dv-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 2; min-width: 44px; min-height: 44px; padding: 0 16px;
     border-radius: 99px; border: 2px solid rgba(255,190,120,.55); background: rgba(20,12,8,.88); color: #fff3e3;
     font: 700 12px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; }
@@ -38,13 +40,18 @@ function open() {
   box.innerHTML = '<iframe title="Foredraget" allow="fullscreen"></iframe><button class="dv-x" type="button">Lukk</button>';
   frame = box.querySelector('iframe');
   frame.addEventListener('load', () => { tell(); setTimeout(tell, 1500); });
-  frame.src = '/deck/?view=phone';
+  frame.src = '/deck/?view=phone#/html-deck/0'; // straight onto html-deck, never the title
   box.querySelector('.dv-x').addEventListener('click', () => { setClosed(true); close(true); });
   document.body.append(box);
+  // the page under it must not scroll or zoom (iOS would take the touches from the talk)
+  document.documentElement.classList.add('dv-on');
+  box.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  ['gesturestart', 'gesturechange'].forEach((t) => box.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 }
 
 function close(keepPill) {
   if (box) { box.remove(); box = null; frame = null; }
+  document.documentElement.classList.remove('dv-on');
   pill?.remove(); pill = null;
   if (!keepPill) return;
   pill = document.createElement('button');

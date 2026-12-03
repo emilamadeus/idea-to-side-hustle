@@ -17,7 +17,8 @@ import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
     3. The finale: the deck zooms out on its own to the whole talk, every slide a panel in the
        particle space with everyone who joined drifting between them by name. Next (→, the
        clicker or the console) flies on to the next slide; Esc goes back into this one.
-       At the same moment every phone opens the same view, theirs to keep (deck-open: the talk
+       At the same moment every phone opens the same view, for as long as the talk stays on this
+       step (deck-open, then deck-close on going back or leaving the slide: the talk
        built without its relay key at ved.atladeus.com/deck/, src/engine/phone-view.js).
 
   Layout zones (svg units):
@@ -63,7 +64,11 @@ export default {
     // the party runs off one tick; it only moves while it is on the page
     let party = null;
     ctx.tick(() => { if (!party) return; const t = performance.now() / 1000; party.forEach((x) => x.update(t)); });
+    // the talk on the phones lives only on step 3: going back or leaving the slide takes it away
+    let onPhones = false;
+    const phonesOff = () => { if (onPhones) { onPhones = false; relaySend({ type: 'deck-close' }, !ctx.deck?.instant); } };
     const reset = () => {
+      phonesOff();
       party = null;
       svg.innerHTML = ''; P = {};
       gsap.killTweensOf(code);
@@ -163,12 +168,12 @@ export default {
         const live = !instant && !ctx.deck?.instant && !ctx.preview;
         tl.call(() => { if (live) ctx.deck?.zoom?.out({ finale: true }); }, null, 0.6);
         // and the same view opens on every phone, theirs to keep (ved.atladeus.com/deck/, ved/public/js/deckview.js)
-        tl.call(() => relaySend({ type: 'deck-open' }, live), null, 0.6);
+        tl.call(() => { if (live) { onPhones = true; relaySend({ type: 'deck-open' }); } }, null, 0.6);
       }
       return tl;
     };
 
     const s = D.stepper(ctx, { reset, play });
-    return { ...s, dispose() { frame.removeAttribute('src'); relaySend({ type: 'light-off' }); } };
+    return { ...s, dispose() { frame.removeAttribute('src'); relaySend({ type: 'light-off' }); phonesOff(); } };
   },
 };

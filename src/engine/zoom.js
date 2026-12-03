@@ -551,8 +551,8 @@ export function createZoom(deck, stage) {
   let touch = null, dragged = false;
   const apart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   window.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) dragged = false; // a new gesture: an old pan never eats the next tap
     if (!level || !view) return;
-    if (e.touches.length === 1) dragged = false;
     touch = null; // the next move starts the gesture with however many fingers are down
   }, { passive: true });
   window.addEventListener('touchmove', (e) => {
@@ -793,8 +793,19 @@ export function createZoom(deck, stage) {
     },
     get level() { return level; },
     get view() { return view && { ...view }; },
-    out({ finale: f = false } = {}) {
+    out({ finale: f = false, direct = false } = {}) {
       finale = f;
+      // direct (the phones' copy): no slide to shrink first. The view starts on the current slide's
+      // panel, where the slide would be, and pulls back to the whole talk in one long move.
+      if (direct && !level && !busy) {
+        enter.ready = true; enter.noFly = true; enter(2); enter.ready = false; enter.noFly = false;
+        if (!layout) return;
+        const L = layout;
+        view = { cx: L.cam.look[0], cy: L.cam.look[1], zP: L.cam.look[2], d: L.cam.pos[2] - L.cam.look[2], f: 1 };
+        gsap.to(rig, { parallax: 3, duration: 5, ease: 'power2.inOut' });
+        stage.fly({ pos: [view.cx, view.cy, view.zP + view.d], look: [view.cx, view.cy, view.zP], duration: 5, ease: 'power2.inOut', raw: true });
+        return;
+      }
       if (!level) enter(2);
       // the finale lands on its own slide like any zoom-out, then keeps pulling back, slowly,
       // until the whole talk is in view
