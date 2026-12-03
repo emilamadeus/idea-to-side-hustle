@@ -56,7 +56,7 @@ export async function start(defs, role, theme) {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 
-  const stage = createStage(app.querySelector('canvas'), { preview, theme });
+  const stage = createStage(app.querySelector('canvas'), { preview, phone: role === 'phone', theme });
   stage.particles.set(shapes.nebula(stage));
 
   const sync = preview ? null : createSync();

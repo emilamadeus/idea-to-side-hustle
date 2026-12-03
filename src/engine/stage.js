@@ -33,9 +33,10 @@ const FinishShader = {
     }`,
 };
 
-export function createStage(canvas, { preview = false, theme } = {}) {
+export function createStage(canvas, { preview = false, phone = false, theme } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  const pr = Math.min(window.devicePixelRatio || 1, preview ? 1 : 2);
+  // previews render at 1×; the phones' copy (a preview otherwise) is held close to the eye: 2×
+  const pr = Math.min(window.devicePixelRatio || 1, preview && !phone ? 1 : 2);
   renderer.setPixelRatio(pr);
   renderer.setClearColor(new THREE.Color(theme.clear), 1);
 
@@ -57,7 +58,7 @@ export function createStage(canvas, { preview = false, theme } = {}) {
   { const h = theme.clear; finish.uniforms.uBg.value.set(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)); }
   composer.addPass(finish);
 
-  const particles = new ParticleField(preview ? 9000 : 26000, pr);
+  const particles = new ParticleField(phone ? 14000 : preview ? 9000 : 26000, pr);
   particles.uniforms.uColorA.value.set(theme.particles[0]);
   particles.uniforms.uColorB.value.set(theme.particles[1]);
   scene.add(particles.group);
