@@ -178,8 +178,10 @@ function closeAlert(by) {
 // mirror ball drops in on its string, turns, throws beams and spots, and glints.
 let light = null;
 function onLight(m) {
+  if (light && light._start === m.start) return; // the same light-up again (a reconnect): it is already running
   stopLight(true);
   light = document.createElement('div');
+  light._start = m.start;
   light.className = 'room-light';
   light.innerHTML = '<div class="bg"></div><canvas></canvas>';
   document.body.append(light);
@@ -350,6 +352,8 @@ window.vedHook = (m) => {
   if (m.type === 'watch-done') closeAlert(m.by);
   if (m.type === 'watch-end') { shift?.remove(); shift = null; closeAlert(); }
   if (m.type === 'light') onLight(m);
+  // a phone that (re)connects while the finale's light-up runs joins in, on the beat
+  if (m.type === 'state') { if (m.light) onLight(m.light); else if (light) stopLight(); }
   if (m.type === 'light-off') stopLight();
   if (m.type === 'award') onAward(m);
   if (m.type === 'awards-end' || m.type === 'room-reset' || m.type === 'reset') awardEnd();
@@ -365,3 +369,5 @@ function forget() {
 if (joined && typeof window.vedRoomGen === 'number' && window.vedRoomGen !== gen()) { store.set('ved-room-gen', String(window.vedRoomGen)); joined = false; store.set('ved-joined', ''); }
 if (joined) { const n = store.get('ved-name'); const tryJoin = () => { if (!joined) return; if (!send({ type: 'join', name: n || '', gen: gen(), away: away() })) setTimeout(tryJoin, 600); }; tryJoin(); const f = $('#nameInput'); if (f && n && !f.value) f.value = n; }
 else askJoin();
+// a light-up that was already running when this phone connected (the first state came before this script)
+if (window.vedLightNow) onLight(window.vedLightNow);

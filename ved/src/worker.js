@@ -187,6 +187,7 @@ export class Room {
       this.watchNames = (await ctx.storage.get('watchNames')) ?? null;
       this.where = (await ctx.storage.get('where')) ?? '';
       this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false;
+      this.light = (await ctx.storage.get('light')) ?? null;             // the finale's light-up, while it runs
       this.deckSheet = (await ctx.storage.get('deckSheet')) ?? 0; // html-deck's finale gave every phone the talk (stays, for later)
       this.g = (await ctx.storage.get('game')) ?? null;               // the running room game (price, bug, clicker, arena)
       this.price = (await ctx.storage.get('price')) ?? 129;
@@ -249,7 +250,7 @@ export class Room {
     if (role !== 'deck') this.liveSoon();
     server.send(JSON.stringify(role === 'deck'
       ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
-      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen, deckOpen: this.deckOpen }));
+      : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen, deckOpen: this.deckOpen, light: this.lightFor(voter) }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -317,12 +318,13 @@ export class Room {
     }
     if (m.type === 'watch-end') { this.alert = null; await this.ctx.storage.delete('alert'); this.send('cust', { type: 'watch-end' }); }
     if (m.type === 'light') {
-      // a synchronised light-up: each phone gets its place in the join order, for the wave
-      const total = Object.keys(this.people).length || 1;
-      const start = Date.now() + (Number(m.delay) || 1500);
-      this.eachPhone((ws, v) => ws.send(JSON.stringify({ type: 'light', mode: m.mode || 'wave', start, now: Date.now(), dur: Math.min(Number(m.dur) || 14000, 600000), n: this.people[v]?.n || 1, total, theme: this.theme })));
+      // a synchronised light-up: each phone gets its place in the join order, for the wave. It is
+      // kept while it runs, so a phone that connects late (woken, reloaded, new) joins in on the beat.
+      this.light = { mode: m.mode || 'wave', start: Date.now() + (Number(m.delay) || 1500), dur: Math.min(Number(m.dur) || 14000, 600000), total: Object.keys(this.people).length || 1 };
+      await this.ctx.storage.put('light', this.light);
+      this.eachPhone((ws, v) => { const l = this.lightFor(v); if (l) ws.send(JSON.stringify(l)); });
     }
-    if (m.type === 'light-off') this.send('cust', { type: 'light-off' });
+    if (m.type === 'light-off') { this.light = null; await this.ctx.storage.delete('light'); this.send('cust', { type: 'light-off' }); }
     if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'pick-start', 'pick-end', 'frame', 'frame-end'].includes(m.type)) await this.deckGame(m);
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
     if (typeof m.type === 'string' && m.type.startsWith('tio-')) await this.tioDeck(m, raw);
@@ -402,6 +404,7 @@ export class Room {
     if (m.type === 'deck-open' || m.type === 'deck-close') await this.setDeckOpen(m.type === 'deck-open');
     if (m.type === 'people-reset') {
       await this.setDeckOpen(false);
+      this.light = null; await this.ctx.storage.delete('light');
       this.recapOn = false; await this.ctx.storage.put('recapOn', false);
       // a new run: the room, the talk's start and the tip list all go
       this.talk = false; this.tips = []; this.questions = [];
@@ -420,6 +423,7 @@ export class Room {
     // a fresh deck page: the games it simulated died with the old page, and it starts unpaused
     if (m.type === 'deck-boot') {
       if (this.deckOpen) await this.setDeckOpen(false); // a fresh deck page: the phones' copy goes too
+      if (this.light) { this.light = null; await this.ctx.storage.delete('light'); this.send('cust', { type: 'light-off' }); }
       if (this.g?.kind === 'arena') { this.g = null; await this.saveGame(); this.send('cust', { type: 'arena-end', winner: '', name: '' }); }
       if (this.g?.kind === 'tio') { this.g = null; await this.saveGame(); this.send('cust', { type: 'tio-end', winner: '', name: '', ranks: [] }); }
       if (this.g?.kind === 'mc') { this.g = null; await this.saveGame(); this.send('cust', { type: 'mc-end', name: '' }); }
@@ -951,6 +955,12 @@ export class Room {
     return { on: true, left: Math.max(0, p.until - Date.now()) };
   }
   roster() { return Object.keys(this.people).map((v) => this.person(v)).sort((a, b) => a.n - b.n); }
+  // the running light-up as one phone gets it (null when there is none, or it has run out)
+  lightFor(v) {
+    const l = this.light;
+    if (!l || Date.now() > l.start + l.dur) return null;
+    return { type: 'light', mode: l.mode, start: l.start, now: Date.now(), dur: l.dur, n: this.people[v]?.n || 1, total: Math.max(l.total, this.people[v]?.n || 1), theme: this.theme };
+  }
   // the talk itself on every phone (html-deck's finale): open while the talk stays on that sheet
   async setDeckOpen(on) {
     this.deckOpen = on;
