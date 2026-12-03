@@ -53,7 +53,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
   const lid = D.g(term);
   D.el('rect', { x: TX, y: TY, width: TW, height: 40, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5 }, lid);
   [0, 1, 2].forEach((k) => D.el('circle', { cx: TX + 22 + k * 18, cy: TY + 20, r: 5.5, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, lid));
-  D.text(lid, TX + TW / 2 + 20, TY + 26, 'nikita — claude', 'nt', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
+  const title = D.text(lid, TX + TW / 2 + 20, TY + 26, 'nikita — claude', 'nt', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
   const lines = D.g(term);
   const line = (y, text, fill, at) => {
     const t = D.text(lines, TX + 20, y, text, 'nl', { style: `font: 700 14px var(--font-mono); fill: ${fill}` });
@@ -98,7 +98,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     const s = D.g(parent);
     D.el('rect', { x: 0, y: 0, width: w, height: h, rx: 6, style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2.5 }, s);
     D.text(s, 16, 30, 'CLAUDE.md', 'dh', { style: `font: 800 19px var(--font-display); fill: ${INK}` });
-    D.text(s, w - 14, 30, '240k', 'dk', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); fill: #c4405e' });
+    s.size = D.text(s, w - 14, 30, '240k', 'dk', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); fill: #c4405e' });
     D.text(s, 16, 56, 'ALDRI RØR PRODUKSJON!!!', 'd1', { style: 'font: 700 12px var(--font-mono); fill: #c4562a' });
     for (let k = 0; k * 22 + 78 < h - 12; k++) D.p(s, `M16 ${78 + k * 22} H${40 + ((k * 61) % (w - 70))}`, '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 5, 'stroke-linecap': 'round', 'data-bg': '' });
     return s;
@@ -141,7 +141,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     const FW = 470, FH = 230; // the suitcase's document, wider than the window (440)
     const pos = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // where the file is (gsap x/y)
     const rot = D.g(pos);                                                  // how it is turned and squashed
-    sheet(rot, FW, FH);
+    const sizeTxt = sheet(rot, FW, FH).size;
     const HX = 640, HY = NECK - 122 * S; // his hands, overhead: the bottom middle of the file
     gsap.set(pos, { x: HX - FW / 2, y: HY - FH });
     // the same Nikita in the arm poses he needs, all moved together so a pose change is seamless
@@ -219,7 +219,7 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
       tl.to(roots, { y: onY + now, duration: 0.17, ease: 'power3.in' }, t + 0.18);
       tl.to(rot, { scaleY: k, transformOrigin: '50% 100%', duration: 0.1, ease: 'power3.in' }, t + 0.3);
       tl.to(frame, { attr: { x: TX - 6 - j * 3, width: TW + 12 + j * 6 }, duration: 0.1, yoyo: true, repeat: 1 }, t + 0.32);
-      const left = j % 2 === 0, y = 612 - j * 18;
+      const left = j % 2 === 0, y = 612 - j * 22;
       gsap.set(outs[j], { x: left ? TX + 30 : TX + TW - 150, y, opacity: 0 });
       tl.to(outs[j], { x: left ? TX - 118 - j * 4 : TX + TW + 6, opacity: 1, rotation: left ? -6 : 7, duration: 0.3, ease: 'back.out(2)' }, t + 0.32);
     });
@@ -241,9 +241,62 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     tl.to(roots, { scaleY: 0.86, transformOrigin: '50% 100%', duration: 0.09, yoyo: true, repeat: 1 }, T + 0.9); // lands
     tl.to(roots, { rotation: -6, transformOrigin: '50% 100%', duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, T + 1.1); // wobbles, dazed
     // they come down in front of the terminal, two rows, none on top of another
-    const land = [[1030, 764, 3], [1160, 764, -3], [1290, 764, 2], [1080, 732, -2]];
+    const land = [[1030, 764, 3], [1290, 764, -3], [1160, 764, 2], [1070, 720, -1]];
     outs.forEach((st, k) => tl.to(st, { x: land[k][0], y: land[k][1], rotation: land[k][2], duration: 0.75, ease: 'bounce.out' }, T + 0.05 + k * 0.05));
     tl.to(lid, { y: 0, rotation: 0, svgOrigin: `${TX + 8} ${TY + 40}`, duration: 0.5, ease: 'bounce.out' }, T + 0.3); // and bangs shut
+
+    // 6. /compact: the terminal sucks sections off the file through a hose on its left side and
+    //    drops them in a bin on the floor; what is left is a small CLAUDE.md under the text
+    const C = T + 2.1;
+    const busy = D.text(lid, TX + TW / 2 + 20, TY + 26, '✻ Compacting…', 'nc', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); fill: #ff7a2f', opacity: 0 });
+    const BX = 900, BY = FLOOR;                    // the bin's bottom middle
+    const MOUTH = [TX + 4, 600];                       // the hose's mouth, on the inside of the left wall
+    const OUT = [BX + 6, BY - 112];                 // where the hose drops things into the bin
+    const kit = D.g(g, { opacity: 0, 'data-picture': '', 'data-overlap-ok': '' });
+    const hose = `M${TX + 2} 600 C ${TX - 50} 600, ${OUT[0] + 4} 560, ${OUT[0]} ${OUT[1] - 4}`;
+    D.p(kit, hose, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 22, 'stroke-linecap': 'round' });
+    D.p(kit, hose, '', { style: 'fill: none; stroke: #5a4636', 'stroke-width': 15, 'stroke-linecap': 'round' });
+    const bits = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // the sections, drawn under the bin's front
+    const bin = D.g(g, { opacity: 0, 'data-picture': '', 'data-overlap-ok': '' });
+    D.p(bin, `M${BX - 46} ${BY - 96} L${BX - 38} ${BY} H${BX + 38} L${BX + 46} ${BY - 96} Z`, '', { style: `fill: #3a2c22; stroke: ${INK}`, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+    [-18, 0, 18].forEach((dx) => D.p(bin, `M${BX + dx} ${BY - 82} V${BY - 14}`, '', { style: 'fill: none; stroke: #5a4636', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' }));
+    D.el('rect', { x: BX - 52, y: BY - 104, width: 104, height: 12, rx: 4, style: `fill: #4a382b; stroke: ${INK}`, 'stroke-width': 3 }, bin);
+    tl.to([kit, bin], { opacity: 1, duration: 0.3 }, C - 0.3);
+    tl.to(title, { opacity: 0, duration: 0.15 }, C);
+    tl.to(busy, { opacity: 1, duration: 0.15 }, C + 0.1);
+    poses.open.expr(tl, { eyes: 'open', mouth: 'frown', brows: 'raised' }, C);
+    // the file shrinks toward its bottom right corner, one section at a time
+    const fileBox = (k) => ({ x0: IX + FW * (1 - k), y0: 630 - FH * 1.1 * k }); // its top left at scale k
+    const steps = [0.86, 0.72, 0.58, 0.46];
+    steps.forEach((k, j) => {
+      const t = C + 0.35 + j * 0.55, was = j ? steps[j - 1] : 1;
+      const b = fileBox(was);
+      const bit = D.g(bits, { opacity: 0 });
+      D.el('rect', { x: -50, y: -18, width: 100, height: 36, rx: 4, style: `fill: #fff3e3; stroke: ${INK}`, 'stroke-width': 2 }, bit);
+      D.p(bit, 'M-36 -4 H24 M-36 8 H8', '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-bg': '' });
+      const sx = b.x0 + 60, sy = Math.max(b.y0 + 30, 560);
+      tl.set(bit, { x: sx, y: sy, opacity: 1, rotation: 0, scale: 1, transformOrigin: '50% 50%' }, t);
+      tl.to(rot, { scaleX: k, scaleY: 1.1 * k, transformOrigin: '100% 100%', duration: 0.25, ease: 'power3.out' }, t);
+      tl.to(bit, { x: MOUTH[0] + 20, y: MOUTH[1], rotation: -25, scale: 0.45, duration: 0.3, ease: 'power3.in' }, t + 0.02);
+      tl.set(bit, { opacity: 0 }, t + 0.32);
+      tl.to(kit, { scaleX: 1.04, scaleY: 1.04, transformOrigin: '50% 50%', duration: 0.1, yoyo: true, repeat: 1 }, t + 0.32); // it gulps
+      tl.set(bit, { x: OUT[0], y: OUT[1], rotation: 30, scale: 0.6, opacity: 1 }, t + 0.5);
+      tl.to(bit, { y: BY - 50, rotation: 80, duration: 0.25, ease: 'power2.in' }, t + 0.5);
+      tl.set(bit, { opacity: 0 }, t + 0.76); // in the bin
+      tl.to(bin, { y: 3, duration: 0.06, yoyo: true, repeat: 1 }, t + 0.75);
+    });
+    meter(243, 31, C + 0.35, 2.2);
+    const done = C + 0.35 + steps.length * 0.55 + 0.2;
+    tl.to(sizeTxt, { opacity: 0, duration: 0.12 }, done);
+    const small = sizeTxt.cloneNode(true);
+    small.textContent = '31k';
+    small.setAttribute('opacity', 0);
+    sizeTxt.after(small);
+    tl.to(small, { opacity: 1, duration: 0.2 }, done + 0.12);
+    tl.to(busy, { opacity: 0, duration: 0.15 }, done);
+    tl.to(title, { opacity: 1, duration: 0.2 }, done + 0.15);
+    tl.to(kit, { opacity: 0, duration: 0.3 }, done + 0.2);
+    poses.open.expr(tl, { eyes: 'open', mouth: 'smile', brows: 'neutral' }, done);
     Object.assign(parts, { f: poses.open });
     return parts;
   }

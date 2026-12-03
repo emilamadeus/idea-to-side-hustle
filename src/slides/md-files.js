@@ -111,7 +111,7 @@ export default {
     'Samme oppgave, tre oppsett. Til høyre: prosjektet. Det som lyser, er det Claude leser. Tokens er summen.',
     'Ingen filer: den leter seg gjennom koden. Nesten alt lyser. Og den installerer med feil verktøy.',
     'Én fil: den får det til, men leser hele den lange CLAUDE.md hver gang. Dyrt.',
-    'Nikita har 200k kontekst. CLAUDE.md-en hans er 240k. Claude Code advarer, API-et sier nei, og etter /compact er det bare én lapp igjen.',
+    'Nikita har 200k kontekst. CLAUDE.md-en hans er 240k. Claude Code advarer, API-et sier nei, og /compact suger seksjonene ned i søpla til det er 31k igjen.',
     'Flere filer: samme innhold, delt opp. En kort CLAUDE.md peker videre, tre filer i docs. CLAUDE.md i src/ lastes av seg selv når den går inn der.',
     'Ny session: alt slukker, den husker ingenting. Den leser STATUS og HANDOFF og fortsetter.',
     'STATUS er tre dager gammel. Den starter på pause, som er ferdig. «Du har helt rett!»',
