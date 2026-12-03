@@ -239,42 +239,73 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
     tl.to(roots, { rotation: -6, transformOrigin: '50% 100%', duration: 0.25, yoyo: true, repeat: 3, ease: 'sine.inOut' }, T + 1.1); // wobbles, dazed
     tl.to(lid, { y: 0, rotation: 0, transformOrigin: '0% 100%', duration: 0.5, ease: 'bounce.out' }, T + 0.3); // and bangs shut
 
-    // 6. Claude compacts: a nozzle with Claude's ✻ reaches out of the terminal's left wall, takes the
-    //    file's sections one at a time and sends them down a hose into a wire basket on the floor,
-    //    where they stay readable. What is left is a small CLAUDE.md under the text.
-    const C = T + 2.1;
+    // 6. Claude compacts. Its ✻ pops out through the terminal's left wall and, like a pen, draws a hose
+    //    down to the floor and a wire basket at its end, then settles at the joint. A nozzle reaches
+    //    in from there, takes the file's sections one at a time and sends them down the hose into the
+    //    basket, where they stay readable. Then the hose winds back into the wall and the ✻ goes with
+    //    it; what is left is a small CLAUDE.md inside the terminal, and the basket.
+    const C0 = T + 2.0;                              // the ✻ appears
     const busy = D.text(lid, TX + TW / 2 + 20, TY + 26, '✻ Compacting conversation…', 'nc', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); fill: #ff7a2f', opacity: 0 });
     const BX = 880, BY = FLOOR, BW = 200, BH = 130; // the basket: bottom middle, top width, height
     const NY = 600;                                  // the nozzle's height in the window
     const DROP = [BX, BY - BH - 18];                 // where the hose lets go, over the basket
+    const BL = BX - BW / 2, BR = BX + BW / 2, BT = BY - BH;
     const back = D.g(g, { opacity: 0, 'data-picture': '', 'data-overlap-ok': '' });
-    D.p(back, `M${BX - BW / 2} ${BY - BH} L${BX - BW / 2 + 12} ${BY} H${BX + BW / 2 - 12} L${BX + BW / 2} ${BY - BH} Z`, '', { style: 'fill: #241a14; stroke: none' });
-    const kit = D.g(g, { opacity: 0, 'data-picture': '', 'data-overlap-ok': '' });
+    D.p(back, `M${BL} ${BT} L${BL + 12} ${BY} H${BR - 12} L${BR} ${BT} Z`, '', { style: 'fill: #241a14; stroke: none' });
+    const kit = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' });
     const hose = `M${TX} ${NY} C ${TX - 40} ${NY - 70}, ${BX} ${NY - 60}, ${BX} ${DROP[1] - 8}`;
-    D.p(kit, hose, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 22, 'stroke-linecap': 'round' });
-    D.p(kit, hose, '', { style: 'fill: none; stroke: #5a4636', 'stroke-width': 15, 'stroke-linecap': 'round' });
+    const hoses = [D.p(kit, hose, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 22, 'stroke-linecap': 'round' }),
+      D.p(kit, hose, '', { style: 'fill: none; stroke: #5a4636', 'stroke-width': 15, 'stroke-linecap': 'round' })];
     const tube = D.el('rect', { x: TX + 2, y: NY - 9, width: 0, height: 18, rx: 4, style: `fill: #5a4636; stroke: ${INK}`, 'stroke-width': 2.5 }, kit);
-    const tip = D.g(kit);                            // the nozzle's mouth, at the tube's end
+    const tip = D.g(kit, { opacity: 0 });            // the nozzle's mouth, at the tube's end
     D.p(tip, `M0 ${NY - 9} L16 ${NY - 18} V${NY + 18} L0 ${NY + 9} Z`, '', { style: `fill: #ff5a1f; stroke: ${INK}`, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
     gsap.set(tip, { x: TX + 2 });
-    const badge = D.g(kit);                          // Claude, where the hose meets the terminal
+    const bits = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // the sections, in front of the basket's back
+    const front = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' });
+    const outline = D.p(front, `M${BL} ${BT} L${BL + 12} ${BY} H${BR - 12} L${BR} ${BT}`, '', { style: 'fill: none; stroke: #8a7360', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    const rim = D.el('rect', { x: BL - 8, y: BT - 6, width: BW + 16, height: 12, rx: 5, style: `fill: #8a7360; stroke: ${INK}`, 'stroke-width': 2.5 }, front);
+    gsap.set(rim, { scaleX: 0, transformOrigin: '100% 50%', opacity: 0 });
+    const pen = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // Claude's ✻, on top of what it draws
+    const badge = D.g(pen);
     D.el('circle', { cx: TX, cy: NY, r: 22, style: `fill: #1d1510; stroke: ${INK}`, 'stroke-width': 3 }, badge);
     D.el('circle', { cx: TX, cy: NY, r: 22, style: 'fill: none; stroke: #ff5a1f', 'stroke-width': 2.5 }, badge);
     const spark = D.text(badge, TX, NY + 10, '✻', 'sp', { 'text-anchor': 'middle', style: 'font: 700 30px var(--font-mono); fill: #ff7a2f' });
-    const bits = D.g(g, { 'data-picture': '', 'data-overlap-ok': '' }); // the sections, in front of the basket's back
-    const front = D.g(g, { opacity: 0, 'data-picture': '', 'data-overlap-ok': '' });
-    D.p(front, `M${BX - BW / 2} ${BY - BH} L${BX - BW / 2 + 12} ${BY} H${BX + BW / 2 - 12} L${BX + BW / 2} ${BY - BH}`, '', { style: 'fill: none; stroke: #8a7360', 'stroke-width': 5, 'stroke-linejoin': 'round' });
-    D.el('rect', { x: BX - BW / 2 - 8, y: BY - BH - 6, width: BW + 16, height: 12, rx: 5, style: `fill: #8a7360; stroke: ${INK}`, 'stroke-width': 2.5 }, front);
-    tl.to([back, front, kit], { opacity: 1, duration: 0.3 }, C - 0.3);
-    tl.to(title, { opacity: 0, duration: 0.15 }, C);
-    tl.to(busy, { opacity: 1, duration: 0.15 }, C + 0.1);
-    poses.open.expr(tl, { eyes: 'open', mouth: 'frown', brows: 'raised' }, C);
+    gsap.set(badge, { scale: 0, transformOrigin: '50% 50%' });
+
+    // the drawing: a stroke appears behind the ✻ as it moves (a dash that shortens), never by itself
+    const undrawn = (el) => { const L = el.getTotalLength(); gsap.set(el, { attr: { 'stroke-dasharray': `${L} ${L + 40}`, 'stroke-dashoffset': L } }); return L; };
+    const HL = undrawn(hoses[0]); undrawn(hoses[1]);
+    undrawn(outline);
+    const route = (el, n = 14) => { const L = el.getTotalLength(); return Array.from({ length: n + 1 }, (_, k) => el.getPointAtLength((L * k) / n)); };
+    const ride = (pts, at, d) => tl.to(badge, { keyframes: pts.slice(1).map((q) => ({ x: q.x - TX, y: q.y - NY, duration: d / (pts.length - 1), ease: 'none' })) }, at);
+    tl.to(title, { opacity: 0, duration: 0.15 }, C0);
+    tl.to(busy, { opacity: 1, duration: 0.15 }, C0 + 0.1);
+    poses.open.expr(tl, { eyes: 'open', mouth: 'frown', brows: 'raised' }, C0);
+    tl.to(badge, { scale: 1, duration: 0.35, ease: 'back.out(2.5)' }, C0);                 // out through the wall
+    const H0 = C0 + 0.4, HD = 0.65;                                                        // the hose
+    ride(route(hoses[0]), H0, HD);
+    tl.to(hoses, { attr: { 'stroke-dashoffset': 0 }, duration: HD, ease: 'none' }, H0);
+    const B0 = H0 + HD;                                                                    // over to the basket's corner
+    tl.to(badge, { x: BL - TX, y: BT - NY, duration: 0.2, ease: 'power2.inOut' }, B0);
+    const O0 = B0 + 0.2, OD = 0.7;                                                         // its sides and bottom
+    ride(route(outline, 16), O0, OD);
+    tl.to(outline, { attr: { 'stroke-dashoffset': 0 }, duration: OD, ease: 'none' }, O0);
+    const R0 = O0 + OD, RD = 0.3;                                                          // its rim, back along the top
+    tl.set(rim, { opacity: 1 }, R0);
+    tl.to(rim, { scaleX: 1, duration: RD, ease: 'none' }, R0);
+    tl.to(badge, { x: BL - TX, y: BT - NY, duration: RD, ease: 'none' }, R0);
+    tl.to(back, { opacity: 1, duration: 0.25 }, R0 + RD - 0.05);
+    const J0 = R0 + RD + 0.05;                                                             // home to the joint
+    tl.to(badge, { x: 0, y: 0, duration: 0.35, ease: 'power2.inOut' }, J0);
+    tl.to(tip, { opacity: 1, duration: 0.2 }, J0 + 0.3);
+    const C = J0 + 0.45;                                                                   // the vacuuming starts
+
     // what it throws away is what mattered; the first lands at the bottom
     const labels = ['## Deploy', '## Kundedata', '## Vipps-nøkler', '## ALDRI RØR PROD'];
     const steps = [0.86, 0.72, 0.58, 0.46];          // the file's size after each section
     const P = 0.95;                                  // one section's cycle
     steps.forEach((k, j) => {
-      const t = C + 0.3 + j * P, was = j ? steps[j - 1] : 1;
+      const t = C + 0.1 + j * P, was = j ? steps[j - 1] : 1;
       const w = 20 + labels[j].length * 8.2;         // the strip's width (strip(): x -6 … w - 6, y -15 … 9)
       const left = Math.max(IX + FW * (1 - was), TX + 14) + 6;
       const cx = left + w / 2, reach = left - 12;    // the nozzle stops at the section's left end
@@ -289,27 +320,30 @@ export function nikitaScene(tl, svg, variant = nikitaVariant()) {
       tl.to(tip, { x: TX + 2, duration: 0.28, ease: 'power3.in' }, t + 0.32);
       tl.to(bit, { x: at(TX + 16, NY).x, scale: 0.3, duration: 0.28, ease: 'power3.in' }, t + 0.32);
       tl.set(bit, { opacity: 0 }, t + 0.6);
-      tl.to(badge, { scale: 1.18, transformOrigin: '50% 50%', duration: 0.08, yoyo: true, repeat: 1 }, t + 0.58); // a gulp
+      tl.to(badge, { scale: 1.18, duration: 0.08, yoyo: true, repeat: 1 }, t + 0.58); // a gulp
       // out of the hose and into the basket, on top of the last one
       const row = BY - 22 - j * 26;
       tl.set(bit, { ...at(DROP[0], DROP[1]), scale: 0.5, rotation: 0, opacity: 1 }, t + 0.72);
       tl.to(bit, { ...at(BX + (j % 2 ? 4 : -4), row), scale: 1, rotation: j % 2 ? 2 : -2, duration: 0.22, ease: 'power2.in' }, t + 0.72);
     });
-    const done = C + 0.3 + steps.length * P;
+    const done = C + 0.1 + steps.length * P;
     const inside = TX + TW - 14 - (IX + FW);         // what is left slides in until its right edge is inside the frame
-    tl.to(pos, { x: IX + inside, duration: done - C - 0.3, ease: 'power2.inOut' }, C + 0.3);
-    tl.to(spark, { rotation: 360 * 3, transformOrigin: '50% 50%', duration: done - C, ease: 'none' }, C);
-    meter(243, 31, C + 0.55, done - C - 0.6);
+    tl.to(pos, { x: IX + inside, duration: done - C - 0.1, ease: 'power2.inOut' }, C + 0.1);
+    tl.to(spark, { rotation: 360 * 4, transformOrigin: '50% 50%', duration: done + 0.9 - C0, ease: 'none' }, C0);
+    meter(243, 31, C + 0.35, done - C - 0.4);
     tl.to(sizeTxt, { opacity: 0, duration: 0.12 }, done);
     const small = sizeTxt.cloneNode(true);
     small.textContent = '31k';
     small.setAttribute('opacity', 0);
     sizeTxt.after(small);
     tl.to(small, { opacity: 1, duration: 0.2 }, done + 0.12);
-    tl.to(busy, { opacity: 0, duration: 0.15 }, done);
-    tl.to(title, { opacity: 1, duration: 0.2 }, done + 0.15);
-    tl.to(kit, { opacity: 0, duration: 0.3 }, done + 0.2);
-    poses.open.expr(tl, { eyes: 'open', mouth: 'smile', brows: 'neutral' }, done);
+    // the hose winds back into the wall, and the ✻ goes in after it
+    tl.to(tip, { opacity: 0, duration: 0.2 }, done);
+    tl.to(hoses, { attr: { 'stroke-dashoffset': HL }, duration: 0.55, ease: 'power2.in' }, done + 0.1);
+    tl.to(badge, { scale: 0, duration: 0.3, ease: 'back.in(2)' }, done + 0.65);
+    tl.to(busy, { opacity: 0, duration: 0.15 }, done + 0.8);
+    tl.to(title, { opacity: 1, duration: 0.2 }, done + 0.95);
+    poses.open.expr(tl, { eyes: 'open', mouth: 'smile', brows: 'neutral' }, done + 0.2);
     Object.assign(parts, { f: poses.open });
     return parts;
   }
