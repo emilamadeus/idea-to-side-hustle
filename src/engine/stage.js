@@ -35,8 +35,9 @@ const FinishShader = {
 
 export function createStage(canvas, { preview = false, phone = false, theme } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  // previews render at 1×; the phones' copy (a preview otherwise) is held close to the eye: 2×
-  const pr = Math.min(window.devicePixelRatio || 1, preview && !phone ? 1 : 2);
+  // previews render at 1×; the phones' copy (a preview otherwise) is held close to the eye: the
+  // phone's full resolution (3× on an iPhone)
+  const pr = phone ? (window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, preview ? 1 : 2);
   renderer.setPixelRatio(pr);
   renderer.setClearColor(new THREE.Color(theme.clear), 1);
 
