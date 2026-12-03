@@ -447,10 +447,14 @@ export class Room {
       }
       this.send('deck', { type: 'sms-to', p: to ? this.who(to) : null });
     }
-    // a message to the phones behind some orders: { type: 'notify', ids: [...], title, text }
+    // a message to the phones behind some orders: { type: 'notify', ids: [...], title, text, deliver? }
     if (m.type === 'notify' && Array.isArray(m.ids)) {
       const msg = { type: 'notify', title: String(m.title || '').slice(0, 60), text: String(m.text || '').slice(0, 140) };
-      for (const id of m.ids.slice(0, MAX_ORDERS)) this.send(`c:${id}`, msg);
+      // deliver: the truck reached this stop; the phone plays the delivery of this order (js/deliver.js)
+      for (const id of m.ids.slice(0, MAX_ORDERS)) {
+        const o = m.deliver && this.orders.find((x) => x.id === id);
+        this.send(`c:${id}`, o ? { ...msg, deliver: { sekker: o.sekker, adresse: o.adresse, sted: o.sted || '', navn: o.navn || '' } } : msg);
+      }
     }
   }
 

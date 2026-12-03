@@ -19,7 +19,8 @@ import { healCredits } from './heal.js';
        to frame them all) and as a card in the feed. A small QR stays for latecomers. The order's
        phone gets the SMS from the bug hunt, now on the right day: "Veden kommer i morgen. God jul!"
     4. "Kjør": a route along real roads (OSRM, through the relay) through every address, drawn
-       as the truck drives it. Phones get "Bilen er på vei", then "Levert" at their stop.
+       as the truck drives it. Phones get "Bilen er på vei", then "Levert" at their stop,
+       where the phone plays the truck unloading their sacks at their door (ved/public/js/deliver.js).
     5. The income: tonight's revenue from the room's own orders counts up over the map.
        From idea to income.
 
@@ -389,7 +390,7 @@ export default {
               duration: Math.min(24, 8 + st.length * 0.9),
               onArrive: (k) => {
                 P.lm.done(st[k].ids);
-                send({ type: 'notify', ids: st[k].real, title: 'Ved.', text: `${st[k].navn ? `Hei ${st[k].navn}! ` : ''}Veden står ved døra i ${st[k].adresse}.` });
+                send({ type: 'notify', deliver: true, ids: st[k].real, title: 'Ved.', text: `${st[k].navn ? `Hei ${st[k].navn}! ` : ''}Veden står ved døra i ${st[k].adresse}.` });
               },
             }));
           });

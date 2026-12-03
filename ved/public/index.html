@@ -587,6 +587,8 @@
     const fromTalk = m.app === 'claude';
     $('#banner .ic').innerHTML = fromTalk ? ICON_CLAUDE : ICON_VED;
     if (!fromTalk) { msgs.push(m); store.set('ved-msgs', msgs); renderMsg(m); }
+    // a delivery plays full screen when the page is in front (js/deliver.js); the banner is for a phone in a pocket
+    if (m.deliver && document.visibilityState === 'visible') { navigator.vibrate?.([120, 60, 120]); return; }
     $('#bannerTitle').textContent = m.title || 'Ved.';
     $('#bannerText').textContent = m.text;
     $('#banner').classList.add('show');
@@ -679,5 +681,6 @@
 <script type="module" src="/js/recap.js"></script>
 <script type="module" src="/js/spotlight.js"></script>
 <script type="module" src="/js/pause.js"></script>
+<script type="module" src="/js/deliver.js"></script>
 </body>
 </html>
