@@ -9,9 +9,11 @@ import { el, g as group, p as path, inkFor } from './draw.js';
     s             scale (1 ≈ head 70 units tall)
     pose          'sit' (upper body) | 'stand' | 'lie'
     arms          'phone' | 'phoneLow' | 'phoneHigh' | 'table' | 'cross' | 'point' | 'fork' | 'down' | 'open'
+                  | 'push' (both arms forward to the right, at chest height) | 'up' (both hands over the head)
     hair          'short' | 'messy' | 'long' | 'bun' | 'curly'
     hairColor, skin, outfit ('hoodie'|'shirt'|'sweater'|'dress'|'blazer'), color
     glasses       boolean
+    beard         a colour: a short full beard and moustache (none when left out)
     slim          narrower body and arms
     lashes        eyelashes and a touch of blush
     flip          mirror horizontally (faces the other way for 'point')
@@ -121,6 +123,14 @@ function arms(g, kind, color, skin) {
     limb(g, `M${L[0]} ${L[1]} Q-70 70 -62 118`, color); hand(g, -62, 122, skin);
     limb(g, `M${R[0]} ${R[1]} Q70 70 62 118`, color); hand(g, 62, 122, skin);
   }
+  if (kind === 'push') {
+    limb(g, `M${L[0]} ${L[1]} Q10 44 70 30`, color); hand(g, 74, 30, skin);
+    limb(g, `M${R[0]} ${R[1]} Q76 26 98 40`, color); hand(g, 102, 42, skin);
+  }
+  if (kind === 'up') {
+    limb(g, `M${L[0]} ${L[1]} Q-74 -40 -44 -118`, color); hand(g, -44, -122, skin);
+    limb(g, `M${R[0]} ${R[1]} Q74 -40 44 -118`, color); hand(g, 44, -122, skin);
+  }
   if (kind === 'open') {
     limb(g, `M${L[0]} ${L[1]} Q-80 50 -70 90 L-40 104`, color); hand(g, -36, 104, skin);
     limb(g, `M${R[0]} ${R[1]} Q80 50 70 90 L40 104`, color); hand(g, 36, 104, skin);
@@ -166,7 +176,7 @@ export function figure(parent, opts = {}) {
     x = 0, y = 0, s = 1, pose = 'sit', arms: armKind = 'table', hair = 'short',
     hairColor = PALETTE.hair.dark, skin = PALETTE.skin[0], outfit: kind = 'shirt',
     color = PALETTE.cloth.slate, glasses = false, flip = false, slim = false, lashes = false,
-    eyes = 'open', mouth = 'neutral', brows = 'neutral',
+    eyes = 'open', mouth = 'neutral', brows = 'neutral', beard = null,
   } = opts;
   const wrap = group(parent, { 'data-figure': '' });
   const root = group(wrap, { transform: `translate(${x} ${y}) scale(${flip ? -s : s} ${s})` });
@@ -189,6 +199,11 @@ export function figure(parent, opts = {}) {
   // ears + face
   path(head, 'M-30 -68 q-10 2 -7 15 q3 6 9 4 M30 -68 q10 2 7 15 q-3 6 -9 4', '', fillInk(skin));
   path(head, 'M-31 -70 C-31 -106 31 -106 31 -70 C31 -44 18 -27 0 -25 C-18 -27 -31 -44 -31 -70 Z', '', fillInk(skin));
+  if (beard) {
+    // a short full beard along the jaw and chin, and a moustache; the mouth stays visible on top
+    path(head, 'M-31 -66 C-31 -40 -18 -18 0 -16 C18 -18 31 -40 31 -66 C27 -54 22 -48 14 -48 C8 -51 -8 -51 -14 -48 C-22 -48 -27 -54 -31 -66 Z', '', fillInk(beard));
+    path(head, 'M-15 -49 C-10 -56 -3 -55 0 -52 C3 -55 10 -56 15 -49 C8 -50 -8 -50 -15 -49 Z', '', fillInk(beard));
+  }
   const parts = face(head, { glasses, lashes });
   hairFront(head, hair, hairColor);
 

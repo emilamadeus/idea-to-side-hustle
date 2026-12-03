@@ -3,6 +3,7 @@ import * as D from '../engine/draw.js';
 import { figure, PALETTE } from '../engine/characters.js';
 import { chatPhone, FILL } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
+import { nikitaScene } from './nikita.js';
 
 /*
   Tip: split the instructions. The same task ("add a new district") in three setups, then what
@@ -15,10 +16,11 @@ import { relaySend } from '../engine/relay.js';
                  told it about pnpm, so it installs with npm.
     1 file     : one huge CLAUDE.md, opened as a block under its row (Vipps, Release, Design, …),
                  read top to bottom, then the right code.
-    Nikita     : the desk makes way for Nikita's terminal (200k context). His CLAUDE.md is 240k: it is
-                 stuffed in, the meter runs past the end, «Prompt is too long», it springs back out;
-                 folded and shoved in again, the session compacts, and all Claude remembers is
-                 «ALDRI RØR PRODUKSJON!!! ALDRI!!!».
+    Nikita     : the desk, chat and tree step aside for Nikita and his terminal (200k context). His
+                 CLAUDE.md is 240k; Claude Code warns at startup, the API refuses (prompt is too
+                 long), and after /compact all that is left is a sticky note on his forehead. Four
+                 versions of the gag in src/slides/nikita.js, picked by ?suitcase / ?sofa / ?vacuum /
+                 ?stomp in the address.
     several    : the block splits: CLAUDE.md shrinks to an index and docs/ appears where the
                  block was. A nested src/CLAUDE.md opens under src/ (the rows below slide down one).
                  It reads three docs; the moment it enters src/, the nested file loads by itself
@@ -35,8 +37,8 @@ import { relaySend } from '../engine/relay.js';
     chat phone   x 80–520, y 262–568 (the app flow)
     case list    x 80–520, y 600–790 (active row highlighted, tokens, ✗ / ✓ when a case ends)
     desk scene   x 600–990, y 300–770 (Claude, desk, the terminal in case 0, the ✓)
-    Nikita       step 3, in the desk's place: terminal x 610–980, y 300–740 (lines y 352–520, meter
-                 y 676–712); the CLAUDE.md sheet x 650–940 hangs above it (y 20–330) between pushes
+    Nikita       step 3, over the desk and the tree: see src/slides/nikita.js (Nikita x 560–1000 on a
+                 floor at y 780, terminal x 1000–1440, y 290–690)
     file tree    x 1020–1480, y 150–770 (header, then one row per file)
     overflow     case 1 only: lines of the big file push out of its block's right edge (x 1480) and
                  off the frame; the same lines pour down every phone (spill on the relay, js/spill.js),
@@ -109,7 +111,7 @@ export default {
     'Samme oppgave, tre oppsett. Til høyre: prosjektet. Det som lyser, er det Claude leser. Tokens er summen.',
     'Ingen filer: den leter seg gjennom koden. Nesten alt lyser. Og den installerer med feil verktøy.',
     'Én fil: den får det til, men leser hele den lange CLAUDE.md hver gang. Dyrt.',
-    'Nikita har 200k kontekst. CLAUDE.md-en hans er 240k. Den får ikke plass, og etter komprimeringen husker Claude bare én linje.',
+    'Nikita har 200k kontekst. CLAUDE.md-en hans er 240k. Claude Code advarer, API-et sier nei, og etter /compact er det bare én lapp igjen.',
     'Flere filer: samme innhold, delt opp. En kort CLAUDE.md peker videre, tre filer i docs. CLAUDE.md i src/ lastes av seg selv når den går inn der.',
     'Ny session: alt slukker, den husker ingenting. Den leser STATUS og HANDOFF og fortsetter.',
     'STATUS er tre dager gammel. Den starter på pause, som er ferdig. «Du har helt rett!»',
@@ -414,83 +416,17 @@ export default {
       }
 
       if (i === 3) {
-        // Nikita: 200k context, a 240k CLAUDE.md. The desk makes way for his terminal.
-        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok].filter(Boolean), { opacity: 0, duration: 0.3 }, 0);
-        const r = P.rows.claude;
-        const tag = D.text(svg, TX + TW, r.y + 18, 'NIKITAS: 240k', 'nk', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); letter-spacing: .06em; fill: #ff6f9c' });
-        gsap.set(tag, { opacity: 0 });
-        tl.to(r.bar, { opacity: 0, duration: 0.2 }, 0.6); tl.to(r.fill, { opacity: 0, duration: 0.2 }, 0.6);
-        tl.to(tag, { opacity: 1, duration: 0.3 }, 0.7);
-        const g = D.g(svg);
-        const term = D.g(g, { 'data-unit': '' });
-        const frame = D.el('rect', { x: 610, y: 300, width: 370, height: 440, rx: 12, style: 'fill: #120c08; stroke: var(--deco)', 'stroke-width': 2.5, 'data-body': '' }, term);
-        [0, 1, 2].forEach((k) => D.el('circle', { cx: 632 + k * 18, cy: 322, r: 5.5, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, term));
-        D.text(term, 795, 327, 'nikita — claude', 'nt', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
-        D.p(term, 'M610 340 H980', '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2, 'data-bg': '' });
-        const line = (y, text, fill, at) => {
-          const t = D.text(term, 630, y, text, 'nl', { style: `font: 700 16px var(--font-mono); fill: ${fill}` });
-          gsap.set(t, { opacity: 0 });
-          tl.to(t, { opacity: 1, duration: 0.15 }, at);
-          return t;
-        };
-        line(370, '✻ Claude Code', '#ff7a2f', 0.6);
-        line(400, '> Les CLAUDE.md', '#fff3e3', 1.1);
-        // the context meter at the foot of the terminal
-        D.text(term, 630, 690, 'KONTEKST', 'km', { style: 'font: 700 12px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
-        D.el('rect', { x: 630, y: 700, width: 300, height: 14, rx: 4, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, term);
-        const fill = D.el('rect', { x: 632, y: 702, width: 0, height: 10, rx: 3, style: 'fill: #ffd23f', 'data-bg': '' }, term);
-        const num = D.text(term, 960, 690, '0 / 200k', 'kn', { 'text-anchor': 'end', style: 'font: 700 13px var(--font-mono); fill: var(--fg)' });
-        const meter = (from, to, at, d, max = 200) => {
-          const o = { v: from };
-          tl.to(o, { v: to, duration: d, ease: 'power1.in', onUpdate: () => {
-            fill.setAttribute('width', (Math.min(o.v, 245) / 200) * 296);
-            fill.setAttribute('style', `fill: ${o.v > 180 ? '#ff6f9c' : o.v > 120 ? '#ffb25e' : '#ffd23f'}`);
-            num.textContent = `${Math.round(o.v)}k / ${max}k`;
-          } }, at);
-        };
-        tl.fromTo(term, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
-        // the sheet: far too big for the terminal
-        const ball = D.g(g); // crumples around a fixed point in the terminal at the end
-        const doc = D.g(ball, { 'data-unit': '', 'data-overlap-ok': '' }); // stuffed into the terminal on purpose
-        const sheet = D.g(doc);
-        D.el('rect', { x: 650, y: 30, width: 290, height: 300, rx: 6, style: 'fill: #fff3e3; stroke: #1a120c', 'stroke-width': 2.5 }, sheet);
-        D.text(sheet, 668, 62, 'CLAUDE.md', 'dh', { style: 'font: 800 20px var(--font-display); fill: #1a120c' });
-        D.text(sheet, 922, 62, '240k', 'dk', { 'text-anchor': 'end', style: 'font: 700 15px var(--font-mono); fill: #c4405e' });
-        D.text(sheet, 668, 92, 'ALDRI RØR PRODUKSJON!!!', 'd1', { style: 'font: 700 13px var(--font-mono); fill: #c4562a' });
-        for (let k = 0; k < 9; k++) D.p(sheet, `M668 ${116 + k * 22} H${700 + ((k * 61) % 210)}`, '', { style: 'fill: none; stroke: #c9b79c', 'stroke-width': 5, 'stroke-linecap': 'round', 'data-bg': '' });
-        const O = '795 30'; // squeezed from the top edge
-        tl.fromTo(doc, { y: -340, opacity: 1 }, { y: 0, duration: 0.6, ease: 'bounce.out' }, 1.0);
-        // push 1: stuffed in, the terminal bulges, the meter runs past the end
-        tl.to(doc, { y: 300, duration: 0.7, ease: 'power2.in' }, 1.9);
-        tl.to(sheet, { scaleY: 0.7, scaleX: 1.08, svgOrigin: O, duration: 0.7, ease: 'power2.in' }, 1.9);
-        tl.to(frame, { attr: { x: 600, width: 390 }, duration: 0.12, yoyo: true, repeat: 5, ease: 'sine.inOut' }, 2.4);
-        meter(0, 240, 2.0, 1.0);
-        // «Prompt is too long»: it springs back out, the terminal shakes
-        line(430, 'Prompt is too long', '#ff6f9c', 3.1);
-        tl.to(doc, { y: -10, duration: 0.5, ease: 'back.out(3)' }, 3.0);
-        tl.to(sheet, { scaleY: 1, scaleX: 1, svgOrigin: O, duration: 0.5, ease: 'elastic.out(1, 0.4)' }, 3.0);
-        tl.to(term, { x: 6, duration: 0.05, yoyo: true, repeat: 7 }, 3.0);
-        meter(240, 0, 3.1, 0.3);
-        // push 2: folded in half and shoved in; the session compacts; it remembers one line
-        tl.to(sheet, { scaleY: 0.5, svgOrigin: O, duration: 0.35, ease: 'power2.inOut' }, 3.9);
-        tl.to(doc, { y: 330, duration: 0.6, ease: 'power3.in' }, 4.25);
-        tl.to(sheet, { scaleY: 0.3, scaleX: 1.12, svgOrigin: O, duration: 0.6, ease: 'power3.in' }, 4.25);
-        tl.to(frame, { attr: { x: 598, width: 394 }, duration: 0.1, yoyo: true, repeat: 5 }, 4.7);
-        meter(0, 200, 4.3, 0.8);
-        line(460, '✻ Komprimerer samtalen …', '#ff7a2f', 5.0);
-        tl.to(ball, { scale: 0.06, rotation: 160, svgOrigin: '795 405', duration: 0.6, ease: 'power2.in' }, 5.3);
-        tl.to(ball, { opacity: 0, duration: 0.2 }, 5.75);
-        meter(200, 3, 5.4, 0.6);
-        line(500, 'Husker: ALDRI RØR PRODUKSJON!!!', '#ffd23f', 6.1);
-        P.nik = { g, term, tag };
+        // Nikita: a 240k CLAUDE.md and a 200k context. The desk, the chat and the file tree step aside
+        // for him and his terminal; the gag is one of four (src/slides/nikita.js, ?suitcase …)
+        tl.to([P.desk.g, P.desk.plate, P.desk.st, P.ok, P.chat.root, P.tree].filter(Boolean), { opacity: 0, duration: 0.3 }, 0);
+        P.nik = nikitaScene(tl, svg);
       }
 
       if (i === 4) {
         // Nikita's terminal makes way: the desk comes back for the next case
         if (P.nik) {
-          tl.to([P.nik.g, P.nik.tag], { opacity: 0, duration: 0.3 }, 0);
-          tl.to([P.desk.g, P.desk.plate], { opacity: 1, duration: 0.4 }, 0.2);
-          tl.to([P.rows.claude.bar, P.rows.claude.fill], { opacity: 1, duration: 0.3 }, 0.2);
+          tl.to(P.nik.g, { opacity: 0, duration: 0.3 }, 0);
+          tl.to([P.desk.g, P.desk.plate, P.chat.root, P.tree], { opacity: 1, duration: 0.4 }, 0.2);
         }
         tl.call(spillOff, null, 0.4); // split up: the phones are swept clean
         // several files: the block splits; CLAUDE.md shrinks to an index and docs/ takes its place
@@ -583,7 +519,7 @@ export default {
       }
       // focus: the scene, the chat and the active case; the other cases step back
       const all = i === 3
-        ? [P.nik.g, P.nik.tag, P.tree, P.tabs[1].g] // Nikita: his terminal and the file; the chat steps back
+        ? [P.nik.g, P.tabs[1].g] // Nikita and his terminal
         : [P.desk.g, P.desk.st, P.desk.plate, P.tree, P.chat.root, P.tabs[i <= 1 ? 0 : i <= 3 ? 1 : 2].g, P.term, P.ok, i === 2 ? P.strips : null].filter(Boolean);
       if (i >= 1) ctx.focus(tl, all, 0.3);
       // while Claude reads, the reading is the step: the chat steps back until the answer comes
