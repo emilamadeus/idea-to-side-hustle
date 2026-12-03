@@ -59,7 +59,7 @@ export function createStage(canvas, { preview = false, phone = false, theme } = 
   { const h = theme.clear; finish.uniforms.uBg.value.set(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)); }
   composer.addPass(finish);
 
-  const particles = new ParticleField(phone ? 14000 : preview ? 9000 : 26000, pr);
+  const particles = new ParticleField(phone ? 30000 : preview ? 9000 : 26000, pr);
   particles.uniforms.uColorA.value.set(theme.particles[0]);
   particles.uniforms.uColorB.value.set(theme.particles[1]);
   scene.add(particles.group);
