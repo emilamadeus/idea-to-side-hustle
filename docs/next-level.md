@@ -104,7 +104,7 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
 | 46 takeaways | dense grid of tags | the whole table (A1) from above, each tip a pin on the sheet where it was taught; zoom in on any |
 | 47 awards | medals on a rail (good) | each winner's name flies in from their mote in the world (they have been there all evening) |
 
-## Top 10, ranked by effect per effort
+## Top 10, ranked by effect per effort (2 Dec, superseded by the re-check below)
 
 1. **Objects survive the cut (B7).** One engine feature; every transition gets better.
 2. **The house built through the talk (A2).** One 3D model, five states; it gives the dividers and the ending a payoff.
@@ -120,3 +120,21 @@ Goal: "how the f*ck is he doing that" moments from visuals, motion, transitions 
 ## Built from the second round (3 Dec)
 
 - **The SMS goes to someone in the room** (goal.js, relay `sms`): when the green car reaches B, one named person gets the delivery SMS on their phone, and the TV shows who.
+
+## Re-check 3 Dec: what we learned, ranked by impact
+
+What the tries showed:
+- Restyling sheets that already read well has lost every time: the exploded view (A3), the spark (A4) and the tilt on the cut (A6).
+- The particle field never shows on a slide on the TV, cabled or AirPlay, because the 16:9 frame is the whole screen. The 3D world is only visible in the zoom-out and the divider fly-through.
+- Phones count their default the moment they open, so nothing can hang on a moment of answering.
+- The room already has about 15 activities. A new one competes with them; room data woven into the story doesn't.
+- What landed: carried objects across the cut (B7) and the SMS to a real person (goal).
+
+Ranked by impact:
+1. **Real names in the story's roles.** This is the SMS pattern again: the customer in interview, the person who reports the bug in fails, the first buyer called out in go-live. It needs no new activity and no restyle, and uses relay names that already exist.
+2. **The html-deck climax: the git timelapse (C13).** Scrub the title sheet through every commit, pre-rendered. It is new content at the talk's peak, it is true, and it has no live risk. X-ray (C12) can follow if time allows. The infinite zoom (C14) is the riskiest part because it renders the deck four levels deep live.
+3. **Every phone becomes the deck (a light C16).** At html-deck, one click and every phone shows the sheet on the TV, then flips with it. This makes "the slides and the phones are one system" visible, using the existing broadcast path.
+4. **The presenter view reveal (C17).** Five seconds of the console's Salen panel. It is cheap, real and a quick "how".
+5. **The room inside the zoom-out world.** That is the one place the 3D world shows. The room's choices (design, price, names) already live on the themed panels, so this is about putting more of the evening there. It is unproven, so build it only after 1–3.
+
+Dropped: A1, A2 and D20 (new dividers), A5 (the lamp), B8 (the plotter), B9–B11 and E24–E30 restyle sheets that already work, the same pattern that failed three times. D19 and D22 depend on particles that never show on the TV. C15 repeats the design vote. C18 needs changes to a live site during the talk.
