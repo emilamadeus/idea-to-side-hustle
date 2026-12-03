@@ -3,7 +3,9 @@
 // cards to keep, with "Din kveld" (this phone's evening, from the relay) on top.
 // The evening is kept on the phone ('ved-kveld'), so /grepene/ shows it later too. Closing the
 // parcel leaves a small Grepene button on the page. A phone that reloads after it opened gets the
-// button, not the delivery again.
+// button, not the delivery again. All of it belongs to the last sheet (51 closing): when the talk
+// shows anything else (going back, a new run), the parcel and the button are gone from the phone
+// (Grepene itself stays at /grepene/).
 //   relay → { type: 'recap', facts } · state.recap (a phone that reloads)
 const KEY = 'ved-kveld', OPENED = 'ved-grepene-opened';
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
@@ -25,6 +27,16 @@ css.textContent = `
 document.head.append(css);
 
 let box = null, pill = null, delivering = false;
+// is the talk on its last sheet? (the relay's sheet: { n, total }); unknown counts as yes, so a
+// phone that never heard where the talk is still gets its parcel
+let atEnd = true;
+const sheetAtEnd = (s) => !s?.total || s.n >= s.total;
+function setSheet(s) {
+  const was = atEnd;
+  atEnd = sheetAtEnd(s);
+  if (!atEnd) { box?.remove(); box = null; pill?.remove(); pill = null; document.documentElement.classList.remove('gp-on'); }
+  else if (!was && ls.get(OPENED) === '1') showPill();
+}
 
 function open() {
   pill?.remove(); pill = null;
@@ -43,7 +55,7 @@ function close() {
   showPill();
 }
 function showPill() {
-  if (pill || box) return;
+  if (pill || box || !atEnd) return;
   pill = document.createElement('button');
   pill.className = 'gp-pill';
   pill.type = 'button';
@@ -55,7 +67,7 @@ function showPill() {
 // the parcel: the truck brings it, then it opens
 function deliver(f) {
   if (f) ls.set(KEY, JSON.stringify(f));
-  if (box || delivering) return;
+  if (box || delivering || !atEnd) return;
   if (ls.get(OPENED) === '1') { showPill(); return; }
   if (document.visibilityState !== 'visible') {
     // in a pocket: it is delivered when the page comes to the front
@@ -75,8 +87,10 @@ function deliver(f) {
 const prev = window.vedHook;
 window.vedHook = (m) => {
   prev?.(m);
+  if (m.sheet !== undefined && (m.type === 'state' || m.type === 'sheet')) setSheet(m.sheet);
   if (m.type === 'recap') deliver(m.facts);
   if (m.type === 'state' && m.recap) deliver(m.recap);
   if (m.type === 'room-reset') { ls.del(KEY); ls.del(OPENED); box?.remove(); box = null; pill?.remove(); pill = null; document.documentElement.classList.remove('gp-on'); }
 };
+if (window.vedTalkNow?.sheet) setSheet(window.vedTalkNow.sheet);
 if (window.vedRecapNow) deliver(window.vedRecapNow);
