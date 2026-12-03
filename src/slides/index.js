@@ -6,7 +6,7 @@ import readyToBuild from './ready-to-build.js';
 import opening from './opening.js';
 import validate from './validate.js';
 import price from './price.js';
-import title from './00-title.js';
+import title, { rejoin } from './00-title.js';
 import mdFiles from './md-files.js';
 import goal from './goal.js';
 import visualRef from './visual-ref.js';
@@ -74,6 +74,8 @@ export const slides = [
   title,
   opening, // cold open: the idea, and where it ended up
   ...STAGED.flatMap((group, k) => [chapter(k), ...group.map((s) => Object.assign(s, { stage: k }))]),
+  // after lunch: the room comes back, newcomers join (the title's arrival state, part 2's name)
+  Object.assign(rejoin, { part: PARTS[0].name }),
   ...PARTS.flatMap((p, k) => [part(k + 2, p.name, ['Reisen', ...PARTS.map((q) => q.name)]), ...p.slides.map((s) => Object.assign(s, { part: p.name }))]),
 ];
 

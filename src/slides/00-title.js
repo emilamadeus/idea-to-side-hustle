@@ -18,22 +18,26 @@ const SITE = import.meta.env.VITE_VED_SITE || 'https://ved.atladeus.com';
     "Bli med", address and count beside it (x 210–420); the small title fades; the full title
     rises into the middle of the ring (y 300–525), a dimension line is drawn under it (y 548)
     and the subtitle comes in below (y 576–654).
+
+  The same sheet opens part 2 after lunch (`rejoin`, right before the Del 2 divider): only the
+  arrival state, with the part's name at top left. Everyone who joined before lunch is already in
+  the ring (their phones keep their place); people who come back with a new phone, or only come
+  for part 2, scan and fly in. It closes the shop, so every phone is on the talk's page again.
 */
-export default {
-  id: 'title',
+function makeTitle(o) {
+  return {
+  id: o.id,
   room: true, // the room takes part from their phones (a badge in the zoom-out)
-  title: 'Tittel',
-  steps: 2,
-  notes: [
-    'Salen kommer inn. Stor QR midt i ringen, tallet teller opp.',
-    'Start: QR til hjørnet, tittelen inn i midten, undertittelen under.',
-  ],
+  title: o.title,
+  ...(o.part ? { part: o.part } : {}),
+  steps: o.steps,
+  notes: o.notes,
 
   create(ctx) {
     const { el, stage, shapes, fx, gsap } = ctx;
     el.innerHTML = `
       <p class="title-mini" style="position:absolute;left:calc(var(--u)*5.6);top:calc(var(--u)*4.6);margin:0;
-        font:800 calc(var(--u)*2.1)/1.1 var(--font-display);letter-spacing:-.02em;color:var(--fg)">Fra idé til lansering, med AI</p>
+        font:800 calc(var(--u)*2.1)/1.1 var(--font-display);letter-spacing:-.02em;color:var(--fg)">${o.mini}</p>
       <h1 class="title-text" style="position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(var(--u)*18.75);text-align:center;margin:0;
         font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);
         font-size:calc(var(--u)*7.4);line-height:.95;color:var(--fg);visibility:hidden">Fra idé til lansering,<br>med AI</h1>
@@ -206,7 +210,10 @@ export default {
         stage.particles.morphTo(shapes.nebula(stage), { duration: 3, turbulence: 0.8 });
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 3 });
         relayState.people.forEach((p) => add(p, false));
-        if (!ctx.deck?.instant) relaySend({ type: 'where', label: '' }); // a new run: the phones' lobby starts at the beginning
+        if (!ctx.deck?.instant) {
+          if (o.rejoin) { relaySend({ type: 'where', label: o.where }); relaySend({ type: 'close' }); } // after lunch: every phone on the talk's page
+          else relaySend({ type: 'where', label: '' }); // a new run: the phones' lobby starts at the beginning
+        }
         ctx.track(gsap.to(track, { opacity: 0.65, duration: 1.2, delay: 0.6 }));
         ctx.track(gsap.to(qr, { opacity: 1, duration: 0.8, delay: 0.3 }));
         if (step >= 1) start(true);
@@ -221,3 +228,27 @@ export default {
     };
   },
 };
+}
+
+export default makeTitle({
+  id: 'title',
+  title: 'Tittel',
+  mini: 'Fra idé til lansering, med AI',
+  steps: 2,
+  notes: [
+    'Salen kommer inn. Stor QR midt i ringen, tallet teller opp.',
+    'Start: QR til hjørnet, tittelen inn i midten, undertittelen under.',
+  ],
+});
+
+// after lunch: the room comes back (and newcomers join) before the Del 2 divider
+export const rejoin = makeTitle({
+  id: 'rejoin',
+  title: 'Del 2',
+  part: 'Arbeidsflyt',
+  mini: 'Del 2 · Slik jobber jeg med AI',
+  where: 'Del 2 · Slik jobber jeg med AI',
+  rejoin: true,
+  steps: 1,
+  notes: ['Etter lunsj. Salen kommer tilbake, nye skanner koden. Neste klikk: Del 2.'],
+});
