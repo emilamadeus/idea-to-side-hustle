@@ -59,9 +59,14 @@ export function phoneView(deck) {
     if (out && !shownHint) { shownHint = true; gsap.to(hint, { opacity: 1, duration: 0.6, delay: 4 }); gsap.to(hint, { opacity: 0, duration: 0.6, delay: 9 }); }
     if (!out) hint.style.opacity = 0;
     // on a slide held upright, once: turning the phone makes the sheet as wide as the screen
-    if (!out && shownHint && !turned && window.innerHeight > window.innerWidth) { turned = true; turn.style.opacity = 1; gsap.to(turn, { opacity: 0, duration: 0.6, delay: 3 }); }
+    if (!out && (shownHint || at >= 0) && !turned && window.innerHeight > window.innerWidth) { turned = true; turn.style.opacity = 1; gsap.to(turn, { opacity: 0, duration: 0.6, delay: 3 }); }
   });
 
+  // ?open=<id> (a card in Grepene, ved/public/js/grepene.js): straight onto that sheet, step by
+  // step from its start; "← Alle ark" still leads out to the whole talk
+  const open = new URLSearchParams(location.search).get('open');
+  const at = open ? deck.defs.findIndex((d) => d.id === open) : -1;
+  if (at >= 0) { if (deck.index !== at) deck.go(at, 0, { dir: 1, swap: true }); return; }
   // start on html-deck's panel (where the TV is) and pull back to the whole talk in one move
   document.body.classList.add('pv-start');
   const i = deck.defs.findIndex((d) => d.id === 'html-deck');

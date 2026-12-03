@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
+import { TIPS } from '../engine/tips.js';
 import { vedTruck } from '../engine/props.js';
 import { relaySend, onRelay } from '../engine/relay.js';
 
@@ -22,17 +23,9 @@ import { relaySend, onRelay } from '../engine/relay.js';
     counts   step 1: a badge on each picked tip's top-right corner (overlaps its edge on purpose)
 */
 
-const STAGES = [
-  { stage: 'Idé', tips: ['Sjekk ideen før du starter'] },
-  { stage: 'Plan', tips: ['La agenten føre en levende spec', 'Definer hele scopet før du starter', 'La agenten intervjue deg først', 'La agenten legge planen', 'Del opp instruksjonsfilene'] },
-  { stage: 'Bygg', tips: ['Se flere forslag før du velger retning', 'Lag et referansebilde før du bygger', 'Beskriv målet, ikke veien', 'Commit etter hvert steg'] },
-  { stage: 'Kvalitet', tips: ['La agenten sjekke sitt eget arbeid', 'Gi agenten øyne', 'Vis feilen på et skjermbilde', 'Ny session når agenten bare fikser symptomer'] },
-  { stage: 'Lansering', tips: ['Lanser før det er perfekt', 'Lanser på gratisnivå'] },
-];
-const REST = [
-  'Én session per oppgave', 'Global CLAUDE.md for vanene dine', 'Hjelpere til research, ikke jobben', 'En vakt hvert 10. minutt', 'Varsel når sessionen trenger deg',
-  'Medium effort er nok', 'Gjør det du gjentar til en skill', 'La agenten følge andre team', 'Claude og ChatGPT via én fil',
-];
+// the tips come from the cards the phones take home (src/engine/tips.js), so the two never drift
+const STAGES = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering'].map((stage) => ({ stage, tips: TIPS.filter((t) => t.stage === stage).map((t) => t.tip) }));
+const REST = ['sessions', 'global-md', 'helpers', 'watchdog', 'remote', 'effort', 'skills', 'gateway', 'asset-loop'].map((id) => TIPS.find((t) => t.id === id).tip);
 const ROUTE = 290, X0 = 100, X1 = 1500;
 const cx = (k) => 224 + k * 288;
 const TW = 264, TH = 56, TG = 6, TY = 352; // five tags fit above the strip (Plan and Kvalitet have five)

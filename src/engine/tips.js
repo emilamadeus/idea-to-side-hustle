@@ -1,0 +1,123 @@
+/*
+  The talk's tips, one card each: what the audience takes home ("Grepene", ved.atladeus.com/grepene).
+  One file for the deck and the phones: 47 takeaways draws its titles from here, and the phones' page
+  (ved/public/js/tips.js, copied by npm run ved:sync) shows the cards.
+
+    id      unique key
+    slide   the sheet that teaches it (its picture in the zoom-out, and the copy of the talk opens on it)
+    stage   where it sits in the talk
+    tip     the title, word for word as on 47 takeaways
+    when    one line: when to reach for it
+    prompt  what to write, ready to copy; [hakeparenteser] are what you fill in (null: nothing to write)
+    how     one line on how, when there is nothing to copy, or what to know besides the prompt
+*/
+export const TIPS = [
+  { id: 'validate', slide: 'validate', stage: 'Idé', tip: 'Sjekk ideen før du starter',
+    when: 'Før du bruker en eneste kveld på å bygge.',
+    prompt: 'Idé: [ideen din]. Hvem kjøper, vil de betale, hvem gjør det i dag, og kan jeg levere?',
+    how: 'Det som kommer tilbake gult, er der du starter smått.' },
+
+  { id: 'spec', slide: 'spec', stage: 'Plan', tip: 'La agenten føre en levende spec',
+    when: 'Når jobben går over flere dager eller flere sessions.',
+    prompt: 'Før en spec i spec.html: hver oppgave med status, hva den venter på og hvorfor. Oppdater den hver gang noe endrer seg.',
+    how: 'Ny session? Pek på spec-en og oppgaven: «Sjekk V3 i spec.html og fortsett derfra.»' },
+  { id: 'full-scope', slide: 'full-scope', stage: 'Plan', tip: 'Definer hele scopet før du starter',
+    when: 'Når kravene henger sammen og ett kan velte et annet.',
+    prompt: 'Dette skal den kunne, alt sammen: [liste]. Planlegg hele løsningen før du bygger noe.',
+    how: 'Kravene som kommer etterpå, blir lappet på. Kravene du gir først, blir bygget inn.' },
+  { id: 'interview', slide: 'interview', stage: 'Plan', tip: 'La agenten intervjue deg først',
+    when: 'Når du vet hva du vil, men ikke har alle kravene.',
+    prompt: 'Jeg vil lage [det du vil lage]. Intervju meg først, ett spørsmål om gangen.',
+    how: null },
+  { id: 'planning', slide: 'planning', stage: 'Plan', tip: 'La agenten legge planen',
+    when: 'Når du har en bunke oppgaver som må bygges i riktig rekkefølge.',
+    prompt: 'Kun planlegging, ikke bygg noe ennå. Dette må fungere: [liste]. Finn rekkefølgen selv, og spør bare om det jeg må bestemme.',
+    how: 'Kjør i auto-modus og si i ord at det bare er planlegging.' },
+  { id: 'md-files', slide: 'md-files', stage: 'Plan', tip: 'Del opp instruksjonsfilene',
+    when: 'Når CLAUDE.md har blitt lang, eller nye sessions starter fra null.',
+    prompt: 'Gjør CLAUDE.md til en kort indeks, og flytt resten til egne filer i docs/. Oppdater STATUS når du er ferdig med en oppgave.',
+    how: 'En fil som er utdatert, villeder mer enn en som mangler.' },
+
+  { id: 'prototypes', slide: 'prototypes', stage: 'Bygg', tip: 'Se flere forslag før du velger retning',
+    when: 'Når du ikke vet hvordan det skal se ut eller fungere.',
+    prompt: 'Lag fire forslag til [det du skal lage]. Ekte, som jeg kan klikke i.',
+    how: 'Velg ett. Kast resten.' },
+  { id: 'visual-ref', slide: 'visual-ref', stage: 'Bygg', tip: 'Lag et referansebilde før du bygger',
+    when: 'Når utseendet betyr noe.',
+    prompt: 'Lag [siden]. Bruk bildet som referanse.',
+    how: 'Lag bildet i ChatGPT først, og legg det ved.' },
+  { id: 'goal', slide: 'goal', stage: 'Bygg', tip: 'Beskriv målet, ikke veien',
+    when: 'Når du merker at du dikterer løsningen steg for steg.',
+    prompt: '[Det brukeren skal oppleve]. Finn den beste måten å få det til.',
+    how: 'Eksempel: «Kunden skal få SMS dagen før veden kommer.»' },
+  { id: 'commits', slide: 'commits', stage: 'Bygg', tip: 'Commit etter hvert steg',
+    when: 'Alltid.',
+    prompt: 'Commit etter hvert ferdige steg.',
+    how: 'Ble det feil? «Gå tilbake ett steg.»' },
+
+  { id: 'self-check', slide: 'self-check', stage: 'Kvalitet', tip: 'La agenten sjekke sitt eget arbeid',
+    when: 'Før hver «Ferdig!».',
+    prompt: 'Sjekk det selv på mobil og kjør testene før du sier ferdig.',
+    how: null },
+  { id: 'eyes', slide: 'eyes', stage: 'Kvalitet', tip: 'Gi agenten øyne',
+    when: 'Når det må se riktig ut, ikke bare virke.',
+    prompt: 'Ta skjermbilde av siden, sammenlign med referansen, og rett til de er like.',
+    how: null },
+  { id: 'show', slide: 'show', stage: 'Kvalitet', tip: 'Vis feilen på et skjermbilde',
+    when: 'Når feilen er lettere å se enn å forklare.',
+    prompt: 'Hva er galt her? Skriv hvert problem som en prompt.',
+    how: 'Én feil: sett en ring rundt den på skjermbildet og skriv «Denne.»' },
+  { id: 'fails', slide: 'fails', stage: 'Kvalitet', tip: 'Ny session når agenten bare fikser symptomer',
+    when: 'Når den sier «Fikset!» og feilen er der fortsatt.',
+    prompt: 'Finn årsaken. Ikke fiks symptomet.',
+    how: 'I en ny session. Den gamle har bestemt seg.' },
+
+  { id: 'ship', slide: 'ship', stage: 'Lansering', tip: 'Lanser før det er perfekt',
+    when: 'Når det viktigste virker.',
+    prompt: 'Gjør siden klar for lansering.',
+    how: 'Ønskelisten venter til etter lansering.' },
+  { id: 'free-tier', slide: 'ship', stage: 'Lansering', tip: 'Lanser på gratisnivå',
+    when: 'Første versjon, før du vet om noen vil ha det.',
+    prompt: 'Sett opp hosting, database og e-post på gratisnivå: Cloudflare, Supabase og Resend.',
+    how: 'Domenet koster rundt 150 kr i året.' },
+
+  { id: 'sessions', slide: 'sessions', stage: 'Arbeidsflyt', tip: 'Én session per oppgave',
+    when: 'Når du har flere ting på gang.',
+    prompt: 'Følg med på de andre sessionene, og si fra når en venter på meg.',
+    how: 'Skriv det i en egen master-session.' },
+  { id: 'global-md', slide: 'global-md', stage: 'Arbeidsflyt', tip: 'Global CLAUDE.md for vanene dine',
+    when: 'Når du sier det samme til hver ny session.',
+    prompt: '# Svar\nKort. Si fra om det som ikke er testet.\n\n# Vaner\nHold instruksjonsfilene oppdatert som en del av oppgaven.\n\n# Prosjekter\n[kortnavn] = [mappe], [hva det er]',
+    how: 'Legg den i ~/.claude/CLAUDE.md. Alle sessions leser den først.' },
+  { id: 'effort', slide: 'effort', stage: 'Arbeidsflyt', tip: 'Medium effort er nok',
+    when: 'Nesten alltid.',
+    prompt: null,
+    how: 'Velg medium i modellvalget. Høyere gir flere runder med tvil, ikke bedre svar.' },
+  { id: 'helpers', slide: 'helpers', stage: 'Arbeidsflyt', tip: 'Hjelpere til research, ikke jobben',
+    when: 'Når agenten vil dele jobben ut.',
+    prompt: 'Gjør jobben selv. Bruk hjelpere bare til å finne ut ting.',
+    how: null },
+  { id: 'watchdog', slide: 'watchdog', stage: 'Arbeidsflyt', tip: 'En vakt hvert 10. minutt',
+    when: 'Når flere sessions jobber mens du er borte.',
+    prompt: 'Sjekk alle sessions hvert 10. minutt. Si fra om noen står fast, venter på hverandre eller er ferdige uten å si fra.',
+    how: 'Skriv det i master-sessionen.' },
+  { id: 'skills', slide: 'skills', stage: 'Arbeidsflyt', tip: 'Gjør det du gjentar til en skill',
+    when: 'Når du skriver den samme lange prompten for tredje gang.',
+    prompt: 'Lag en skill av dette, så jeg kan gjøre det med én linje neste gang.',
+    how: null },
+  { id: 'remote', slide: 'remote', stage: 'Arbeidsflyt', tip: 'Varsel når sessionen trenger deg',
+    when: 'Når du går fra maskinen.',
+    prompt: null,
+    how: 'Slå på varsler i Claude-appen, og svar fra telefonen. Er maskinen av, start en cloud-session.' },
+  { id: 'gateway', slide: 'gateway', stage: 'Arbeidsflyt', tip: 'La agenten følge andre team',
+    when: 'Når du venter på noe et annet team lager.',
+    prompt: 'Følg med på [teamets] builds. Si fra hva vi kan bygge nå, og hva som fortsatt er blokkert.',
+    how: null },
+
+  { id: 'asset-loop', slide: 'asset-loop', stage: 'Bak kulissene', tip: 'Claude og ChatGPT via én fil',
+    when: 'Når to verktøy skal jobbe sammen uten deg i midten.',
+    prompt: 'Skriv bestillingene dine i [fil].md: hva du trenger, hvor det skal ligge, og status. Hent det som er ferdig.',
+    how: 'Den andre siden leser den samme filen, leverer og markerer bestillingen ferdig.' },
+];
+
+export const STAGES_ORDER = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering', 'Arbeidsflyt', 'Bak kulissene'];

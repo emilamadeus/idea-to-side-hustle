@@ -4,7 +4,10 @@
 // other. A phone with the page in the background gets the banner (index.html) and plays the delivery
 // when the page comes to the front.
 //   relay → { type: 'notify', deliver: { sekker, adresse, sted, navn } }
+// Parcel mode (the talk's handoff, js/recap.js): vedDeliver({ parcel: true, navn, onDone }) brings
+// one parcel, Grepene, to a door with your name; onDone opens it.
 import gsap from 'gsap';
+import { TIPS } from './tips.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const INK = '#1a120c';
@@ -48,8 +51,20 @@ function sack(parent, x, y) {
 const BED = [[22, 162], [56, 162], [90, 162], [39, 126]];       // sacks on the truck's bed (the truck's own units)
 const DROP = [[178, 214], [210, 214], [242, 214], [194, 178]];  // where they land by the door
 const STOP = 10;
+const PARCEL_BED = [44, 156], PARCEL_DROP = [214, 208];
 
-function scene(svg, n, navn) {
+// the parcel of the handoff: a cardboard box with tape and a label; (x, y) is its top-left
+function parcel(parent, x, y) {
+  const g = el('g', { transform: `translate(${x} ${y})` }, parent);
+  el('rect', { x: 0, y: 0, width: 50, height: 42, rx: 3, fill: '#c89a5b', stroke: INK, 'stroke-width': 2.8 }, g);
+  el('path', { d: 'M0 12 H50', stroke: INK, 'stroke-width': 2.2 }, g);
+  el('rect', { x: 21, y: 0, width: 8, height: 42, fill: '#e9c98f', stroke: INK, 'stroke-width': 2 }, g);
+  el('rect', { x: 4, y: 19, width: 15, height: 15, rx: 2, fill: '#fff3e3', stroke: INK, 'stroke-width': 2 }, g);
+  el('path', { d: 'M7 24 H16 M7 29 H13', stroke: '#ff5a1f', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+  return g;
+}
+
+function scene(svg, n, navn, isParcel = false) {
   // ground
   el('path', { d: 'M-40 250 H440', stroke: '#6b5a48', 'stroke-width': 3, 'stroke-linecap': 'round' }, svg);
   // the house: lit window, yellow door, the name on the door plate
@@ -69,7 +84,7 @@ function scene(svg, n, navn) {
   const truck = el('g', {}, svg);
   el('rect', { x: 10, y: 198, width: 112, height: 16, rx: 2, fill: '#8a5a3a', stroke: INK, 'stroke-width': 3 }, truck);
   const load = el('g', {}, truck);
-  const onBed = BED.slice(0, n).map(([x, y]) => sack(load, x, y));
+  const onBed = isParcel ? [parcel(load, PARCEL_BED[0], PARCEL_BED[1])] : BED.slice(0, n).map(([x, y]) => sack(load, x, y));
   el('path', { d: 'M122 214 V160 Q122 152 130 152 L150 152 Q158 152 162 160 L172 184 Q174 190 174 196 V214 Z', fill: '#ff5a1f', stroke: INK, 'stroke-width': 3, 'stroke-linejoin': 'round' }, truck);
   el('path', { d: 'M134 162 H150 L160 184 H134 Z', fill: '#bfe4ef', stroke: INK, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, truck);
   el('rect', { x: 168, y: 200, width: 8, height: 6, rx: 1, fill: '#ffd23f', stroke: INK, 'stroke-width': 2 }, truck);
@@ -90,17 +105,20 @@ function scene(svg, n, navn) {
 }
 
 const queue = [];
-let shown = null, hideT = 0;
+let shown = null, hideT = 0, current = null;
 
 function play(d) {
   if (shown) { queue.push(d); return; }
   const n = Math.max(1, Math.min(4, Number(d.sekker) || 1));
   const box = document.createElement('div');
   box.className = 'dl';
-  box.innerHTML = `<div><small>${esc(d.navn ? `Hei ${d.navn}! Veden er her` : 'Veden er her')}</small><h2>${esc(d.adresse || '')}</h2><p>${esc([d.sted, sacksText(n)].filter(Boolean).join(' · '))}</p></div><svg viewBox="0 0 400 300"></svg><div class="tap">Trykk for å lukke</div>`;
+  box.innerHTML = d.parcel
+    ? `<div><small>${esc(d.navn ? `En pakke til ${d.navn}` : 'En pakke til deg')}</small><h2>Grepene</h2><p>${TIPS.length} grep fra foredraget</p></div><svg viewBox="0 0 400 300"></svg><div class="tap">Trykk for å åpne</div>`
+    : `<div><small>${esc(d.navn ? `Hei ${d.navn}! Veden er her` : 'Veden er her')}</small><h2>${esc(d.adresse || '')}</h2><p>${esc([d.sted, sacksText(n)].filter(Boolean).join(' · '))}</p></div><svg viewBox="0 0 400 300"></svg><div class="tap">Trykk for å lukke</div>`;
   document.body.append(box);
   shown = box;
-  const s = scene(box.querySelector('svg'), n, d.navn || '');
+  current = d;
+  const s = scene(box.querySelector('svg'), n, d.navn || '', !!d.parcel);
   const tl = gsap.timeline();
   box.addEventListener('click', () => close(tl));
   // drive in from the left and brake at the stop, the wheels turning with the distance
@@ -114,8 +132,8 @@ function play(d) {
   // unload: each sack hops off the bed, over the cab, onto its spot by the door (top of the stack last)
   s.onBed.slice().reverse().forEach((g, r) => {
     const k = s.onBed.length - 1 - r;
-    const [bx, by] = BED[k];
-    const [dx, dy] = DROP[r];
+    const [bx, by] = d.parcel ? PARCEL_BED : BED[k];
+    const [dx, dy] = d.parcel ? PARCEL_DROP : DROP[r];
     const p = { t: 0 };
     tl.to(p, {
       t: 1, duration: 0.5, ease: 'none',
@@ -129,15 +147,16 @@ function play(d) {
   });
   // LEVERT, with a buzz
   tl.fromTo(s.stamp, { opacity: 0, scale: 1.6, svgOrigin: '0 0' }, { opacity: 1, scale: 1, duration: 0.28, ease: 'back.out(2)', onStart: () => { try { navigator.vibrate?.([200]); } catch {} } }, '>0.2');
-  tl.call(() => { hideT = setTimeout(() => close(tl), 4200); });
+  tl.call(() => { hideT = setTimeout(() => close(tl), d.parcel ? 1600 : 4200); });
 }
 
 function close(tl) {
   if (!shown) return;
   clearTimeout(hideT);
   tl?.progress(1).kill();
-  const b = shown;
-  shown = null;
+  const b = shown, d = current;
+  shown = null; current = null;
+  d?.onDone?.(); // what it opens (Grepene) is already under it as the parcel fades
   b.classList.add('out');
   setTimeout(() => { b.remove(); if (queue.length) play(queue.shift()); }, 450);
 }
