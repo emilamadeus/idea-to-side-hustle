@@ -183,7 +183,7 @@ function mount() {
         <p class="lb-ask-msg"></p>
         <div class="lb-where" role="radiogroup" aria-label="Hvor følger du med fra?"><button type="button" role="radio" data-away="0">I salen</button><button type="button" role="radio" data-away="1">På nett</button></div></div></div>
     <div class="lb-foot"><p class="lb-hint">Hold siden åpen. Den skifter av seg selv.</p>
-      <div class="lb-block"><div class="y"><small>Ark</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
+      <div class="lb-block"><div class="y"><small>Slide</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
   document.body.append(el);
   ask();
   const meCell = $('.lb-block .me', el);
