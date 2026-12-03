@@ -119,6 +119,7 @@ HOW TO UPDATE
     {"id":"R2","title":"Full run-through","group":"R","status":"todo","owner":"Speaker","deps":["F6"],"summary":"Timed run with presenter console and notes.","details":"","next":"","agent":"","updated":"2026-12-03"}
   ],
   "log": [
+    {"date":"2026-12-03","text":"Copy status no longer says who owns the task (it read Owner: Claude), and the expanded task no longer lists an owner; the field stays in the data for planning."},
     {"date":"2026-12-03","text":"Every task in this spec now has a ✻ prompt button next to Copy status: it copies «Sjekk status på <id> i spec.html og fortsett derfra.», the same thing 7 spec teaches, so the live spec on its last step is a real example. The Grepene card for the spec uses the same line."},
     {"date":"2026-12-03","text":"Spec brought up to date: every built slide marked done with what it is now (number and file), the room's features, the after-lunch sheet, Grepene and in-room/online added as tasks; dropped the offline build (internet at the venue); title, phone placement and speaker material closed."},
     {"date":"2026-12-03","text":"50 html-deck light-up: the relay keeps it while it runs (light in its state) and hands it to every phone that connects, so a woken, reloaded or new phone joins in on the beat at its place in the wave; light-off, a new run or a fresh deck page clears it. Tested with a joined, a reloaded and a new phone against a local relay."},
@@ -437,7 +438,7 @@ HOW TO UPDATE
     const unblocks = dependents(t.id);
     if (unblocks.length && s !== 'done') lines.push(`Unblocks: ${unblocks.map((d) => d.title).join(', ')}`);
     if (t.next) lines.push(`Next: ${t.next}`);
-    lines.push(`Owner: ${t.owner}. Updated ${t.updated}.`);
+    lines.push(`Updated ${t.updated}.`); // who does the work is for this file, not for the person asking
     return lines.join('\n');
   }
   // the task's prompt: Claude reads the spec itself, so one line with the id is enough
@@ -504,7 +505,6 @@ HOW TO UPDATE
         <div class="details">${t.details || ''}</div>
         <dl class="kv">
           ${t.next ? `<dt>Next</dt><dd>${esc(t.next)}</dd>` : ''}
-          <dt>Owner</dt><dd>${esc(t.owner)}</dd>
           ${(t.deps || []).length ? `<dt>Needs</dt><dd>${t.deps.map(depChip).join('')}</dd>` : ''}
           ${unblocks.length ? `<dt>Unblocks</dt><dd>${unblocks.map((u) => depChip(u.id)).join('')}</dd>` : ''}
           <dt>Updated</dt><dd>${esc(t.updated)}</dd>
