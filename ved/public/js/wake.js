@@ -1,34 +1,64 @@
-// The wake-up: when a room activity opens on the phone, a band of warm light runs once around the
-// screen's edges, from the top middle, clockwise, and the edges then keep a soft breathing glow for
-// as long as the activity is open. Nothing covers the activity: it shows at once, inside the light.
+// The wake-up: when a room activity opens on the phone, light runs around the screen's edges.
+//   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
+//   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
+//   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
+//   2.2 s+  it settles into a calm amber glow that breathes slowly while the activity is open
+// Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // A lit edge always means "your turn"; the page is otherwise dim (js/lobby.js).
 //   window.vedWake(label)     the activities call this as they open (js/play.js, arena.js, vote.js, room.js)
 //   window.vedWakeCancel()    and this as they close: the light fades
 // A phone that is locked or in the background plays it when it comes back, if within a minute.
+// iPhones can't vibrate from a web page, so the light carries it alone there.
 // A classic script (not a module), so it exists before the modules that call it.
 (() => {
+  const RING = (pad) => `padding: ${pad}px;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);`;
+  // the comet: transparent, a warm tail, then the white head at --edge-a, nothing ahead of it
+  const COMET = `conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent calc(var(--edge-a) - 150deg),
+      rgba(255, 140, 50, .7) calc(var(--edge-a) - 70deg), #ffc46b calc(var(--edge-a) - 16deg), #fff6df var(--edge-a),
+      transparent calc(var(--edge-a) + .5deg))`;
   const css = document.createElement('style');
   css.textContent = `
-    @property --edge-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; transition: opacity .6s ease; }
+    @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
+      animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
-    /* the line: a ring at the very edge, drawn around clockwise from the top middle */
-    .edge::before { content: ''; position: absolute; inset: 0; padding: 3px;
-      background: conic-gradient(from 0deg at 50% 50%, #ffd23f, #ff9a3d 25%, #ff5a1f 50%, #ff9a3d 75%, #ffd23f);
-      -webkit-mask: conic-gradient(from 0deg at 50% 50%, #000 var(--edge-a), transparent var(--edge-a)),
-        linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
-      animation: edge-draw .9s cubic-bezier(.55,0,.25,1) forwards; }
-    /* the glow: soft light falling in from the edges, swelling as the line closes, then breathing */
-    .edge::after { content: ''; position: absolute; inset: 0;
-      box-shadow: inset 0 0 26px 4px rgba(255, 170, 60, .55), inset 0 0 90px 10px rgba(255, 110, 40, .22);
-      opacity: 0; animation: edge-in .7s .55s ease-out forwards, edge-breathe 2.8s 1.25s ease-in-out infinite; }
-    @keyframes edge-draw { from { --edge-a: 0deg; } to { --edge-a: 360deg; } }
-    @keyframes edge-in { 0% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: .75; } }
-    @keyframes edge-breathe { 0%, 100% { opacity: .75; } 50% { opacity: .35; } }
+    .edge > i { position: absolute; inset: 0; display: block; }
+    @keyframes edge-run { from { --edge-a: 0deg; } to { --edge-a: 360deg; } }
+
+    /* the first pulse: every edge at once, quick, so the eye goes to the phone */
+    .edge .pulse { box-shadow: inset 0 0 50px 18px rgba(255, 214, 150, .95), inset 0 0 160px 50px rgba(255, 150, 60, .45); opacity: 0; animation: edge-pulse .6s ease-out both; }
+    @keyframes edge-pulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* the comet: a sharp line, and a blurred copy of it for its glow */
+    .edge .comet { ${RING(4)} background: ${COMET}; animation: edge-fade .35s .95s ease-in forwards; }
+    .edge .halo { filter: blur(12px) brightness(1.3); animation: edge-fade .35s .95s ease-in forwards; }
+    .edge .halo > i { position: absolute; inset: 0; ${RING(16)} background: ${COMET}; }
+    @keyframes edge-fade { to { opacity: 0; } }
+
+    /* the closed ring: blooms when the comet meets its tail, then calms */
+    .edge .ring { ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a);
+      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-breathe 4s 2.2s ease-in-out infinite; }
+    @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
+
+    /* the light falling in from the edges: a bloom with the ring, then the calm glow that breathes */
+    .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
+      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-breathe 4s 2.2s ease-in-out infinite; }
+    @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
+    @keyframes edge-breathe { 0%, 100% { opacity: .55; } 50% { opacity: .25; } }
+
+    /* the sheen: one soft band of light crosses the screen as the ring closes; the content catches it */
+    .edge .sheen { overflow: hidden; }
+    .edge .sheen::before { content: ''; position: absolute; left: -70%; top: -60%; width: 60%; opacity: 0; height: 220%;
+      background: linear-gradient(90deg, transparent, rgba(255, 236, 200, .16) 45%, rgba(255, 248, 230, .26) 50%, rgba(255, 236, 200, .16) 55%, transparent);
+      transform: rotate(18deg) translateX(0); animation: edge-sheen 1.1s 1s cubic-bezier(.35, 0, .2, 1) both; }
+    @keyframes edge-sheen { 0% { transform: rotate(18deg) translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: rotate(18deg) translateX(330%); opacity: 0; } }
+
     @media (prefers-reduced-motion: reduce) {
-      .edge::before { animation: none; --edge-a: 360deg; }
-      .edge::after { animation: none; opacity: .6; }
+      .edge, .edge > i, .edge .sheen::before { animation: none !important; }
+      .edge .comet, .edge .halo, .edge .pulse, .edge .sheen { display: none; }
+      .edge .ring, .edge .glow { opacity: .55; }
     }
   `;
   document.head.append(css);
@@ -37,15 +67,16 @@
     edge?.remove();
     edge = document.createElement('div');
     edge.className = 'edge';
+    edge.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
     document.body.append(edge);
-    try { navigator.vibrate?.([30, 50, 30]); } catch {}
+    try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick with the pulse, a soft thud with the bloom (Android)
   }
   function off() {
     const e = edge;
     edge = null;
     if (!e) return;
     e.classList.add('off');
-    setTimeout(() => e.remove(), 650);
+    setTimeout(() => e.remove(), 750);
   }
   window.vedWake = (label) => {
     const now = Date.now();
