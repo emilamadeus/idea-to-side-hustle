@@ -50,6 +50,8 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
+    A slide's activity (price, heal, clicker, react, pick, frame) belongs to the sheet that opened it: when the
+    deck reports another sheet, or a fresh deck page boots, the relay closes it as its slide would have.
     deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-tok / tio-roster / tio-ev / tio-eat (to every phone)
             phone ← tio { phase, at, dur, now } and the deck's tio-* messages     phone → tin { x, y, b } · tab
             deck ← tin { id, x, y, b } · tab { id }      (Token.io, the break game)
@@ -122,6 +124,9 @@ const km = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 };
+
+// the activities a slide opens on the phones; each ends when the talk is on another sheet
+const SLIDE_GAMES = ['price', 'heal', 'clicker', 'react', 'pick', 'frame'];
 
 export default {
   async fetch(req, env) {
@@ -338,7 +343,12 @@ export class Room {
       this.eachPhone((ws, v) => { const l = this.lightFor(v); if (l) ws.send(JSON.stringify(l)); });
     }
     if (m.type === 'light-off') { this.light = null; await this.ctx.storage.delete('light'); this.send('cust', { type: 'light-off' }); }
-    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'pick-start', 'pick-end', 'frame', 'frame-end'].includes(m.type)) await this.deckGame(m);
+    if (['price-open', 'price-close', 'heal-start', 'heal-end', 'clicker-start', 'clicker-end', 'react-start', 'react-end', 'pick-start', 'pick-end', 'frame', 'frame-end'].includes(m.type)) {
+      const before = this.g;
+      await this.deckGame(m);
+      // a slide's activity belongs to that slide (see endSlideGame)
+      if (this.g && this.g !== before && SLIDE_GAMES.includes(this.g.kind)) { this.g.sheet = this.sheet?.n ?? null; await this.saveGame(); }
+    }
     if (typeof m.type === 'string' && m.type.startsWith('arena-')) await this.arenaDeck(m, raw);
     if (typeof m.type === 'string' && m.type.startsWith('tio-')) await this.tioDeck(m, raw);
     if (typeof m.type === 'string' && m.type.startsWith('mc-')) await this.mcDeck(m, raw);
@@ -357,6 +367,8 @@ export class Room {
       if (this.deckOpen && this.sheet.n !== this.deckSheet) await this.setDeckOpen(false);
       // the talk moved on: whatever the break was, it is over
       if (this.pause?.on) await this.pauseOff();
+      // a slide's activity ends when the talk is on another sheet (also if its own close never came)
+      if (this.g && SLIDE_GAMES.includes(this.g.kind) && this.g.sheet !== this.sheet.n) await this.endSlideGame();
       // the watch belongs to its sheet: any other sheet ends the shift (also if its watch-end never came)
       if (this.watchSheet != null && this.sheet.n !== this.watchSheet) await this.endWatch();
     }
@@ -444,6 +456,7 @@ export class Room {
       if (this.g?.kind === 'mc') { this.g = null; await this.saveGame(); this.send('cust', { type: 'mc-end', name: '' }); }
       if (this.pause?.on) await this.pauseOff();
       if (this.watchSheet != null) await this.endWatch();
+      if (this.g && SLIDE_GAMES.includes(this.g.kind)) await this.endSlideGame();
     }
     // update phones: the deck replays its current step between these two (see the top)
     if (m.type === 'sync-start') this.sync = { before: this.g, kept: false };
@@ -987,6 +1000,12 @@ export class Room {
     return { type: 'light', mode: l.mode, start: l.start, now: Date.now(), dur: l.dur, n: this.people[v]?.n || 1, total: Math.max(l.total, this.people[v]?.n || 1), theme: this.theme };
   }
   // the talk itself on every phone (html-deck's finale): open while the talk stays on that sheet
+  // close the activity a slide opened, the way its slide would have (the price vote sets the price)
+  async endSlideGame() {
+    const k = this.g?.kind;
+    if (!SLIDE_GAMES.includes(k)) return;
+    await this.deckGame({ type: k === 'price' ? 'price-close' : `${k}-end` });
+  }
   // an alarm nobody answered: the master takes it, and its phones are told (their button would do nothing now)
   async calmAlert() {
     if (!this.alert) return;
