@@ -14,15 +14,15 @@
 // iPhones can't vibrate from a web page, so the light carries it alone there.
 // A classic script (not a module), so it exists before the modules that call it.
 (() => {
-  // the light's colours: amber (the deck's warm orange) or champagne (pale gold, a bronze tail);
-  // ?wake=champagne on the phone page picks champagne
+  // the light's colours: champagne (pale gold, a bronze tail; the default) or amber (the deck's warm
+  // orange); ?wake=amber on the phone page picks amber
   const PALETTES = {
     amber: { pulse: ['255, 214, 150', '255, 150, 60'], tail: '255, 140, 50', mid: '#ffc46b', head: '#fff6df',
       ring: ['#ffe2a8', '#ffb04f', '#ff8a3a'], glow: ['255, 176, 80', '255, 120, 40'], flare: ['255, 246, 223', '255, 196, 110', '255, 140, 50'], sheen: ['255, 236, 200', '255, 248, 230'] },
     champagne: { pulse: ['255, 242, 214', '214, 178, 112'], tail: '201, 160, 99', mid: '#f3d9a4', head: '#fffaf0',
       ring: ['#fff3dc', '#f0d39a', '#c9a063'], glow: ['240, 212, 156', '190, 150, 90'], flare: ['255, 252, 242', '243, 217, 164', '201, 160, 99'], sheen: ['255, 246, 228', '255, 252, 244'] },
   };
-  let pick = 'amber';
+  let pick = 'champagne';
   try { const q = new URLSearchParams(location.search).get('wake'); if (PALETTES[q]) pick = q; } catch {}
   const C = PALETTES[pick];
   const RING = (pad) => `padding: ${pad}px;
