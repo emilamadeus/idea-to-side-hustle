@@ -2,7 +2,7 @@
 //   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
-//   2.2 s+  it settles into a calm amber glow that breathes slowly while the activity is open
+//   2.2 s+  it settles into a calm, still amber glow while the activity is open (no pulsing)
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // A lit edge always means "your turn"; the page is otherwise dim (js/lobby.js).
 //   window.vedWake(label)     the activities call this as they open (js/play.js, arena.js, vote.js, room.js)
@@ -39,14 +39,13 @@
 
     /* the closed ring: blooms when the comet meets its tail, then calms */
     .edge .ring { ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a);
-      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-breathe 4s 2.2s ease-in-out infinite; }
+      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards; }
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the light falling in from the edges: a bloom with the ring, then the calm glow that breathes */
     .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
-      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-breathe 4s 2.2s ease-in-out infinite; }
+      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards; }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
-    @keyframes edge-breathe { 0%, 100% { opacity: .55; } 50% { opacity: .25; } }
 
     /* the sheen: one soft band of light crosses the screen as the ring closes; the content catches it */
     .edge .sheen { overflow: hidden; }
