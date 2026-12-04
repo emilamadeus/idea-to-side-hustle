@@ -157,6 +157,7 @@ function onAlert(m) {
   alertEl?.remove();
   alertEl = document.createElement('div');
   alertEl.className = 'room-alert';
+  alertEl._k = m.k;
   alertEl.innerHTML = `<div class="room-card"><p class="room-eye" style="color:#ff8a8a">Vakt · ${m.session}</p><h2>${m.session} står stille!</h2><p>${m.text || 'Den venter på deg.'}</p><button class="room-go" type="button">Fortsett</button></div>`;
   document.body.append(alertEl);
   const buzz = setInterval(() => navigator.vibrate?.([200, 100, 200]), 900);
@@ -164,11 +165,11 @@ function onAlert(m) {
   $('.room-go', alertEl).addEventListener('click', () => { send({ type: 'watch-ack', k: m.k }); }, { once: true });
   alertEl._buzz = buzz;
 }
-function closeAlert(by) {
+function closeAlert(by, master) {
   if (!alertEl) return;
   clearInterval(alertEl._buzz);
   const card = $('.room-card', alertEl);
-  card.innerHTML = `<p class="room-eye" style="color:#8fe3a2">Fortsetter</p><h2>${by ? `${by} tok den.` : 'Tatt.'}</h2>`;
+  card.innerHTML = `<p class="room-eye" style="color:#8fe3a2">Fortsetter</p><h2>${by ? `${String(by).replace(/[&<>"]/g, "")} tok den.` : master ? 'Master tok den.' : 'Tatt.'}</h2>`;
   alertEl.style.animation = 'none';
   setTimeout(() => { alertEl?.remove(); alertEl = null; }, 1600);
 }
@@ -349,7 +350,7 @@ window.vedHook = (m) => {
   if (m.type === 'me') { const first = !me; me = m.me; if (first && sessionStorage.getItem('ved-welcomed') !== '1' && !document.documentElement.classList.contains('lobby-on')) { sessionStorage.setItem('ved-welcomed', '1'); welcome(m.me); } }
   if (m.type === 'watch') onShift(m);
   if (m.type === 'watch-alert') onAlert(m);
-  if (m.type === 'watch-done') closeAlert(m.by);
+  if (m.type === 'watch-done') closeAlert(m.by, m.master);
   if (m.type === 'watch-end') { shift?.remove(); shift = null; closeAlert(); }
   if (m.type === 'light') onLight(m);
   // a phone that (re)connects while the finale's light-up runs joins in, on the beat

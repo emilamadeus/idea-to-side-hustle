@@ -24,7 +24,9 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
                                              no name gets a made-up one, unique in the room (made: true)
     deck  ← { type: 'joined', p }              p = { id, name, n } (n: join order)
     phone ← state.room (the roster) · { type: 'room-joined', p }   the lobby's orbit
-    deck  → watch-start { sessions } · watch-alert { k, text } · watch-end      the room keeps watch
+    deck  → watch-start { sessions } · watch-alert { k, text } · watch-calm · watch-end      the room keeps watch
+            (an alarm lasts until someone answers, the next alarm, watch-calm or the end: then the
+             master takes it and its phones say so; the shift ends with its sheet or a fresh deck page)
     phone → { type: 'watch-ack', k }           deck ← { type: 'watch-acked', k, name, ms }
     deck  → light { mode, delay, dur } · light-off                              the finale light-up (runs until light-off; capped at 10 min)
     deck  → deck-open · deck-close            phone ← the same; state.deckOpen   the talk itself on every phone (/deck/, js/deckview.js)
@@ -188,6 +190,7 @@ export class Room {
       this.people = (await ctx.storage.get('people')) ?? {}; // voter → { name, n, t, chops, watch }
       this.alert = (await ctx.storage.get('alert')) ?? null;         // survives hibernation between alarm and tap
       this.watchNames = (await ctx.storage.get('watchNames')) ?? null;
+      this.watchSheet = (await ctx.storage.get('watchSheet')) ?? null; // the sheet the shift belongs to
       this.where = (await ctx.storage.get('where')) ?? '';
       this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false;
       this.light = (await ctx.storage.get('light')) ?? null;             // the finale's light-up, while it runs
@@ -310,6 +313,8 @@ export class Room {
       const names = m.sessions.map((x) => String(x).slice(0, 24));
       Object.entries(this.people).sort((a, b) => a[1].n - b[1].n).forEach(([v, p], i) => { p.watch = i % names.length; });
       this.watchNames = names;
+      this.watchSheet = this.sheet?.n ?? null;
+      await this.ctx.storage.put('watchSheet', this.watchSheet);
       await this.ctx.storage.put('people', this.people);
       await this.ctx.storage.put('watchNames', names);
       this.eachPhone((ws, v) => { const p = this.people[v]; if (p) ws.send(JSON.stringify({ type: 'watch', k: p.watch, session: names[p.watch] })); });
@@ -317,12 +322,14 @@ export class Room {
       this.send('deck', { type: 'watch-roster', roster });
     }
     if (m.type === 'watch-alert' && Number.isInteger(m.k)) {
+      await this.calmAlert(); // the last one, if nobody took it
       this.alert = { k: m.k, t: Date.now(), acked: false };
       await this.ctx.storage.put('alert', this.alert);
       const msg = JSON.stringify({ type: 'watch-alert', k: m.k, session: this.watchNames?.[m.k] || `Session ${m.k + 1}`, text: String(m.text || '').slice(0, 80) });
       this.eachPhone((ws, v) => { if (this.people[v]?.watch === m.k) ws.send(msg); });
     }
-    if (m.type === 'watch-end') { this.alert = null; await this.ctx.storage.delete('alert'); this.send('cust', { type: 'watch-end' }); }
+    if (m.type === 'watch-calm') await this.calmAlert();
+    if (m.type === 'watch-end') await this.endWatch();
     if (m.type === 'light') {
       // a synchronised light-up: each phone gets its place in the join order, for the wave. It is
       // kept while it runs, so a phone that connects late (woken, reloaded, new) joins in on the beat.
@@ -350,6 +357,8 @@ export class Room {
       if (this.deckOpen && this.sheet.n !== this.deckSheet) await this.setDeckOpen(false);
       // the talk moved on: whatever the break was, it is over
       if (this.pause?.on) await this.pauseOff();
+      // the watch belongs to its sheet: any other sheet ends the shift (also if its watch-end never came)
+      if (this.watchSheet != null && this.sheet.n !== this.watchSheet) await this.endWatch();
     }
     if (m.type === 'tip' && m.id) {
       const clean = (v, n) => String(v ?? '').slice(0, n);
@@ -434,6 +443,7 @@ export class Room {
       if (this.g?.kind === 'tio') { this.g = null; await this.saveGame(); this.send('cust', { type: 'tio-end', winner: '', name: '', ranks: [] }); }
       if (this.g?.kind === 'mc') { this.g = null; await this.saveGame(); this.send('cust', { type: 'mc-end', name: '' }); }
       if (this.pause?.on) await this.pauseOff();
+      if (this.watchSheet != null) await this.endWatch();
     }
     // update phones: the deck replays its current step between these two (see the top)
     if (m.type === 'sync-start') this.sync = { before: this.g, kept: false };
@@ -977,6 +987,23 @@ export class Room {
     return { type: 'light', mode: l.mode, start: l.start, now: Date.now(), dur: l.dur, n: this.people[v]?.n || 1, total: Math.max(l.total, this.people[v]?.n || 1), theme: this.theme };
   }
   // the talk itself on every phone (html-deck's finale): open while the talk stays on that sheet
+  // an alarm nobody answered: the master takes it, and its phones are told (their button would do nothing now)
+  async calmAlert() {
+    if (!this.alert) return;
+    const { k, acked } = this.alert;
+    this.alert = null;
+    await this.ctx.storage.delete('alert');
+    if (acked) return;
+    const msg = JSON.stringify({ type: 'watch-done', k, by: '', master: true });
+    this.eachPhone((w, v) => { if (this.people[v]?.watch === k) w.send(msg); });
+  }
+  async endWatch() {
+    await this.calmAlert();
+    this.watchSheet = null;
+    await this.ctx.storage.delete('watchSheet');
+    this.send('cust', { type: 'watch-end' });
+  }
+
   async setDeckOpen(on) {
     this.deckOpen = on;
     this.deckSheet = on ? (this.sheet?.n ?? 0) : 0;

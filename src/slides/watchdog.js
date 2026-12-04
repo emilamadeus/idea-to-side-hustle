@@ -79,7 +79,7 @@ export default {
       W.k = k;
       say(`<span style="color:${WARN}">● SALEN · ${SESS[k].toUpperCase()}</span><br>Vakta i salen har fått alarm …`, WARN);
       clearTimeout(W.timer);
-      W.timer = setTimeout(() => { if (W.k === k) { W.k = null; say(`<span style="color:var(--muted)">○ ${SESS[k].toUpperCase()}</span><br>Ingen i salen svarte. Master tok den.`); } }, 15000);
+      W.timer = setTimeout(() => { if (W.k === k) { W.k = null; relaySend({ type: 'watch-calm' }); say(`<span style="color:var(--muted)">○ ${SESS[k].toUpperCase()}</span><br>Ingen i salen svarte. Master tok den.`); } }, 15000);
     };
     const offRelay = onRelay((m) => {
       if (m.type === 'watch-roster' && m.roster) {
@@ -175,6 +175,8 @@ export default {
     const play = (i, instant) => {
       const tl = gsap.timeline();
       const live = !instant && !ctx.deck?.instant;
+      // an alarm belongs to its step: moving on, the master takes one nobody answered
+      if (W.k !== null) { W.k = null; clearTimeout(W.timer); relaySend({ type: 'watch-calm' }); }
       const S = P.app?.sessions;
       if (i === 0) {
         stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
