@@ -188,6 +188,8 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
       g.chip = chip && { ...chip, y: chip.y - scroll };
       return g;
     },
+    // room under the last message for something hung below it (reactions), so the next one clears it
+    space(px) { cursor += px; },
     think(tl, at, dur = 1.3, { label = 'Tenker' } = {}) {
       const g = group(content, { opacity: 0, class: 'chat-think' });
       const cx = sx + pad + 12, cy = cursor + 16;

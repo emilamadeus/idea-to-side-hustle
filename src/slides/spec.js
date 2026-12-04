@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
-import { chatPhone, FILL, reactions } from '../engine/props.js';
+import { chatPhone, FILL } from '../engine/props.js';
 import { relaySend, onRelay } from '../engine/relay.js';
 
 /*
@@ -8,9 +8,10 @@ import { relaySend, onRelay } from '../engine/relay.js';
     0. A spec page; statuses change by themselves while the AI works.
     1. A blocked task opens: why it is blocked, and the line to what it waits for lights up.
     2. X-ray: a scan bar sweeps down and shows the layer only agents read.
-    3. A colleague asks for status; "Kopier status" drops a short summary into the reply. 👍
-       Live: the same status lands on every phone as a message, with a 👍 button; the room's
-       thumbs pile up on the message (react-start / react-vote on the relay, js/play.js).
+    3. A colleague asks for status; "Kopier status" drops a short summary into the reply.
+       Live: the same status lands on every phone as a message, with a 👍 button. The first tap
+       puts a 👍 on the message's corner; every tap after counts in the badge beside it
+       (react-start / react-vote on the relay, js/play.js).
     4. They ask about one task; that row's own copy button drops all of it: status, why, what
        it waits for, the plan.
     5. Each task also has "✻ prompt": a one-line prompt with the task's id (check its status in
@@ -199,16 +200,31 @@ export default {
         tl.to(fly, { x: -760, y: 220, scale: 0.6, opacity: 0, duration: 0.6, ease: 'power2.in' }, 2.6);
         tl.to(cur, { opacity: 0, duration: 0.3 }, 2.8);
         const msg = chat.user(tl, lines, 3.1);
-        // the colleague reacts with a thumbs up on the message
+        // the room reacts: a thumb on the message's corner, from the first phone's tap (not before)
         const bb = msg.getBBox();
         const thumb = D.g(msg);
         D.el('circle', { cx: bb.x - 4, cy: bb.y + bb.height - 4, r: 19, style: 'fill: #2c2119; stroke: var(--deco)', 'stroke-width': 2 }, thumb);
         D.text(thumb, bb.x - 4, bb.y + bb.height + 3, '👍', 'th', { 'text-anchor': 'middle', style: 'font-size: 20px' });
-        tl.fromTo(thumb, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(3)' }, 4.3);
-        // live: the room is the colleague. The status goes to every phone; their thumbs pile up
-        // here, in a chip under the message that shows from the first tap
-        P.reacts = reactions(msg, bb.x + 24, bb.y + bb.height + 8, [{ k: 'up', label: '👍' }], { size: 22 });
-        gsap.set(P.reacts.g, { opacity: 0 });
+        gsap.set(thumb, { opacity: 0 });
+        // live: the room is the colleague. The status goes to every phone; their taps count on this
+        // same thumb, in a badge beside it (left, clear of the text) that shows from the first tap
+        const tx = bb.x - 4, ty = bb.y + bb.height - 4;
+        const badge = D.g(msg, { opacity: 0 });
+        D.el('rect', { x: tx - 64, y: ty - 12, width: 40, height: 24, rx: 12, style: 'fill: #ffd23f; stroke: #1a120c', 'stroke-width': 2 }, badge);
+        const count = D.text(badge, tx - 44, ty + 5, '0', 'tc', { 'text-anchor': 'middle', style: 'font: 800 15px var(--font-display); fill: #1a120c' });
+        const ups = D.g(msg, { 'data-bg': '' });
+        let n = 0;
+        P.reacts = {
+          vote(b) {
+            if (b !== 'up') return;
+            count.textContent = String(++n);
+            gsap.to([thumb, badge], { opacity: 1, duration: 0.2 });
+            gsap.fromTo(thumb, { scale: n === 1 ? 0.3 : 1.25 }, { scale: 1, transformOrigin: '50% 50%', duration: n === 1 ? 0.4 : 0.35, ease: 'back.out(3)' });
+            const e = D.text(ups, tx - 44 + (Math.random() - 0.5) * 20, ty - 14, '👍', 'tf', { 'text-anchor': 'middle', style: 'font-size: 22px' });
+            gsap.fromTo(e, { opacity: 1, y: 0 }, { opacity: 0, y: -100 - Math.random() * 50, x: -Math.random() * 30, duration: 1.5, ease: 'power1.out', onComplete: () => e.remove() });
+          },
+        };
+        chat.space(6); // the thumb hangs below the bubble: step 4's question lands clear of it
         const live = !instant && !ctx.deck?.instant;
         tl.call(() => relaySend({ type: 'react-start', id: 'spec-status', from: 'Vedabonnement · status', title: 'Status fra prosjektet',
           text: 'Bestillingsside: ferdig.\nSommerpause: i arbeid.\nSMS før levering: venter på ruteplanen.', buttons: [{ k: 'up', label: '👍' }] }, live), null, 3.4);
@@ -272,8 +288,7 @@ export default {
     const s = D.stepper(ctx, { reset, play });
     const offRelay = onRelay((m) => {
       if (m.type !== 'react-vote' || m.id !== 'spec-status' || !P.reacts) return;
-      gsap.to(P.reacts.g, { opacity: 1, duration: 0.3 });
-      P.reacts.vote(m.b, m.prev);
+      if (!m.prev) P.reacts.vote(m.b); // one thumb per phone
     });
     return { ...s, dispose() { frame.removeAttribute('src'); offRelay(); relaySend({ type: 'react-end' }); } };
   },
