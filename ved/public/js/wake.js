@@ -51,7 +51,7 @@
     .edge .sheen { overflow: hidden; }
     .edge .sheen::before { content: ''; position: absolute; left: -70%; top: -60%; width: 60%; opacity: 0; height: 220%;
       background: linear-gradient(90deg, transparent, rgba(255, 236, 200, .16) 45%, rgba(255, 248, 230, .26) 50%, rgba(255, 236, 200, .16) 55%, transparent);
-      transform: rotate(18deg) translateX(0); animation: edge-sheen 1.1s 1s cubic-bezier(.35, 0, .2, 1) both; }
+      transform: rotate(18deg) translateX(0); animation: edge-sheen .8s .95s cubic-bezier(.35, 0, .2, 1) both; }
     @keyframes edge-sheen { 0% { transform: rotate(18deg) translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: rotate(18deg) translateX(330%); opacity: 0; } }
 
     @media (prefers-reduced-motion: reduce) {
