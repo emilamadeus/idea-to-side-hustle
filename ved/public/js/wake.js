@@ -1,5 +1,4 @@
 // The wake-up: when a room activity opens on the phone, light runs around the screen's edges.
-//   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
 //   1.45 s  it fades away, gone by 1.8 s; the activity is what stays
@@ -27,9 +26,6 @@
     .edge > i { position: absolute; inset: 0; display: block; }
     @keyframes edge-run { from { --edge-a: 0deg; } to { --edge-a: 360deg; } }
 
-    /* the first pulse: every edge at once, quick, so the eye goes to the phone */
-    .edge .pulse { box-shadow: inset 0 0 22px 6px rgba(255, 214, 150, .9), inset 0 0 60px 10px rgba(255, 150, 60, .4); /* a band at the edges, never the whole screen (Safari draws wide inset glows larger) */ opacity: 0; animation: edge-pulse .6s ease-out both; }
-    @keyframes edge-pulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 
     /* the comet: a sharp line, and a blurred copy of it for its glow */
     .edge .comet { ${RING(4)} background: ${COMET}; animation: edge-fade .35s .95s ease-in forwards; }
@@ -56,7 +52,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .edge, .edge > i, .edge .sheen::before { animation: none !important; }
-      .edge .comet, .edge .halo, .edge .pulse, .edge .sheen { display: none; }
+      .edge .comet, .edge .halo, .edge .sheen { display: none; }
       .edge .ring, .edge .glow { opacity: .55; }
     }
   `;
@@ -66,11 +62,11 @@
     edge?.remove();
     edge = document.createElement('div');
     edge.className = 'edge';
-    edge.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
+    edge.innerHTML = '<i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
     document.body.append(edge);
     const e = edge;
     setTimeout(() => { if (edge === e) { edge = null; e.remove(); } }, 1950); // faded out by itself
-    try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick with the pulse, a soft thud with the bloom (Android)
+    try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick as the comet starts, a soft thud with the bloom (Android)
   }
   function off() {
     const e = edge;
