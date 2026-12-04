@@ -2,7 +2,7 @@
 //   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
-//   1.9 s   it settles, and fades away by 2.5 s; the activity is what stays
+//   1.45 s  it fades away, gone by 1.8 s; the activity is what stays
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // The light always means "your turn"; the page is otherwise dim (js/lobby.js).
 //   window.vedWake(label)     the activities call this as they open (js/play.js, arena.js, vote.js, room.js)
@@ -39,12 +39,12 @@
 
     /* the closed ring: blooms when the comet meets its tail, calms, then fades */
     .edge .ring { ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a);
-      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-fade .6s 1.9s ease-in forwards; }
+      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-fade .35s 1.45s ease-in forwards; }
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the light falling in from the edges: a bloom with the ring, then it fades */
     .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
-      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-fade .6s 1.9s ease-in forwards; }
+      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-fade .35s 1.45s ease-in forwards; }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the sheen: one soft band of light crosses the screen as the ring closes; the content catches it */
@@ -69,7 +69,7 @@
     edge.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
     document.body.append(edge);
     const e = edge;
-    setTimeout(() => { if (edge === e) { edge = null; e.remove(); } }, 2700); // faded out by itself
+    setTimeout(() => { if (edge === e) { edge = null; e.remove(); } }, 1950); // faded out by itself
     try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick with the pulse, a soft thud with the bloom (Android)
   }
   function off() {
