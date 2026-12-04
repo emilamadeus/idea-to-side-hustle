@@ -3,8 +3,8 @@
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: a flare where they meet, and the bloom spreads from there both ways
 //           around the ring (the peak); a sheen crosses the screen
-// Behind the opening pulse the middle of the screen dips darker (a vignette), so
-// the flash reads brighter by contrast; it has lifted before the bloom.
+// Behind the light the middle of the screen dips darker with the pulse and the bloom (a vignette), so
+// the light reads brighter by contrast; it lifts again as the light goes.
 //   1.45 s  it fades away, gone by 1.8 s; the activity is what stays
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // The light always means "your turn"; the page is otherwise dim (js/lobby.js).
@@ -14,15 +14,15 @@
 // iPhones can't vibrate from a web page, so the light carries it alone there.
 // A classic script (not a module), so it exists before the modules that call it.
 (() => {
-  // the light's colours: champagne (pale gold, a bronze tail; the default) or amber (the deck's warm
-  // orange); ?wake=amber on the phone page picks amber
+  // the light's colours: amber (the deck's warm orange) or champagne (pale gold, a bronze tail);
+  // ?wake=champagne on the phone page picks champagne
   const PALETTES = {
     amber: { pulse: ['255, 214, 150', '255, 150, 60'], tail: '255, 140, 50', mid: '#ffc46b', head: '#fff6df',
       ring: ['#ffe2a8', '#ffb04f', '#ff8a3a'], glow: ['255, 176, 80', '255, 120, 40'], flare: ['255, 246, 223', '255, 196, 110', '255, 140, 50'], sheen: ['255, 236, 200', '255, 248, 230'] },
     champagne: { pulse: ['255, 242, 214', '214, 178, 112'], tail: '201, 160, 99', mid: '#f3d9a4', head: '#fffaf0',
       ring: ['#fff3dc', '#f0d39a', '#c9a063'], glow: ['240, 212, 156', '190, 150, 90'], flare: ['255, 252, 242', '243, 217, 164', '201, 160, 99'], sheen: ['255, 246, 228', '255, 252, 244'] },
   };
-  let pick = 'champagne';
+  let pick = 'amber';
   try { const q = new URLSearchParams(location.search).get('wake'); if (PALETTES[q]) pick = q; } catch {}
   const C = PALETTES[pick];
   const RING = (pad) => `padding: ${pad}px;
@@ -41,13 +41,12 @@
     @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
     @property --edge-b { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     @keyframes edge-spread { from { --edge-b: 0deg; } to { --edge-b: 194deg; } }
-    /* the shade: the middle dips darker with the opening pulse and lifts before the bloom, so the
-       sheen ends it (not blended: it darkens) */
+    /* the shade: the middle dips darker while the light peaks (not blended: it darkens) */
     .edge-shade { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .5s ease;
       background: radial-gradient(ellipse 72% 62% at 50% 50%, rgba(0, 0, 0, .42), rgba(0, 0, 0, .2) 55%, transparent 88%);
-      animation: edge-shade .9s ease-out forwards; }
+      animation: edge-shade 1.8s linear forwards; }
     .edge-shade.off { opacity: 0 !important; }
-    @keyframes edge-shade { 0% { opacity: 0; } 14% { opacity: .85; } 100% { opacity: 0; } }
+    @keyframes edge-shade { 0% { opacity: 0; } 8% { opacity: .8; } 35% { opacity: .45; } 58% { opacity: 1; } 80% { opacity: .6; } 100% { opacity: 0; } }
     .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
       animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
