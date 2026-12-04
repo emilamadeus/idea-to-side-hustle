@@ -21,7 +21,7 @@
   const css = document.createElement('style');
   css.textContent = `
     @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
+    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; transition: opacity .7s ease;
       animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
     .edge > i { position: absolute; inset: 0; display: block; }
