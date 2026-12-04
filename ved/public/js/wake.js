@@ -42,7 +42,7 @@
       opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards; }
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
-    /* the light falling in from the edges: a bloom with the ring, then the calm glow that breathes */
+    /* the light falling in from the edges: a bloom with the ring, then a calm, still glow */
     .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
       opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards; }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
