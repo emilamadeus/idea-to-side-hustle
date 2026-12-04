@@ -200,31 +200,29 @@ export default {
         tl.to(fly, { x: -760, y: 220, scale: 0.6, opacity: 0, duration: 0.6, ease: 'power2.in' }, 2.6);
         tl.to(cur, { opacity: 0, duration: 0.3 }, 2.8);
         const msg = chat.user(tl, lines, 3.1);
-        // the room reacts: a thumb on the message's corner, from the first phone's tap (not before)
+        // live: the room is the colleague. The status goes to every phone; the first tap puts a chip
+        // on the message's corner (👍 and the count, one pill), and every tap after counts in it
         const bb = msg.getBBox();
-        const thumb = D.g(msg);
-        D.el('circle', { cx: bb.x - 4, cy: bb.y + bb.height - 4, r: 19, style: 'fill: #2c2119; stroke: var(--deco)', 'stroke-width': 2 }, thumb);
-        D.text(thumb, bb.x - 4, bb.y + bb.height + 3, '👍', 'th', { 'text-anchor': 'middle', style: 'font-size: 20px' });
+        const tx = bb.x + 20, ty = bb.y + bb.height - 4; // the chip's right end overlaps the corner
+        const CW = 72, CH = 38;
+        const thumb = D.g(msg, { 'data-unit': '' });
+        D.el('rect', { x: tx + 19 - CW, y: ty - CH / 2, width: CW, height: CH, rx: CH / 2, style: 'fill: #2c2119; stroke: var(--deco)', 'stroke-width': 2 }, thumb);
+        D.text(thumb, tx + 19 - CW + 21, ty + 7, '👍', 'th', { 'text-anchor': 'middle', style: 'font-size: 20px' });
+        const count = D.text(thumb, tx + 19 - 14, ty + 7, '0', 'tc', { 'text-anchor': 'end', style: 'font: 800 19px var(--font-display); fill: var(--fg)' });
         gsap.set(thumb, { opacity: 0 });
-        // live: the room is the colleague. The status goes to every phone; their taps count on this
-        // same thumb, in a badge beside it (left, clear of the text) that shows from the first tap
-        const tx = bb.x - 4, ty = bb.y + bb.height - 4;
-        const badge = D.g(msg, { opacity: 0 });
-        D.el('rect', { x: tx - 64, y: ty - 12, width: 40, height: 24, rx: 12, style: 'fill: #ffd23f; stroke: #1a120c', 'stroke-width': 2 }, badge);
-        const count = D.text(badge, tx - 44, ty + 5, '0', 'tc', { 'text-anchor': 'middle', style: 'font: 800 15px var(--font-display); fill: #1a120c' });
         const ups = D.g(msg, { 'data-bg': '' });
         let n = 0;
         P.reacts = {
           vote(b) {
             if (b !== 'up') return;
             count.textContent = String(++n);
-            gsap.to([thumb, badge], { opacity: 1, duration: 0.2 });
-            gsap.fromTo(thumb, { scale: n === 1 ? 0.3 : 1.25 }, { scale: 1, transformOrigin: '50% 50%', duration: n === 1 ? 0.4 : 0.35, ease: 'back.out(3)' });
-            const e = D.text(ups, tx - 44 + (Math.random() - 0.5) * 20, ty - 14, '👍', 'tf', { 'text-anchor': 'middle', style: 'font-size: 22px' });
+            gsap.to(thumb, { opacity: 1, duration: 0.2 });
+            gsap.fromTo(thumb, { scale: n === 1 ? 0.3 : 1.18 }, { scale: 1, transformOrigin: '50% 50%', duration: n === 1 ? 0.4 : 0.35, ease: 'back.out(3)' });
+            const e = D.text(ups, tx + 19 - CW + 21 + (Math.random() - 0.5) * 16, ty - 14, '👍', 'tf', { 'text-anchor': 'middle', style: 'font-size: 22px' });
             gsap.fromTo(e, { opacity: 1, y: 0 }, { opacity: 0, y: -100 - Math.random() * 50, x: -Math.random() * 30, duration: 1.5, ease: 'power1.out', onComplete: () => e.remove() });
           },
         };
-        chat.space(6); // the thumb hangs below the bubble: step 4's question lands clear of it
+        chat.space(6); // the chip hangs below the bubble: step 4's question lands clear of it
         const live = !instant && !ctx.deck?.instant;
         tl.call(() => relaySend({ type: 'react-start', id: 'spec-status', from: 'Vedabonnement · status', title: 'Status fra prosjektet',
           text: 'Bestillingsside: ferdig.\nSommerpause: i arbeid.\nSMS før levering: venter på ruteplanen.', buttons: [{ k: 'up', label: '👍' }] }, live), null, 3.4);
