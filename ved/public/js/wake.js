@@ -2,11 +2,11 @@
 //   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
-//   2.2 s+  it settles into a calm, still amber glow while the activity is open (no pulsing)
+//   2.3 s   it settles, and fades away by 3.7 s; the activity is what stays
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
-// A lit edge always means "your turn"; the page is otherwise dim (js/lobby.js).
+// The light always means "your turn"; the page is otherwise dim (js/lobby.js).
 //   window.vedWake(label)     the activities call this as they open (js/play.js, arena.js, vote.js, room.js)
-//   window.vedWakeCancel()    and this as they close: the light fades
+//   window.vedWakeCancel()    and this as they close: a light still running fades
 // A phone that is locked or in the background plays it when it comes back, if within a minute.
 // iPhones can't vibrate from a web page, so the light carries it alone there.
 // A classic script (not a module), so it exists before the modules that call it.
@@ -37,14 +37,14 @@
     .edge .halo > i { position: absolute; inset: 0; ${RING(16)} background: ${COMET}; }
     @keyframes edge-fade { to { opacity: 0; } }
 
-    /* the closed ring: blooms when the comet meets its tail, then calms */
+    /* the closed ring: blooms when the comet meets its tail, calms, then fades */
     .edge .ring { ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a);
-      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards; }
+      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-fade 1.4s 2.3s ease-in-out forwards; }
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
-    /* the light falling in from the edges: a bloom with the ring, then a calm, still glow */
+    /* the light falling in from the edges: a bloom with the ring, then it fades */
     .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
-      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards; }
+      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-fade 1.4s 2.3s ease-in-out forwards; }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the sheen: one soft band of light crosses the screen as the ring closes; the content catches it */
@@ -68,6 +68,8 @@
     edge.className = 'edge';
     edge.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
     document.body.append(edge);
+    const e = edge;
+    setTimeout(() => { if (edge === e) { edge = null; e.remove(); } }, 3900); // faded out by itself
     try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick with the pulse, a soft thud with the bloom (Android)
   }
   function off() {
@@ -79,7 +81,7 @@
   }
   window.vedWake = (label) => {
     const now = Date.now();
-    if (label === last.label && now - last.t < 5000 && edge) return; // the same activity, again (a reconnect)
+    if (label === last.label && now - last.t < 5000) return; // the same activity, again (a reconnect)
     last = { label, t: now };
     if (document.hidden) { pending = { label, t: now }; return; }
     play();
