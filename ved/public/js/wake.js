@@ -3,8 +3,8 @@
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
 //   0.95 s  it meets its tail: a flare where they meet, and the bloom spreads from there both ways
 //           around the ring (the peak); a sheen crosses the screen
-// Behind the light the middle of the screen dips darker with the pulse and the bloom (a vignette), so
-// the light reads brighter by contrast; it lifts again as the light goes.
+// Behind the opening pulse the middle of the screen dips darker (a vignette), so
+// the flash reads brighter by contrast; it has lifted before the bloom.
 //   1.45 s  it fades away, gone by 1.8 s; the activity is what stays
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // The light always means "your turn"; the page is otherwise dim (js/lobby.js).
@@ -41,12 +41,13 @@
     @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
     @property --edge-b { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     @keyframes edge-spread { from { --edge-b: 0deg; } to { --edge-b: 194deg; } }
-    /* the shade: the middle dips darker while the light peaks (not blended: it darkens) */
+    /* the shade: the middle dips darker with the opening pulse and lifts before the bloom, so the
+       sheen ends it (not blended: it darkens) */
     .edge-shade { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .5s ease;
       background: radial-gradient(ellipse 72% 62% at 50% 50%, rgba(0, 0, 0, .42), rgba(0, 0, 0, .2) 55%, transparent 88%);
-      animation: edge-shade 1.8s linear forwards; }
+      animation: edge-shade .9s ease-out forwards; }
     .edge-shade.off { opacity: 0 !important; }
-    @keyframes edge-shade { 0% { opacity: 0; } 8% { opacity: .8; } 35% { opacity: .45; } 58% { opacity: 1; } 80% { opacity: .6; } 100% { opacity: 0; } }
+    @keyframes edge-shade { 0% { opacity: 0; } 14% { opacity: .85; } 100% { opacity: 0; } }
     .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
       animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
