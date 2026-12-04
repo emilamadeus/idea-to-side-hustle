@@ -21,14 +21,14 @@
   const css = document.createElement('style');
   css.textContent = `
     @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; transition: opacity .7s ease;
+    .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
       animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
     .edge > i { position: absolute; inset: 0; display: block; }
     @keyframes edge-run { from { --edge-a: 0deg; } to { --edge-a: 360deg; } }
 
     /* the first pulse: every edge at once, quick, so the eye goes to the phone */
-    .edge .pulse { box-shadow: inset 0 0 50px 18px rgba(255, 214, 150, .95), inset 0 0 160px 50px rgba(255, 150, 60, .45); opacity: 0; animation: edge-pulse .6s ease-out both; }
+    .edge .pulse { box-shadow: inset 0 0 22px 6px rgba(255, 214, 150, .9), inset 0 0 60px 10px rgba(255, 150, 60, .4); /* a band at the edges, never the whole screen (Safari draws wide inset glows larger) */ opacity: 0; animation: edge-pulse .6s ease-out both; }
     @keyframes edge-pulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 
     /* the comet: a sharp line, and a blurred copy of it for its glow */
@@ -43,7 +43,7 @@
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the light falling in from the edges: a bloom with the ring, then it fades */
-    .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
+    .edge .glow { box-shadow: inset 0 0 22px 4px rgba(255, 176, 80, .6), inset 0 0 56px 8px rgba(255, 120, 40, .28);
       opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-fade .35s 1.45s ease-in forwards; }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
 
