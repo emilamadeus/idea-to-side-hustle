@@ -171,6 +171,7 @@ function closeAlert(by, master) {
   const card = $('.room-card', alertEl);
   card.innerHTML = `<p class="room-eye" style="color:#8fe3a2">Fortsetter</p><h2>${by ? `${String(by).replace(/[&<>"]/g, "")} tok den.` : master ? 'Master tok den.' : 'Tatt.'}</h2>`;
   alertEl.style.animation = 'none';
+  window.vedWakeCancel?.();
   setTimeout(() => { alertEl?.remove(); alertEl = null; }, 1600);
 }
 
@@ -331,6 +332,7 @@ function onAward(m) {
 function awardEnd() {
   const o = document.querySelector('.room-award');
   if (!o) return;
+  window.vedWakeCancel?.();
   o.style.transition = 'opacity .45s'; o.style.opacity = '0';
   setTimeout(() => o.remove(), 450);
 }
