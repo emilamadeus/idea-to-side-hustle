@@ -1,7 +1,10 @@
 // The wake-up: when a room activity opens on the phone, light runs around the screen's edges.
 //   0.00 s  a quick soft pulse from every edge (the eye goes to the phone)
 //   0.05 s  a comet of light (white-hot head, warm tail) runs once around, from the top middle, clockwise
-//   0.95 s  it meets its tail: the ring closes and blooms (the peak), and a sheen crosses the screen
+//   0.95 s  it meets its tail: a flare where they meet, and the bloom spreads from there both ways
+//           around the ring (the peak); a sheen crosses the screen
+// Behind the light the middle of the screen dips darker with the pulse and the bloom (a vignette), so
+// the light reads brighter by contrast; it lifts again as the light goes.
 //   1.45 s  it fades away, gone by 1.8 s; the activity is what stays
 // Nothing covers the activity: it shows at once, inside the light (the layers only add light).
 // The light always means "your turn"; the page is otherwise dim (js/lobby.js).
@@ -18,9 +21,21 @@
   const COMET = `conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent calc(var(--edge-a) - 150deg),
       rgba(255, 140, 50, .7) calc(var(--edge-a) - 70deg), #ffc46b calc(var(--edge-a) - 16deg), #fff6df var(--edge-a),
       transparent calc(var(--edge-a) + .5deg))`;
+  // the bloom's reach: from the top middle (where the comet closed) out both ways, --edge-b each side
+  // (two halves, clockwise and counter-clockwise, added together, so they close without a seam at the bottom)
+  const SPREAD = `conic-gradient(from 0deg at 50% 50%, #000 calc(var(--edge-b) - 14deg), transparent var(--edge-b)),
+      conic-gradient(from 0deg at 50% 50%, transparent calc(360deg - var(--edge-b)), #000 calc(374deg - var(--edge-b)))`;
   const css = document.createElement('style');
   css.textContent = `
     @property --edge-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+    @property --edge-b { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes edge-spread { from { --edge-b: 0deg; } to { --edge-b: 194deg; } }
+    /* the shade: the middle dips darker while the light peaks (not blended: it darkens) */
+    .edge-shade { position: fixed; inset: 0; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .5s ease;
+      background: radial-gradient(ellipse 72% 62% at 50% 50%, rgba(0, 0, 0, .42), rgba(0, 0, 0, .2) 55%, transparent 88%);
+      animation: edge-shade 1.8s linear forwards; }
+    .edge-shade.off { opacity: 0 !important; }
+    @keyframes edge-shade { 0% { opacity: 0; } 8% { opacity: .8; } 35% { opacity: .45; } 58% { opacity: 1; } 80% { opacity: .6; } 100% { opacity: 0; } }
     .edge { position: fixed; inset: 0; z-index: 60; pointer-events: none; mix-blend-mode: screen; transition: opacity .7s ease;
       animation: edge-run .95s .05s cubic-bezier(.45, .05, .25, 1) both; }
     .edge.off { opacity: 0; }
@@ -38,13 +53,19 @@
     @keyframes edge-fade { to { opacity: 0; } }
 
     /* the closed ring: blooms when the comet meets its tail, calms, then fades */
-    .edge .ring { ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a);
-      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-fade .35s 1.45s ease-in forwards; }
+    .edge .ring { -webkit-mask: ${SPREAD}; mask: ${SPREAD};
+      opacity: 0; animation: edge-ring 1.3s .9s ease-out forwards, edge-spread .36s .92s cubic-bezier(.2, .6, .3, 1) both, edge-fade .35s 1.45s ease-in forwards; }
+    .edge .ring > i { position: absolute; inset: 0; ${RING(2.5)} background: linear-gradient(180deg, #ffe2a8, #ffb04f 50%, #ff8a3a); }
     @keyframes edge-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the light falling in from the edges: a bloom with the ring, then it fades */
     .edge .glow { box-shadow: inset 0 0 34px 6px rgba(255, 176, 80, .6), inset 0 0 140px 24px rgba(255, 120, 40, .3);
-      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-fade .35s 1.45s ease-in forwards; }
+      -webkit-mask: ${SPREAD}; mask: ${SPREAD};
+      opacity: 0; animation: edge-bloom 1.3s .9s cubic-bezier(.2, .7, .2, 1) forwards, edge-spread .38s .92s cubic-bezier(.2, .6, .3, 1) both, edge-fade .35s 1.45s ease-in forwards; }
+    /* the flare: where the head meets its tail, the bloom's source */
+    .edge .flare { background: radial-gradient(circle at 50% 0, rgba(255, 246, 223, .95) 0, rgba(255, 196, 110, .55) 34px, rgba(255, 140, 50, .18) 90px, transparent 160px);
+      opacity: 0; animation: edge-flare .55s .9s ease-out forwards; }
+    @keyframes edge-flare { 0% { opacity: 0; transform: scale(.6); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; } }
     @keyframes edge-bloom { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: .55; } }
 
     /* the sheen: one soft band of light crosses the screen as the ring closes; the content catches it */
@@ -56,28 +77,31 @@
 
     @media (prefers-reduced-motion: reduce) {
       .edge, .edge > i, .edge .sheen::before { animation: none !important; }
-      .edge .comet, .edge .halo, .edge .pulse, .edge .sheen { display: none; }
+      .edge .comet, .edge .halo, .edge .pulse, .edge .sheen, .edge .flare, .edge-shade { display: none; }
+      .edge .ring, .edge .glow { -webkit-mask: none; mask: none; }
       .edge .ring, .edge .glow { opacity: .55; }
     }
   `;
   document.head.append(css);
   let last = { label: '', t: 0 }, pending = null, edge = null;
   function play() {
-    edge?.remove();
-    edge = document.createElement('div');
-    edge.className = 'edge';
-    edge.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"></i><i class="sheen"></i>';
-    document.body.append(edge);
-    const e = edge;
-    setTimeout(() => { if (edge === e) { edge = null; e.remove(); } }, 1950); // faded out by itself
+    edge?.forEach((n) => n.remove());
+    const shade = document.createElement('div');
+    shade.className = 'edge-shade';
+    const light = document.createElement('div');
+    light.className = 'edge';
+    light.innerHTML = '<i class="pulse"></i><i class="glow"></i><i class="halo"><i></i></i><i class="comet"></i><i class="ring"><i></i></i><i class="flare"></i><i class="sheen"></i>';
+    document.body.append(shade, light);
+    const e = edge = [shade, light];
+    setTimeout(() => { if (edge === e) { edge = null; e.forEach((n) => n.remove()); } }, 1950); // faded out by itself
     try { navigator.vibrate?.([20, 40, 20, 520, 60]); } catch {} // a tick with the pulse, a soft thud with the bloom (Android)
   }
   function off() {
     const e = edge;
     edge = null;
     if (!e) return;
-    e.classList.add('off');
-    setTimeout(() => e.remove(), 750);
+    e.forEach((n) => n.classList.add('off'));
+    setTimeout(() => e.forEach((n) => n.remove()), 750);
   }
   window.vedWake = (label) => {
     const now = Date.now();
