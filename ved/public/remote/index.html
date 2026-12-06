@@ -58,6 +58,11 @@
   .live.wait { background: var(--accent-2); animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
 
+  /* ---- the room in the bar: how many are here (opens Salen) ---- */
+  .ppl { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 2px solid var(--line); font: 700 14px var(--font-mono); color: var(--soft); }
+  .ppl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .ppl:active { transform: scale(.95); }
+
   /* ---- the slide now ---- */
   .now { display: grid; gap: 8px; }
   .shot { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(25svh * 16 / 9)); justify-self: center; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
@@ -68,6 +73,13 @@
   .meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .meta b { font: 800 clamp(19px, 2.7svh, 22px)/1.1 var(--font-display); letter-spacing: -.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta em { flex: none; font: 700 10px var(--font-mono); letter-spacing: .16em; font-style: normal; color: var(--accent-2); padding: 4px 8px; border-radius: 7px; border: 2px solid currentColor; }
+  /* the slide itself, live (its own class: .live is the connection dot) (the phones' copy of the talk, following step by step); the picture shows until it is ready */
+  .shot .slideframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease); background: transparent; }
+  .shot .slideframe.on { opacity: 1; }
+  .shot .lv { position: absolute; top: 6px; right: 6px; z-index: 2; padding: 3px 6px; border-radius: 7px; font: 700 9px var(--font-mono); letter-spacing: .12em;
+    background: rgba(12, 7, 4, .7); color: var(--muted); border: 1.5px solid var(--line); }
+  .shot .lv.on { color: var(--accent); border-color: var(--accent); }
+  .shot .lv.on::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; animation: blink 1.6s infinite; }
   .shot .black { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: var(--muted); font: 700 12px var(--font-mono); letter-spacing: .3em;
     opacity: 0; transition: opacity .3s; pointer-events: none; }
   .shot.dark .black { opacity: .88; }
@@ -83,6 +95,25 @@
   @keyframes ready { 50% { box-shadow: 0 0 0 5px rgba(255, 210, 63, .22); } }
   .steps .state { margin-left: auto; font: 700 11px var(--font-mono); letter-spacing: .16em; color: var(--muted); }
   .steps .state.ready { color: var(--accent-2); }
+
+  /* ---- the room's activity: what is open on the phones, live ---- */
+  .act { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255, 210, 63, .1), rgba(255, 210, 63, .03)); border: 2px solid rgba(255, 210, 63, .45); }
+  .act[hidden] { display: none; }
+  /* while an activity is open, the slide steps down a size and the next card gives way, so the notes keep room */
+  .app.has-act .shot { width: min(100%, calc(19svh * 16 / 9)); }
+  .app.has-act .next { display: none; }
+  .act .h { grid-column: 1; font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--accent-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act .t { grid-column: 1; font: 700 15px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .act .v { grid-column: 2; grid-row: 1 / 3; text-align: right; font: 700 22px/1 var(--font-mono); color: var(--fg); }
+  .act .v small { display: block; font: 700 9px var(--font-mono); letter-spacing: .14em; color: var(--muted); margin-top: 3px; }
+  .act .meter { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .act .meter i { display: block; height: 100%; background: var(--accent-2); border-radius: 3px; transition: width .5s var(--ease); }
+  .act .tops { grid-column: 1; display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; min-width: 0; }
+  .act .tops span { flex: none; font: 600 13px var(--font-display); padding: 3px 9px; border-radius: 99px; background: rgba(0, 0, 0, .25); color: var(--soft); }
+  .act .tops b { font-family: var(--font-mono); color: var(--fg); margin-left: 4px; }
+  .act .close { grid-column: 2; position: relative; overflow: hidden; justify-self: end; padding: 6px 12px; border-radius: 99px; border: 2px solid var(--deco); font: 700 12px var(--font-display); color: var(--soft); white-space: nowrap; }
+  .act .close .hold { position: absolute; inset: 0; background: rgba(255, 210, 63, .25); transform: scaleX(0); transform-origin: left; pointer-events: none; }
 
   /* ---- notes ---- */
   .notes { position: relative; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; padding: 4px 2px 40px; scroll-behavior: smooth;
@@ -164,6 +195,36 @@
   .row.cur { background: var(--bg-2); outline: 2px solid var(--accent); }
   .row.div b { color: var(--muted); font-weight: 600; }
 
+  /* ---- Salen ---- */
+  .rs-count { font: 700 16px var(--font-mono); font-style: normal; color: var(--muted); margin-left: 6px; }
+  .rs-sum { display: flex; gap: 16px; padding: 2px 4px 10px; font: 700 12px var(--font-mono); letter-spacing: .08em; color: var(--muted); }
+  .rs-sum b { color: var(--fg); margin-right: 4px; }
+  .pr { display: grid; grid-template-columns: 12px 26px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .pr.off { opacity: .5; }
+  .pr .d { width: 10px; height: 10px; border-radius: 50%; background: var(--deco); }
+  .pr .d.awake { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .pr .d.sleep { background: var(--accent-2); }
+  .pr .n { font: 700 12px var(--font-mono); color: var(--muted); }
+  .pr .nm { font: 700 17px var(--font-display); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr .nm em { font: 700 10px var(--font-mono); letter-spacing: .1em; font-style: normal; color: var(--muted); margin-left: 6px; }
+  .pr .acts { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pr .acts button { padding: 7px 4px; border-radius: 99px; border: 2px solid var(--line); font: 700 12.5px var(--font-display); color: var(--soft); white-space: nowrap; }
+  .pr .acts button.on { border-color: var(--accent-2); color: var(--accent-2); }
+  .pr .acts button.arm { border-color: var(--pink); color: var(--pink); }
+  .pr .acts button:disabled { opacity: .35; }
+  .pr input { width: 100%; padding: 9px 12px; border-radius: 12px; border: 2px solid var(--accent); background: var(--bg-2); color: var(--fg); font: 700 16px var(--font-display); outline: none; }
+  .rs-empty { color: var(--muted); padding: 20px 6px; font: 500 15px/1.45 var(--font-display); }
+
+  /* ---- the pocket lock: after a while untouched the console dims; the first tap only wakes it ---- */
+  .lock { position: fixed; inset: 0; z-index: 28; display: grid; place-items: center; background: rgba(12, 7, 4, .78); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    animation: lock-in .5s var(--ease); }
+  .lock[hidden] { display: none; }
+  .lock div { display: grid; justify-items: center; gap: 8px; padding: 22px 28px; border-radius: 22px; border: 2px solid var(--line); background: var(--bg-2); }
+  .lock svg { width: 30px; height: 30px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; }
+  .lock b { font: 800 19px var(--font-display); }
+  .lock small { font: 700 10px var(--font-mono); letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+  @keyframes lock-in { from { opacity: 0; } }
+
   /* ---- the gate: connecting, not paired, the talk not open ---- */
   .gate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 32px; background: var(--bg); text-align: center; transition: opacity .4s; }
   .gate.gone { opacity: 0; pointer-events: none; }
@@ -189,8 +250,8 @@
     .tools { display: none; }
     .drive { grid-column: 1; grid-row: 4; }
     .drive button { min-height: 72px; }
-    .now { grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
-    .shot { aspect-ratio: auto; min-height: 0; width: 100%; }
+    .now { grid-template-rows: minmax(0, 1fr) auto auto auto; min-height: 0; }
+    .shot, .app.has-act .shot { aspect-ratio: 16 / 9; height: 100%; width: auto; max-width: 100%; min-height: 0; justify-self: center; } /* the whole slide, as large as the column allows */
     .meta b { font-size: 18px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -201,15 +262,17 @@
   <div class="bar">
     <div class="pos"><b class="cur-n">–</b><span>/ <i class="tot">–</i></span></div>
     <div class="part">–</div>
+    <button class="ppl" aria-label="Salen"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/></svg><b>–</b></button>
     <div class="grow"></div>
     <button class="timer idle" aria-label="Tid: trykk for å starte eller stoppe, hold for å nullstille"><span class="hold"></span><span class="t">00:00</span></button>
     <i class="live wait" title="Tilkobling"></i>
   </div>
 
   <section class="now">
-    <div class="shot"><img class="a" alt=""><img class="b" alt=""><div class="black">SVART SKJERM</div><div class="flip"></div></div>
+    <div class="shot"><img class="a" alt=""><img class="b" alt=""><iframe class="slideframe" tabindex="-1" title="Lysbildet" aria-hidden="true"></iframe><div class="black">SVART SKJERM</div><button class="lv on" aria-label="Live eller bilde">LIVE</button><div class="flip"></div></div>
     <div class="meta"><b class="title">–</b><em class="room" hidden title="Salen er med fra telefonene">SALEN</em></div>
     <div class="steps"></div>
+    <div class="act" hidden></div>
   </section>
 
   <section class="notes" aria-live="polite"></section>
@@ -242,6 +305,13 @@
   <header><b>Gå til</b><button class="sheet-x">Lukk</button></header>
   <div class="list"></div>
 </div>
+
+<div class="sheet room-sheet" role="dialog" aria-label="Salen">
+  <header><b>Salen <i class="rs-count"></i></b><button class="sheet-x">Lukk</button></header>
+  <div class="list rs-list"></div>
+</div>
+
+<div class="lock" hidden><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Trykk for å låse opp</b><small>Låst så lomma ikke blar</small></div></div>
 
 <div class="gate"><div class="card"><div class="spin"></div><h1>Kobler til …</h1><p>Konsollen i lomma.</p></div></div>
 <div class="toast"></div>

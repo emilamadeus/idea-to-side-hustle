@@ -86,6 +86,8 @@
     if (m.type === 'remote-state') { const first = !S.st; const moved = !S.st || S.st.index !== m.index; S.st = m; setGate(null); render(moved, first); }
     if (m.type === 'remote-progress') { S.p = Number(m.p) || 0; S.done = !!m.done; renderProgress(); }
     if (m.type === 'remote-pause') { S.pause = { on: !!m.on, until: Number(m.until) || 0, game: m.game || '' }; renderPause(); }
+    if (m.type === 'remote-room') { S.room = m; renderRoom(); }
+    if (m.type === 'room-live') { S.people = m.list || []; renderPeople(); }
   }
 
   // ---- the slide now ----
@@ -97,6 +99,23 @@
     next.src = thumb(id);
     shotA = !shotA;
   }
+  // the slide itself, live: the phones' copy of the talk (/deck/) in preview mode, following step by step.
+  // LIVE in the corner turns it off (the picture stays), and the choice is kept.
+  const frame = $('.shot .slideframe'), lv = $('.shot .lv');
+  let liveOn = store.get('remote-live') !== '0';
+  function setLive() {
+    lv.classList.toggle('on', liveOn);
+    if (!liveOn || !S.st) return;
+    const h = `#/${S.st.id}/${S.st.step}`;
+    if (!frame.getAttribute('src')) { frame.onload = () => frame.classList.add('on'); frame.src = `/deck/?view=preview${h}`; return; }
+    try { if (frame.contentWindow.location.hash !== h) frame.contentWindow.location.hash = h; } catch { frame.src = `/deck/?view=preview${h}`; }
+  }
+  lv.addEventListener('click', (e) => {
+    e.stopPropagation();
+    liveOn = !liveOn; store.set('remote-live', liveOn ? '1' : '0');
+    if (!liveOn) { frame.classList.remove('on'); frame.removeAttribute('src'); lv.classList.remove('on'); } else setLive();
+    toast(liveOn ? 'Live lysbilde' : 'Bare bildet (sparer batteri)');
+  });
   function render(moved, first) {
     const st = S.st;
     $('.cur-n').textContent = String(st.index + 1).padStart(2, '0');
@@ -106,6 +125,7 @@
     $('.room').hidden = !st.room;
     $('.shot').classList.toggle('dark', !!st.black);
     $('.tool[data-a="black"]').classList.toggle('on', !!st.black);
+    setLive();
     if (moved) {
       setShot(st.id);
       if (!first) { const f = $('.flip'); f.animate([{ opacity: .55 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
@@ -222,7 +242,7 @@
   });
 
   // ---- go to ----
-  const sheet = $('.sheet');
+  const sheet = $('.sheet:not(.room-sheet)');
   function renderList() {
     let part = null, html = '';
     S.slides.forEach((s, i) => {
@@ -237,12 +257,91 @@
     sheet.classList.add('open');
     requestAnimationFrame(() => $('.row.cur')?.scrollIntoView({ block: 'center' }));
   }
-  $('.sheet-x').addEventListener('click', () => sheet.classList.remove('open'));
+  $('.sheet-x', sheet).addEventListener('click', () => sheet.classList.remove('open'));
   $('.list').addEventListener('click', (e) => {
     const r = e.target.closest('.row');
     if (!r) return;
     if (cmd('goto', { index: Number(r.dataset.i), step: 0 })) { buzz(12); sheet.classList.remove('open'); }
   });
+
+  // ---- the room: how many are here, and the activity that is open on their phones ----
+  const ACT = { price: 'PRISEN', react: 'REAKSJONER', pick: 'VALGET', heal: 'FINN FEILENE', clicker: 'FJERNKONTROLLEN', frame: 'NETTSIDEN', vote: 'AVSTEMNING', arena: 'ARENAEN', tio: 'TOKEN.IO', mc: 'MERGE CONFLICT', watch: 'VAKTA' };
+  function renderRoom() {
+    const r = S.room || {}, p = r.people || { joined: 0, on: 0, room: 0 }, a = r.act;
+    $('.ppl b').textContent = p.on ?? '–';
+    $('.ppl').title = `${p.on} tilkoblet · ${p.room} i salen · ${p.joined} har vært med`;
+    if ($('.room-sheet').classList.contains('open')) renderPeople();
+    const box = $('.act');
+    app.classList.toggle('has-act', !!a);
+    if (!a) { box.hidden = true; box.innerHTML = ''; return; }
+    let v = '', vs = '';
+    if (a.kind === 'price') { v = a.value != null ? `${a.value} kr` : '–'; vs = `MEDIAN · ${a.n} SVAR`; }
+    else if (['react', 'pick', 'vote'].includes(a.kind)) { v = `${a.n}<span style="color:var(--muted)">/${a.of}</span>`; vs = 'HAR SVART'; }
+    else if (a.kind === 'heal') { v = `${a.n}/5`; vs = `FUNNET · ${a.tries} FORSØK`; }
+    else if (a.kind === 'clicker') { v = ''; vs = ''; }
+    else if (a.kind === 'watch') { v = String(a.n); vs = 'PÅ VAKT'; }
+    const frac = a.of ? Math.min(1, a.n / a.of) : null;
+    const title = a.kind === 'clicker' ? (a.who ? `${a.who} har fjernkontrollen` : 'Ingen har fjernkontrollen') : a.title;
+    box.innerHTML = `<div class="h">SALEN · ${ACT[a.kind] || ''}</div>${v || vs ? `<div class="v">${v}<small>${vs}</small></div>` : ''}<div class="t">${esc(title)}</div>
+      ${frac != null && a.kind !== 'price' ? `<div class="meter"><i style="width:${(frac * 100).toFixed(0)}%"></i></div>` : ''}
+      ${a.top?.length || a.close ? `<div class="tops">${(a.top || []).map((t) => `<span>${esc(t.label)}<b>${t.n}</b></span>`).join('')}</div>` : ''}
+      ${a.close ? '<button class="close" title="Hold for å lukke på telefonene"><span class="hold"></span>Hold: lukk</button>' : ''}`;
+    box.hidden = false;
+    const c = $('.close', box);
+    if (c) holdable(c, 700, () => { if (send({ type: 'room-close' })) { buzz([10, 30, 10]); toast('Lukket på telefonene'); } });
+  }
+
+  // ---- Salen: everyone who joined, as in the console (in the room or online, spotlight, rename, remove) ----
+  const roomSheet = $('.room-sheet');
+  let editing = null, arming = null;
+  function renderPeople() {
+    const list = S.people || [], p = S.room?.people;
+    $('.rs-count').textContent = list.length ? String(list.length) : '';
+    const sum = p ? `<div class="rs-sum"><span><b>${p.on}</b>TILKOBLET</span><span><b>${p.room}</b>I SALEN</span><span><b>${p.joined}</b>MED I KVELD</span></div>` : '';
+    if (!list.length) { $('.rs-list').innerHTML = `${sum}<p class="rs-empty">Ingen har blitt med ennå. Telefonene dukker opp her når de blir med på ved.atladeus.com.</p>`; return; }
+    // connected first (awake before asleep), then in join order
+    const order = [...list].sort((x, y) => (y.on - x.on) || (y.vis - x.vis) || (x.n - y.n));
+    $('.rs-list').innerHTML = sum + order.map((q) => {
+      const st = q.vis ? 'awake' : q.on ? 'sleep' : 'off';
+      const nm = editing === q.id
+        ? `<input class="rs-in" maxlength="18" value="${esc(q.name)}" enterkeyhint="done">`
+        : `<span class="nm">${esc(q.name || 'Gjest')}${q.away ? '<em>PÅ NETT</em>' : ''}${q.made ? '<em>LAGET NAVN</em>' : ''}</span>`;
+      const acts = editing === q.id
+        ? '<button data-a="save">Lagre</button><button data-a="cancel">Avbryt</button>'
+        : `<button data-a="away" title="${q.away ? 'Følger på nett: ingen premier' : 'I salen'}">${q.away ? 'På nett' : 'I salen'}</button><button data-a="spot" ${q.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === q.id ? 'arm' : ''}">${arming === q.id ? 'Sikker?' : 'Fjern'}</button>`;
+      return `<div class="pr${q.on ? '' : ' off'}" data-id="${esc(q.id)}"><i class="d ${st}"></i><span class="n">${q.n}</span>${nm}<div class="acts">${acts}</div></div>`;
+    }).join('');
+    const inp = $('.rs-in');
+    if (inp) { inp.focus(); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(inp.closest('.pr').dataset.id, inp.value); }); }
+  }
+  function save(id, v) { v = String(v || '').trim(); if (v) send({ type: 'person-rename', id, name: v }); editing = null; renderPeople(); }
+  $('.ppl').addEventListener('click', () => { roomSheet.classList.add('open'); send({ type: 'room-live' }, true); renderPeople(); });
+  $('.sheet-x', roomSheet).addEventListener('click', () => { roomSheet.classList.remove('open'); editing = null; arming = null; });
+  $('.rs-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button'), row = e.target.closest('.pr');
+    if (!b || !row) return;
+    const id = row.dataset.id, a = b.dataset.a, q = (S.people || []).find((x) => x.id === id);
+    if (a === 'away') { send({ type: 'person-away', id, away: !q?.away }); buzz(10); return; }
+    if (a === 'spot') { if (send({ type: 'spotlight', id })) { toast(`${q?.name || 'Gjest'} på skjermen`); buzz(12); } return; }
+    if (a === 'rename') { editing = id; arming = null; renderPeople(); return; }
+    if (a === 'save') { save(id, $('.rs-in')?.value); return; }
+    if (a === 'cancel') { editing = null; renderPeople(); return; }
+    if (a === 'remove') {
+      if (arming === id) { send({ type: 'person-remove', id }); arming = null; buzz([10, 30, 10]); }
+      else { arming = id; setTimeout(() => { if (arming === id) { arming = null; renderPeople(); } }, 3000); }
+      renderPeople();
+    }
+  });
+
+  // ---- the pocket lock: 15 s untouched, it dims; the first tap only wakes it (a clicker still works) ----
+  const lock = $('.lock');
+  let idle = 0;
+  const busy = () => $('.sheet.open') || document.activeElement?.tagName === 'INPUT' || gateNow;
+  function arm() { clearTimeout(idle); idle = setTimeout(() => { if (!busy()) lock.hidden = false; else arm(); }, 15000); }
+  addEventListener('pointerdown', () => { if (lock.hidden) arm(); }, true);
+  addEventListener('keydown', arm, true);
+  lock.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); lock.hidden = true; buzz(8); arm(); });
+  arm();
 
   // ---- the timer: tap to start or stop, hold to reset; it survives a reload ----
   const T = (() => { try { return JSON.parse(store.get('remote-timer')) || {}; } catch { return {}; } })();

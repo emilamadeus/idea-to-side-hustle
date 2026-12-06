@@ -55,6 +55,9 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     deck  → remote-deck { slides } · remote-state { … } · remote-progress { p, done }   passed on to the remote
     remote → cmd { action, index?, step?, min?, game? }   deck ← remote-cmd { … } (a short list of actions)
     deck  ← remote-on { n }                 how many remotes are connected (a new one: the deck sends its state)
+    remote ← remote-room { people, act }    the room and the open activity, once a second while it changes
+    remote ← room-live { list }             the room panel; remote → room-live · person-away · spotlight ·
+                                            person-rename · person-remove (as the console's Salen) · room-close
     A slide's activity (price, heal, clicker, react, pick, frame) belongs to the sheet that opened it: when the
     deck reports another sheet, or a fresh deck page boots, the relay closes it as its slide would have.
     deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-tok / tio-roster / tio-ev / tio-eat (to every phone)
@@ -282,10 +285,57 @@ export class Room {
     this.ctx.acceptWebSocket(server, ['remote']);
     server.send(JSON.stringify({ type: 'remote-hello', deck: this.ctx.getWebSockets('deck').length > 0 }));
     this.send('deck', { type: 'remote-on', n: this.ctx.getWebSockets('remote').length });
+    this.remoteLast = '';
+    if (!this.remoteTick) this.remoteTick = setInterval(() => this.remoteRoom(), 1000);
     return new Response(null, { status: 101, webSocket: client });
   }
-  fromRemote(ws, m) {
+  // what the speaker's phone shows about the room: who is here, and the activity that is open
+  remoteRoom() {
+    if (!this.ctx.getWebSockets('remote').length) { clearInterval(this.remoteTick); this.remoteTick = null; return; }
+    const on = new Set(this.connected()), all = Object.keys(this.people);
+    const people = { joined: all.length, on: all.filter((v) => on.has(v)).length, room: all.filter((v) => on.has(v) && this.inRoom(v)).length };
+    const g = this.g, v = this.vote;
+    let act = null;
+    if (g?.kind === 'price') {
+      const vals = Object.values(g.votes).sort((a, b) => a - b), mid = vals.length >> 1;
+      act = { kind: 'price', title: 'Prisen', n: vals.length, of: people.on, value: vals.length ? (vals.length % 2 ? vals[mid] : Math.round((vals[mid - 1] + vals[mid]) / 2)) : null, close: true };
+    } else if (g?.kind === 'react' || g?.kind === 'pick') {
+      const counts = {};
+      Object.values(g.votes || {}).forEach((b) => { counts[b] = (counts[b] || 0) + 1; });
+      const opts = g.kind === 'react' ? g.card.buttons : g.card.items;
+      act = { kind: g.kind, title: g.card.title || '', n: Object.keys(g.votes || {}).length, of: people.on, top: opts.map((o) => ({ label: o.label, n: counts[o.k] || 0 })).sort((a, b) => b.n - a.n).slice(0, 4), close: true };
+    } else if (g?.kind === 'heal') {
+      act = { kind: 'heal', title: 'Finn feilene', n: Object.keys(g.fixed || {}).length, of: 5, tries: g.tries || 0, close: true };
+    } else if (g?.kind === 'clicker') {
+      act = { kind: 'clicker', title: 'Fjernkontrollen', who: g.holder ? this.who(g.holder).name : '', close: true };
+    } else if (g?.kind === 'frame') {
+      act = { kind: 'frame', title: g.title || 'Nettsiden', close: true };
+    } else if (g && ['arena', 'tio', 'mc'].includes(g.kind)) {
+      act = { kind: g.kind, title: { arena: 'Arenaen', tio: 'Token.io', mc: 'Merge Conflict' }[g.kind], phase: g.phase || '' };
+    } else if (v.phase === 'open' || v.phase === 'sudden') {
+      const t = this.tally();
+      act = { kind: 'vote', title: v.phase === 'sudden' ? 'Hogg for favoritten' : 'Designet', n: Object.keys(v.votes).length, of: people.on, top: Object.entries(t).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n), close: v.phase === 'open' };
+    }
+    if (this.watchSheet != null && this.watchSheet === this.sheet?.n) act ??= { kind: 'watch', title: 'Vakta', n: Object.values(this.people).filter((p) => Number.isInteger(p.watch)).length };
+    const msg = JSON.stringify({ type: 'remote-room', people, act });
+    if (msg === this.remoteLast) return;
+    this.remoteLast = msg;
+    this.send('remote', msg);
+  }
+  async fromRemote(ws, m) {
     if (m.type === 'ping') { ws.send('{"type":"pong"}'); return; }
+    // the console's Salen panel, from the phone (the same handling as from the deck)
+    if (['room-live', 'person-away', 'spotlight', 'person-rename', 'person-remove'].includes(m.type)) {
+      await this.fromDeck(m, JSON.stringify(m)); // room-live answers to the deck and the phone (sendLive)
+      return;
+    }
+    // close the open activity now, the way its slide would have
+    if (m.type === 'room-close') {
+      if (this.g && SLIDE_GAMES.includes(this.g.kind)) await this.endSlideGame();
+      else if (this.vote.phase === 'open') await this.fromDeck({ type: 'vote-close' }, '');
+      this.remoteLast = ''; this.remoteRoom();
+      return;
+    }
     if (m.type !== 'cmd' || !REMOTE_ACTIONS.includes(m.action)) return;
     const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
     const c = { type: 'remote-cmd', action: m.action };
@@ -298,7 +348,7 @@ export class Room {
   async webSocketMessage(ws, raw) {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
-    if (this.ctx.getTags(ws).includes('remote')) return this.fromRemote(ws, m);
+    if (this.ctx.getTags(ws).includes('remote')) { await this.fromRemote(ws, m); return; }
     if (!this.ctx.getTags(ws).includes('deck')) return this.fromPhone(ws, m); // phones: vote and chop only
     // every activity remembers which sheet opened it ("update phones" keeps only the current one's)
     const g0 = this.g;
@@ -326,7 +376,7 @@ export class Room {
       this.send('deck', { type: 'state', open: this.open });
     }
     if (m.type === 'vote-open' && !(this.sync && this.vote.phase === 'open')) {
-      this.vote = { phase: 'open', votes: {}, chops: {}, contenders: [...THEMES], endsAt: 0, winner: null };
+      this.vote = { phase: 'open', votes: {}, chops: {}, contenders: [...THEMES], endsAt: 0, winner: null, sheet: this.sheet?.n ?? null }; // its slide: another sheet closes it
       await this.saveVote();
     }
     if (m.type === 'vote-close' && this.vote.phase === 'open') await this.closeVote();
@@ -410,6 +460,7 @@ export class Room {
       if (this.pause?.on) await this.pauseOff();
       // a slide's activity ends when the talk is on another sheet (also if its own close never came)
       if (this.g && SLIDE_GAMES.includes(this.g.kind) && this.g.sheet !== this.sheet.n) await this.endSlideGame();
+      if (this.vote.phase === 'open' && this.vote.sheet !== this.sheet.n) await this.closeVote(); // the design vote, too
       // the watch belongs to its sheet: any other sheet ends the shift (also if its watch-end never came)
       if (this.watchSheet != null && this.sheet.n !== this.watchSheet) await this.endWatch();
     }
@@ -498,6 +549,7 @@ export class Room {
       if (this.pause?.on) await this.pauseOff();
       if (this.watchSheet != null) await this.endWatch();
       if (this.g && SLIDE_GAMES.includes(this.g.kind)) await this.endSlideGame();
+      if (this.vote.phase === 'open') await this.closeVote();
     }
     // update phones: the deck replays its current step between these two (see the top)
     if (m.type === 'sync-start') this.sync = { before: this.g, kept: false };
@@ -740,7 +792,7 @@ export class Room {
     return Object.entries(this.people).map(([v, p]) => ({ id: v.slice(0, 6), name: p.name || '', n: p.n, on: on.has(v), vis: !!on.get(v), made: !!p.made, lock: !!p.lock, away: !!p.away }))
       .sort((x, y) => x.n - y.n);
   }
-  sendLive() { clearTimeout(this.liveTimer); this.liveTimer = null; this.send('deck', { type: 'room-live', list: this.liveList() }); }
+  sendLive() { clearTimeout(this.liveTimer); this.liveTimer = null; const msg = JSON.stringify({ type: 'room-live', list: this.liveList() }); this.send('deck', msg); this.send('remote', msg); }
   liveSoon() { if (!this.liveTimer) this.liveTimer = setTimeout(() => this.sendLive(), 800); }
   byShort(id) { id = String(id || '').slice(0, 6); return id ? Object.keys(this.people).find((x) => x.slice(0, 6) === id) : undefined; }
   // "Din kveld": one person's evening, as facts (the phone writes the sentences)
