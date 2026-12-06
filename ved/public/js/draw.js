@@ -119,13 +119,19 @@ export function stamp(parent, x, y, str, { rotate = -9, size = 54 } = {}) {
   const t = text(grp, 0, 0, str, 'stamp-text', { 'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
   const w = str.length * size * 0.66 + 40, h = size * 1.5;
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, class: 'stamp-box', rx: 6 }, grp);
+  el('rect', { x: -w / 2 + 7, y: -h / 2 + 7, width: w - 14, height: h - 14, class: 'stamp-inner', rx: 3 }, grp); // the rubber's inner line
   grp.appendChild(t); // text above box
   return grp;
 }
 
+/** A stamp lands: it drops in large and fast, hits a touch under size, and springs back to rest. */
 export function slam(node, { delay = 0 } = {}) {
-  return gsap.fromTo(node, { opacity: 0, scale: 2.4, transformOrigin: '50% 50%', transformBox: 'fill-box' },
-    { opacity: 1, scale: 1, duration: 0.45, delay, ease: 'back.out(2.2)', onComplete: () => milestone(0.8) });
+  const tl = gsap.timeline({ delay });
+  tl.fromTo(node, { opacity: 0, scale: 1.9, transformOrigin: '50% 50%', transformBox: 'fill-box' },
+    { opacity: 1, scale: 0.92, duration: 0.22, ease: 'power2.in' });
+  tl.call(() => milestone(0.8), null, 0.22);
+  tl.to(node, { scale: 1, duration: 0.4, ease: 'elastic.out(1.2, 0.45)' }, 0.22);
+  return tl;
 }
 /** A milestone on the slide: the particle field around the frame swells for a moment (stage.pulse). */
 let replaying = false; // a step rebuilt in an instant (going back): no milestones
@@ -134,7 +140,8 @@ export function milestone(k = 1) {
 }
 
 export function fadeIn(node, { duration = 0.6, delay = 0, y = 0 } = {}) {
-  return gsap.fromTo(node, { opacity: 0, y }, { opacity: 1, y: 0, duration, delay, ease: 'power2.out' });
+  // a lift settles with a hint of overshoot; a plain fade stays a fade
+  return gsap.fromTo(node, { opacity: 0, y }, { opacity: 1, y: 0, duration, delay, ease: y ? 'back.out(1.6)' : 'power2.out' });
 }
 
 /*
@@ -159,7 +166,8 @@ export function focus(ctx, tl, nodes, at = 0) {
     root.querySelectorAll(`.${DIM}`).forEach((n) => n.classList.remove(DIM));
     const walk = (parent) => {
       for (const c of parent.children) {
-        if (keep.has(c) || c.tagName === 'defs' || c.tagName === 'clipPath') continue;
+        // effects (bursts, sparks: data-fx) are the payoff itself and never step back
+        if (keep.has(c) || c.hasAttribute('data-fx') || c.tagName === 'defs' || c.tagName === 'clipPath') continue;
         if (path.has(c)) walk(c); else c.classList.add(DIM);
       }
     };
