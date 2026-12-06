@@ -49,7 +49,7 @@ export function start(defs) {
         <div class="php-text">
           <div class="rp-cap">Telefon</div>
           <h3>Styr foredraget fra telefonen</h3>
-          <p>Skann koden med kameraet. Telefonen blir en fjernkontroll med notatene, neste lysbilde, pause og alt konsollen har.</p>
+          <p>Skann koden med kameraet. Laget for iPhone, stående. Telefonen blir en fjernkontroll med notatene, neste lysbilde, pause og alt konsollen har.</p>
           <p class="php-status">Ingen telefon tilkoblet.</p>
           <div class="php-acts"><button class="php-new" title="Lag en ny kode: telefonen som er koblet til nå mister tilgangen">Ny kode</button><button class="php-x">Lukk</button></div>
         </div>

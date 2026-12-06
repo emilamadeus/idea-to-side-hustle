@@ -18,7 +18,7 @@
     console (the token after #); drives the talk through the relay (js/remote.js).
     Zones, portrait: bar (slide n / part / timer) · the slide now (picture, title, steps) ·
     notes (fills the middle, scrolls) · next · tools · the drive (back, next) in thumb reach.
-    Landscape: the slide and the drive on the left, notes and next on the right.
+    Portrait only (made for an iPhone 17 Pro Max, 440 pt wide); turned sideways it shows a "turn it back" screen.
   */
   :root {
     --bg: #120a06; --bg-2: #1b120c; --card: #1f150e; --line: #3a2c20; --deco: #5a4636;
@@ -65,7 +65,7 @@
 
   /* ---- the slide now ---- */
   .now { display: grid; gap: 8px; }
-  .shot { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(25svh * 16 / 9)); justify-self: center; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
+  .shot { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(28svh * 16 / 9)); justify-self: center; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
     box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .8); }
   .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s var(--ease); }
   .shot img.on { opacity: 1; }
@@ -120,7 +120,7 @@
     mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); }
   .notes p { margin: 0 0 12px; font: 500 17px/1.45 var(--font-display); color: var(--muted); transition: color .3s, font-size .3s; padding-left: 14px; border-left: 3px solid transparent; }
   .notes p.past { color: #6d5d4d; }
-  .notes p.on { color: var(--fg); font-size: clamp(18px, 2.5svh, 21px); font-weight: 600; line-height: 1.38; border-left-color: var(--accent); }
+  .notes p.on { color: var(--fg); font-size: clamp(18px, 2.7svh, 23px); font-weight: 600; line-height: 1.38; border-left-color: var(--accent); }
   .notes p .k { display: block; font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--muted); margin-bottom: 4px; }
   .notes p.on .k { color: var(--accent); }
   .notes .empty { color: #6d5d4d; font-style: italic; }
@@ -239,21 +239,18 @@
     padding: 10px 16px; border-radius: 99px; background: var(--fg); color: #1a0d07; font: 700 14px var(--font-display); pointer-events: none; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-  /* ---- landscape: the slide and the drive left, notes right ---- */
-  @media (orientation: landscape) and (max-height: 560px) {
-    .app { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px;
-      padding: calc(var(--safe-t) + 8px) max(16px, env(safe-area-inset-right)) calc(var(--safe-b) + 8px) max(16px, env(safe-area-inset-left)); }
-    .bar { grid-column: 1 / -1; }
-    .now { grid-column: 1; grid-row: 2 / 4; align-content: start; }
-    .notes, .pause { grid-column: 2; grid-row: 2 / 4; }
-    .next { grid-column: 2; grid-row: 4; }
-    .tools { display: none; }
-    .drive { grid-column: 1; grid-row: 4; }
-    .drive button { min-height: 72px; }
-    .now { grid-template-rows: minmax(0, 1fr) auto auto auto; min-height: 0; }
-    .shot, .app.has-act .shot { aspect-ratio: 16 / 9; height: 100%; width: auto; max-width: 100%; min-height: 0; justify-self: center; } /* the whole slide, as large as the column allows */
-    .meta b { font-size: 18px; }
+  /* ---- portrait only (made for an iPhone 17 Pro Max). A web page can't lock the rotation, so turned
+     sideways the console steps aside for a "turn it back" screen; nothing can be pressed by accident ---- */
+  .turn { display: none; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    .app, .sheet, .lock, .toast { visibility: hidden; }
+    .turn { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--bg); text-align: center; }
+    .turn div { display: grid; justify-items: center; gap: 12px; }
+    .turn svg { width: 54px; height: 54px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: turn 2.4s var(--ease) infinite; }
+    .turn b { font: 800 24px var(--font-display); letter-spacing: -.02em; }
+    .turn small { font: 700 11px var(--font-mono); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
   }
+  @keyframes turn { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -315,6 +312,7 @@
 
 <div class="gate"><div class="card"><div class="spin"></div><h1>Kobler til …</h1><p>Konsollen i lomma.</p></div></div>
 <div class="toast"></div>
+<div class="turn" aria-hidden="true"><div><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><b>Snu telefonen</b><small>Konsollen er laget for stående</small></div></div>
 
 <script src="/remote/remote.js"></script>
 </body>
