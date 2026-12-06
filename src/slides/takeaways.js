@@ -143,7 +143,7 @@ export default {
       if (!allIn && total > 1 && pickers.size >= total) {
         allIn = true;
         const t = gsap.timeline();
-        burst(t, svg, X1, ROUTE, 0.6, { n: 30, spread: 300, coins: 5 });
+        burst(t, svg, X1, ROUTE, 0.6, { n: 30, spread: 300, coins: 5, party: true });
         t.call(() => D.milestone(1.2), null, 0.6);
         ctx.track(t);
       }

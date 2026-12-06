@@ -96,7 +96,7 @@ export default {
       if (!parent.isConnected) return;
       if (!P.fx?.isConnected) P.fx = D.g(svg, { 'data-bg': '', 'pointer-events': 'none' });
       svg.appendChild(P.fx);
-      burst(keep(gsap.timeline()), P.fx, x, y, 0, opts);
+      burst(keep(gsap.timeline()), P.fx, x, y, 0, { party: true, ...opts }); // the game: confetti is fine here
     }, null, at);
     const live = () => G?.live;
     const send = (m) => { if (live()) relaySend(m, relayControl); };
@@ -737,13 +737,13 @@ export default {
         [[-40, -36], [0, -44], [40, -36]].forEach(([dx, dy]) => D.el('circle', { cx: x + dx, cy: y + dy, r: 5.5, style: `fill: ${PINK}; stroke: ${INK}`, 'stroke-width': 2.5 }, cr));
         D.el('rect', { x: x - 30, y: y - 9, width: 60, height: 7, rx: 3, style: 'fill: #fff; opacity: .4' }, cr);
         gsap.set(cr, { opacity: 0 });
-        boom(tl, g, x, y - 18, slam(tl, cr, x, y - 18, crownAt.t, { from: 3, milestone: 1, burst: false }), { n: 30, coins: 6, spread: 260 });
+        boom(tl, g, x, y - 18, slam(tl, cr, x, y - 18, crownAt.t, { from: 3, milestone: 1, burst: false }), { n: 30, coins: 6, spread: 260, party: true });
       }
       // the name in gold, landing hard, and the subtitle
       const t2 = (crownAt?.t || 1.8) + 0.6;
       const nm = goldText(g, CX, 262, w.name.slice(0, 16), w.name.length > 11 ? 70 : 88, { 'text-anchor': 'middle' });
       gsap.set(nm, { opacity: 0 });
-      boom(tl, g, CX, 236, slam(tl, nm, CX, 236, t2, { from: 2.2, shake: g, milestone: 1.5, burst: false }), { n: 40, coins: 8, spread: 420 });
+      boom(tl, g, CX, 236, slam(tl, nm, CX, 236, t2, { from: 2.2, shake: g, milestone: 1.5, burst: false }), { n: 40, coins: 8, spread: 420, party: true });
       const sub = D.text(g, CX, 318, 'merget til main', 'ws', { 'text-anchor': 'middle', style: 'font: 700 26px var(--font-mono); letter-spacing: .08em; fill: var(--fg)', opacity: 0 });
       tl.fromTo(sub, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, immediateRender: false }, t2 + 0.6);
       // confetti rain over the whole field

@@ -146,7 +146,6 @@ css2.textContent = `
   .lb-title span:nth-child(3) > i { padding-right: .06em; }
   .lb-title span > i { animation: lb-rise 1s var(--spring, cubic-bezier(.3,1.45,.5,1)) both; }
   .lb-count b { padding: 0 .05em .08em; text-shadow: none; }
-  .lb-count b.vd-gold { filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 3px 0 #8a3208) drop-shadow(0 2px 0 #1a0d07) drop-shadow(0 0 26px rgba(255,120,40,.6)); }
   .lobby.talk .lb-count b { background: none; -webkit-text-fill-color: #b8932f; filter: none; }
   /* the title block: a drawn sheet, with a lit edge and a slab under it */
   .lb-block { background: linear-gradient(180deg, rgba(255,214,170,.07), rgba(22,16,11,.82)); box-shadow: inset 0 1.5px 0 rgba(255,236,214,.14), 0 6px 0 -1px rgba(6,3,2,.7), 0 18px 30px -16px #000; }

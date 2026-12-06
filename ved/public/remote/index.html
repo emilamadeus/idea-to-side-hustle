@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#120a06">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Konsoll · Fra idé til lansering</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140a05'/%3E%3Cpath d='M22 18 L44 32 L22 46 Z' fill='%23ff5a1f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /*
+    The speaker's phone console: the presenter console in the hand. Paired by the QR code in the
+    console (the token after #); drives the talk through the relay (js/remote.js).
+    Zones, portrait: bar (slide n / part / timer) · the slide now (picture, title, steps) ·
+    notes (fills the middle, scrolls) · next · tools · the drive (back, next) in thumb reach.
+    Landscape: the slide and the drive on the left, notes and next on the right.
+  */
+  :root {
+    --bg: #120a06; --bg-2: #1b120c; --card: #1f150e; --line: #3a2c20; --deco: #5a4636;
+    --fg: #fff3e3; --soft: #d9c6b0; --muted: #9c8670; --accent: #ff5a1f; --accent-2: #ffd23f; --ok: #8fe3a2; --pink: #ff6f9c;
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif; --font-mono: 'Space Mono', ui-monospace, monospace;
+    --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.3, 1.4, .5, 1);
+    --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-display); overflow: hidden;
+    -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: manipulation; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  /* the drawing sheet: a faint warm grid */
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image: linear-gradient(rgba(255, 228, 200, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 228, 200, .035) 1px, transparent 1px);
+    background-size: 28px 28px; }
+
+  .app { position: relative; height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 12px); gap: 12px; }
+
+  /* ---- the bar ---- */
+  .bar { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  .pos { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); }
+  .pos b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .pos span { font-size: 13px; color: var(--muted); }
+  .part { font: 700 11px var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); padding: 5px 10px;
+    border: 2px solid var(--line); border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  .bar .grow { flex: 1; }
+  .timer { font: 700 18px var(--font-mono); letter-spacing: .02em; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); min-width: 84px; text-align: center;
+    position: relative; overflow: hidden; transition: border-color .2s, color .2s; }
+  .timer.run { border-color: var(--deco); }
+  .timer.idle { color: var(--muted); }
+  .timer .hold { position: absolute; inset: 0; background: rgba(255, 90, 31, .25); transform: scaleX(0); transform-origin: left; }
+  .live { width: 10px; height: 10px; border-radius: 50%; background: var(--deco); flex: none; transition: background .3s, box-shadow .3s; }
+  .live.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .live.wait { background: var(--accent-2); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* ---- the slide now ---- */
+  .now { display: grid; gap: 8px; }
+  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
+    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .8); }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s var(--ease); }
+  .shot img.on { opacity: 1; }
+  /* the title sits under the picture, never on it (the picture has its own text) */
+  .meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .meta b { font: 800 22px/1.1 var(--font-display); letter-spacing: -.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta em { flex: none; font: 700 10px var(--font-mono); letter-spacing: .16em; font-style: normal; color: var(--accent-2); padding: 4px 8px; border-radius: 7px; border: 2px solid currentColor; }
+  .shot .black { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: var(--muted); font: 700 12px var(--font-mono); letter-spacing: .3em;
+    opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .shot.dark .black { opacity: .88; }
+  .shot .flip { position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+  .steps { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+  .steps small { font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--muted); margin-right: 4px; }
+  .steps i { position: relative; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--deco); overflow: hidden; flex: none; }
+  .steps i.past { background: var(--ok); border-color: var(--ok); }
+  .steps i.cur { border-color: var(--accent); }
+  .steps i.cur::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: bottom; transform: scaleY(var(--p, 0)); }
+  .steps i.cur.ready { border-color: var(--accent-2); animation: ready 1.2s ease-in-out infinite; }
+  .steps i.cur.ready::after { background: var(--accent-2); transform: none; }
+  @keyframes ready { 50% { box-shadow: 0 0 0 5px rgba(255, 210, 63, .22); } }
+  .steps .state { margin-left: auto; font: 700 11px var(--font-mono); letter-spacing: .16em; color: var(--muted); }
+  .steps .state.ready { color: var(--accent-2); }
+
+  /* ---- notes ---- */
+  .notes { position: relative; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; padding: 4px 2px 40px; scroll-behavior: smooth;
+    mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); }
+  .notes p { margin: 0 0 12px; font: 500 17px/1.45 var(--font-display); color: var(--muted); transition: color .3s, font-size .3s; padding-left: 14px; border-left: 3px solid transparent; }
+  .notes p.past { color: #6d5d4d; }
+  .notes p.on { color: var(--fg); font-size: 21px; font-weight: 600; line-height: 1.38; border-left-color: var(--accent); }
+  .notes p .k { display: block; font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--muted); margin-bottom: 4px; }
+  .notes p.on .k { color: var(--accent); }
+  .notes .empty { color: #6d5d4d; font-style: italic; }
+  .help { font: 400 12px/1.4 var(--font-mono); color: var(--muted); padding-left: 17px; margin: -4px 0 14px; }
+
+  /* ---- next ---- */
+  .next { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border-radius: 14px; background: var(--bg-2); border: 2px solid var(--line); }
+  .next .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--card); }
+  .next img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .next small { display: block; font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--muted); }
+  .next b { display: block; font: 700 16px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .next span { display: block; font: 500 13px/1.3 var(--font-display); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .next.end { opacity: .5; }
+
+  /* ---- tools ---- */
+  .tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .tool { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 9px 2px 8px; border-radius: 14px; background: var(--bg-2); border: 2px solid var(--line);
+    font: 700 11px var(--font-display); color: var(--soft); transition: transform .12s var(--ease), border-color .2s, background .2s; }
+  .tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tool:active { transform: scale(.94); }
+  .tool.on { border-color: var(--accent-2); color: var(--accent-2); }
+  .tool .hold { position: absolute; inset: 0; background: rgba(255, 210, 63, .18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+
+  /* ---- the drive ---- */
+  .drive { display: grid; grid-template-columns: 1fr 2.4fr; gap: 10px; }
+  .drive button { position: relative; overflow: hidden; border-radius: 22px; min-height: 96px; display: grid; place-items: center; transition: transform .12s var(--ease), box-shadow .2s; }
+  .drive button:active { transform: scale(.97); }
+  .back { background: var(--bg-2); border: 2px solid var(--line); color: var(--soft); }
+  .back svg, .go svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .go { background: linear-gradient(180deg, #ff7a3d, #ff5a1f 55%, #e0450f); color: #1a0d07; border: 2px solid #1a0d07;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 6px 0 #8a2a07, 0 14px 30px -10px rgba(255, 90, 31, .55); }
+  .go:active { transform: translateY(4px) scale(.99); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 2px 0 #8a2a07, 0 8px 20px -10px rgba(255, 90, 31, .5); }
+  .go .lbl { display: flex; align-items: center; gap: 10px; font: 800 26px var(--font-display); letter-spacing: -.02em; }
+  .go small { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font: 700 10px var(--font-mono); letter-spacing: .18em; opacity: .7; }
+  .go.ready { background: linear-gradient(180deg, #ffe07a, #ffd23f 55%, #f0b41f); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 6px 0 #9a6a0a, 0 14px 34px -8px rgba(255, 210, 63, .6); }
+  .go .wave { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .45); transform: scale(0); pointer-events: none; animation: wave .5s var(--ease) forwards; }
+  @keyframes wave { to { transform: scale(1); opacity: 0; } }
+
+  /* ---- the break ---- */
+  .pause { display: none; align-content: start; gap: 14px; overflow-y: auto; }
+  .app.paused .notes { display: none; }
+  .app.paused .pause { display: grid; }
+  .pz-time { font: 700 64px/1 var(--font-mono); letter-spacing: -.03em; text-align: center; color: var(--accent-2); margin-top: 6px; }
+  .pz-cap { text-align: center; font: 700 11px var(--font-mono); letter-spacing: .24em; color: var(--muted); }
+  .pz-min { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 10px; }
+  .pz-min button { height: 56px; border-radius: 16px; background: var(--bg-2); border: 2px solid var(--line); font: 800 28px var(--font-display); }
+  .pz-min span { text-align: center; font: 700 14px var(--font-mono); color: var(--soft); }
+  .pz-games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pz-games button, .pz-wide { padding: 14px 8px; border-radius: 16px; background: var(--bg-2); border: 2px solid var(--line); font: 700 15px var(--font-display); }
+  .pz-games button.on { border-color: var(--accent-2); color: var(--accent-2); }
+  .pz-wide { width: 100%; }
+  .pz-wide.main { background: var(--fg); color: #1a0d07; border-color: var(--fg); font-weight: 800; }
+
+  /* ---- go to ---- */
+  .sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr);
+    padding: calc(var(--safe-t) + 12px) 16px 0; transform: translateY(100%); transition: transform .38s var(--ease); }
+  .sheet.open { transform: none; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
+  .sheet header b { font: 800 26px var(--font-display); letter-spacing: -.02em; }
+  .sheet header button { padding: 10px 16px; border-radius: 99px; border: 2px solid var(--line); font: 700 14px var(--font-display); }
+  .list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--safe-b) + 24px); }
+  .list h4 { margin: 18px 4px 8px; font: 700 11px var(--font-mono); letter-spacing: .24em; text-transform: uppercase; color: var(--accent); }
+  .row { width: 100%; display: grid; grid-template-columns: 30px 88px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border-radius: 14px; text-align: left; }
+  .row .tx { display: grid; gap: 3px; min-width: 0; }
+  .row:active { background: var(--bg-2); }
+  .row .n { font: 700 13px var(--font-mono); color: var(--muted); text-align: right; }
+  .row .th { aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: var(--card); }
+  .row .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .row b { font: 700 16px/1.2 var(--font-display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row em:empty { display: none; }
+  .row em { font: 700 10px var(--font-mono); font-style: normal; color: var(--muted); letter-spacing: .1em; }
+  .row.cur { background: var(--bg-2); outline: 2px solid var(--accent); }
+  .row.div b { color: var(--muted); font-weight: 600; }
+
+  /* ---- the gate: connecting, not paired, the talk not open ---- */
+  .gate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 32px; background: var(--bg); text-align: center; transition: opacity .4s; }
+  .gate.gone { opacity: 0; pointer-events: none; }
+  .gate .card { max-width: 340px; display: grid; gap: 14px; justify-items: center; }
+  .gate .mark { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 6px 0 #8a2a07; }
+  .gate .mark svg { width: 30px; height: 30px; fill: #1a0d07; }
+  .gate .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .gate h1 { margin: 0; font: 800 28px/1.1 var(--font-display); letter-spacing: -.02em; }
+  .gate p { margin: 0; color: var(--soft); font: 500 16px/1.45 var(--font-display); }
+  .toast { position: fixed; left: 50%; top: calc(var(--safe-t) + 60px); z-index: 25; transform: translate(-50%, -20px); opacity: 0; transition: transform .3s var(--ease), opacity .3s;
+    padding: 10px 16px; border-radius: 99px; background: var(--fg); color: #1a0d07; font: 700 14px var(--font-display); pointer-events: none; white-space: nowrap; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  /* ---- landscape: the slide and the drive left, notes right ---- */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .app { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px;
+      padding: calc(var(--safe-t) + 8px) max(16px, env(safe-area-inset-right)) calc(var(--safe-b) + 8px) max(16px, env(safe-area-inset-left)); }
+    .bar { grid-column: 1 / -1; }
+    .now { grid-column: 1; grid-row: 2 / 4; align-content: start; }
+    .notes, .pause { grid-column: 2; grid-row: 2 / 4; }
+    .next { grid-column: 2; grid-row: 4; }
+    .tools { display: none; }
+    .drive { grid-column: 1; grid-row: 4; }
+    .drive button { min-height: 72px; }
+    .now { grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+    .shot { aspect-ratio: auto; min-height: 0; }
+    .meta b { font-size: 18px; }
+  }
+  /* small phones: a tighter fit */
+  @media (max-height: 700px) and (orientation: portrait) {
+    .app { gap: 9px; }
+    .drive button { min-height: 72px; }
+    .next { grid-template-columns: 64px minmax(0, 1fr); padding: 6px; }
+    .next span { display: none; }
+    .tool { padding: 7px 2px 6px; }
+    .tool span { display: none; }
+    .shot { width: 82%; justify-self: center; }
+    .meta b { font-size: 19px; }
+    .notes p.on { font-size: 19px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="pos"><b class="cur-n">–</b><span>/ <i class="tot">–</i></span></div>
+    <div class="part">–</div>
+    <div class="grow"></div>
+    <button class="timer idle" aria-label="Tid: trykk for å starte eller stoppe, hold for å nullstille"><span class="hold"></span><span class="t">00:00</span></button>
+    <i class="live wait" title="Tilkobling"></i>
+  </div>
+
+  <section class="now">
+    <div class="shot"><img class="a" alt=""><img class="b" alt=""><div class="black">SVART SKJERM</div><div class="flip"></div></div>
+    <div class="meta"><b class="title">–</b><em class="room" hidden title="Salen er med fra telefonene">SALEN</em></div>
+    <div class="steps"></div>
+  </section>
+
+  <section class="notes" aria-live="polite"></section>
+  <section class="pause" aria-label="Pause">
+    <div class="pz-time">5:00</div>
+    <div class="pz-cap">PAUSE · TELEFONENE TELLER NED</div>
+    <div class="pz-min"><button data-d="-1" aria-label="Ett minutt mindre">−</button><span class="pz-left">5 min igjen</span><button data-d="1" aria-label="Ett minutt mer">+</button></div>
+    <div class="pz-games"><button data-g="arena">Arenaen</button><button data-g="tokenio">Token.io</button><button data-g="merge">Merge Conflict</button></div>
+    <button class="pz-wide pz-go">Start kampen · ny runde</button>
+    <button class="pz-wide main pz-end">Fortsett foredraget</button>
+  </section>
+
+  <section class="next"><div class="thumb"><img alt=""></div><div><small>NESTE</small><b>–</b><span></span></div></section>
+
+  <nav class="tools">
+    <button class="tool" data-a="goto"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="4" width="7" height="6" rx="1.5"/><rect x="3" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/></svg><span>Gå til</span></button>
+    <button class="tool" data-a="overview"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5 21 21"/></svg><span>Zoom ut</span></button>
+    <button class="tool" data-a="black"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M3 5l18 12"/></svg><span>Svart</span></button>
+    <button class="tool" data-a="pause"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>Pause</span></button>
+    <button class="tool" data-a="phones-sync" data-hold="1"><span class="hold"></span><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10 6.5a3 3 0 1 1 0 5M10 6.5v2.4h2.4"/></svg><span>Telefoner</span></button>
+  </nav>
+
+  <div class="drive">
+    <button class="back" aria-label="Tilbake"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button class="go" aria-label="Neste"><span class="lbl">Neste <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span><small class="go-hint"></small></button>
+  </div>
+</div>
+
+<div class="sheet" role="dialog" aria-label="Gå til lysbilde">
+  <header><b>Gå til</b><button class="sheet-x">Lukk</button></header>
+  <div class="list"></div>
+</div>
+
+<div class="gate"><div class="card"><div class="spin"></div><h1>Kobler til …</h1><p>Konsollen i lomma.</p></div></div>
+<div class="toast"></div>
+
+<script src="/remote/remote.js"></script>
+</body>
+</html>

@@ -6,13 +6,14 @@ import * as D from './draw.js';
   (warm near-black, orange, yellow, cream, pink pencil); this adds depth, light and payoff on top.
 
     defs(node)                         shared gradients for an svg (gold, card face, sheen, ball, coin, light, flash)
-    goldText(parent, x, y, str, size)  yellow/orange 3D lettering with a dark rim and a drop for depth (GOLD_STYLE(size))
+    goldText(parent, x, y, str, size)  the yellow display lettering for a result: flat yellow, a dark ink rim (GOLD_STYLE(size))
     glow(svg)                          switched off (the stage light behind slides was removed); kept so callers work
     card3d(parent, x, y, w, h, opts)   a lit card: a slab under it, a warm gradient face, a coloured rim, a sheen
     lit(node, color, opts)             a vertical (or 'h') gradient fill for any shape: light top, the colour, dark bottom
     shine(parent, x, y, w, h)          the glossy streak over a lit shape; floor(parent, cx, cy, rx) a soft floor shadow
     marble(parent, cx, cy, r, color)   a glossy ball;  coin(parent, cx, cy, r, label) a gold coin
-    burst(tl, parent, x, y, at, opts)  flash, ring of light, confetti, coins and sparks (all data-bg)
+    burst(tl, parent, x, y, at, opts)  a quiet ring of light; { party: true } adds the flash, confetti, coins and sparks,
+                                       kept for the real payoffs only (awards, the finish line, the games, the delivery)
     slam(tl, node, x, y, at, opts)     lands hard, overshoots, shakes `shake`, bursts, swells the particles; returns the hit time
     countUp(tl, el, to, at, opts)      a number that counts up
   Motion rule of thumb: anticipation (a small wind-up), overshoot (back/elastic), settle, then a payoff.
@@ -54,11 +55,11 @@ export function defs(node) {
 }
 
 // gold 3D lettering, like the covers' titles: a dark rim, a stacked drop for depth, a warm glow
-export const GOLD_STYLE = (size) => `font: 900 ${size}px var(--font-display); letter-spacing: -.01em; stroke: #5a2600; stroke-width: ${Math.max(2, size / 22).toFixed(1)}px; stroke-linejoin: round; paint-order: stroke fill;
-  filter: drop-shadow(0 ${(size / 30).toFixed(1)}px 0 #8a3c06) drop-shadow(0 ${(size / 16).toFixed(1)}px 0 #2a1408) drop-shadow(0 0 ${(size / 4).toFixed(0)}px rgba(255,170,60,.45))`;
+// (it was gold 3D lettering with an extrusion and a glow: too much of a game show for the drawing sheet)
+export const GOLD_STYLE = (size) => `font: 800 ${size}px var(--font-display); letter-spacing: -.02em; stroke: #16100b; stroke-width: ${Math.max(2, size / 28).toFixed(1)}px; stroke-linejoin: round; paint-order: stroke fill`;
 export function goldText(parent, x, y, str, size = 60, attrs = {}) {
   const k = defs(parent);
-  return T(parent, x, y, str, `${GOLD_STYLE(size)}; fill: ${k.gold}`, attrs);
+  return T(parent, x, y, str, `${GOLD_STYLE(size)}; fill: ${GOLD}`, attrs);
 }
 
 // The stage light (a warm pool with turning rays behind the slide) is switched off: the talk keeps
@@ -101,11 +102,17 @@ export function coin(parent, cx, cy, r, label = '', attrs = {}) {
 }
 
 const CONF = ['#ff5a1f', '#ffd23f', '#fff3e3', '#ff6f9c', '#ff9a3d', '#ffe9b8'];
-// a celebratory burst at (x, y): a flash, a ring of light, confetti, a few coins and sparks;
-// all of it background art (data-bg), so it never counts as a collision
-export function burst(tl, parent, x, y, at = 0, { n = 26, spread = 300, colors = CONF, coins = 4, ring = '#ffd23f', up = 1 } = {}) {
+// a moment at (x, y). By default a quiet ring of light that opens and fades; with { party: true } a
+// celebration: a flash, the ring, confetti, a few coins and sparks. All of it background art (data-bg),
+// so it never counts as a collision. Confetti is for the real payoffs only.
+export function burst(tl, parent, x, y, at = 0, { n = 26, spread = 300, colors = CONF, coins = 4, ring = '#ffd23f', up = 1, party = false } = {}) {
   const k = defs(parent);
   const g = D.g(parent, { 'data-bg': '', 'data-fx': '', 'pointer-events': 'none' });
+  if (!party) {
+    const q = D.el('circle', { cx: x, cy: y, r: 18, opacity: 0, style: `fill: none; stroke: ${ring}; stroke-width: 3` }, g);
+    tl.fromTo(q, { opacity: 0.85, attr: { r: 16 } }, { opacity: 0, attr: { r: Math.min(90, 30 + spread * 0.2) }, duration: 0.6, ease: 'power2.out', immediateRender: false }, at);
+    return g;
+  }
   const flash = D.el('circle', { cx: x, cy: y, r: 120, style: `fill: ${k.flash}`, opacity: 0 }, g);
   tl.fromTo(flash, { opacity: 0, scale: 0.3, svgOrigin: `${x} ${y}` }, { opacity: 1, scale: 1.3, svgOrigin: `${x} ${y}`, duration: 0.14, ease: 'power2.out', immediateRender: false }, at);
   tl.to(flash, { opacity: 0, duration: 0.6, ease: 'power2.in' }, at + 0.14);

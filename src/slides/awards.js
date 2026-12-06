@@ -254,7 +254,7 @@ export default {
         tl.fromTo(col.hang, { y: -12 }, { y: 0, duration: 0.55, ease: 'bounce.out', immediateRender: false }, hit + 0.16);
         tl.to(col.light, { opacity: 1, duration: 0.4 }, hit + 0.1);
         tl.to(P.pool, { opacity: 0, duration: 0.4 }, hit + 0.3);
-        burst(tl, svg, cx, MY, hit + 0.2, last ? { n: 48, spread: 460, coins: 8 } : { n: 28, spread: 300, coins: 3 });
+        burst(tl, svg, cx, MY, hit + 0.2, last ? { n: 48, spread: 460, coins: 8, party: true } : { n: 28, spread: 300, coins: 3, party: true });
         tl.call(() => D.milestone(last ? 1.4 : 0.9), null, hit + 0.2);
         // the name lands hard; the column shakes on the hit
         tl.call(() => {
@@ -317,7 +317,7 @@ export default {
           if (lead) {
             t4.to(lead.g, { y: TY - 12, duration: 0.18, ease: 'power2.out' }, 0.1);
             t4.to(lead.g, { y: TY, duration: 0.5, ease: 'bounce.out' }, 0.28);
-            burst(t4, svg, slotX(0) + TW / 2, TY + 4, 0.3, { n: 22, spread: 220, coins: 4 });
+            burst(t4, svg, slotX(0) + TW / 2, TY + 4, 0.3, { n: 22, spread: 220, coins: 4, party: true });
             t4.call(() => D.milestone(0.8), null, 0.3);
           }
           ctx.track(t4);

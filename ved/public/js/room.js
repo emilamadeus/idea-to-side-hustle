@@ -348,8 +348,8 @@ function onAward(m) {
     ${n > 1 ? `<ul class="room-awards">${m.titles.map((t) => `<li>${t}</li>`).join('')}</ul>` : `<h2 class="vd-gold">${m.titles[0]}</h2>`}<p>Se opp på skjermen.</p></div>`;
   document.body.append(o);
   // the medal lands, then the card bursts: confetti, coins, and a second round a moment later
-  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 34, coins: 8, spread: 1.3 }), 650);
-  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 18, coins: 6, spread: 1.6, ring: false }), 1100);
+  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 34, coins: 8, spread: 1.3, party: true }), 650);
+  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 18, coins: 6, spread: 1.6, ring: false, party: true }), 1100);
   navigator.vibrate?.([80, 60, 80, 60, 240]);
 }
 function awardEnd() {

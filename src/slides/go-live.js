@@ -450,7 +450,7 @@ export default {
         revenue(true, tl);
         tl.fromTo(num, { scale: 0.9 }, { scale: 1.08, duration: 0.25, ease: 'power2.out' }, 2.5);
         tl.to(num, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' }, 2.75);
-        boom(tl, top, 1050, 420, 2.6, { n: 44, spread: 460, coins: 10 });
+        boom(tl, top, 1050, 420, 2.6, { n: 44, spread: 460, coins: 10, party: true }); // the launch: the one celebration here
         tl.call(() => D.milestone(1.4), null, 2.6);
       }
       return tl;

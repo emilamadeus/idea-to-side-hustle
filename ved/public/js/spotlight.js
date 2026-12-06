@@ -34,7 +34,7 @@ function show() {
   el.addEventListener('click', hide);
   document.body.append(el);
   const me = el;
-  setTimeout(() => { if (el === me) window.vedBurst?.(me.querySelector('b'), { n: 32, coins: 8, spread: 1.4, colors: ['#ff5a1f', '#1a120c', '#fff3e3', '#ff6f9c', '#ffb25e'] }); }, 520);
+  setTimeout(() => { if (el === me) window.vedBurst?.(me.querySelector('b'), { n: 32, coins: 8, spread: 1.4, party: true, colors: ['#ff5a1f', '#1a120c', '#fff3e3', '#ff6f9c', '#ffb25e'] }); }, 520);
   try { navigator.vibrate?.([60, 60, 60, 60, 200]); } catch {}
   t = setTimeout(hide, 7000);
 }

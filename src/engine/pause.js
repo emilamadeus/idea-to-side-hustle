@@ -131,6 +131,7 @@ export function createPause(deck, { makeCtx, layer, sync }) {
     P.sentAt = now;
     relaySend({ type: 'pause', on: P.on, left: Math.max(0, left()) });
     sync?.send({ type: 'pause', on: P.on, until: P.until, game: P.guest?.name || '' });
+    deck.remote?.pause({ on: P.on, until: P.until, game: P.guest?.name || '' });
   };
 
   function ruler(svg) {

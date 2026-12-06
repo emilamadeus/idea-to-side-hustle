@@ -655,13 +655,14 @@ export default {
           let len = 1 + ((Math.random() * 3) | 0);
           if (k === FERIE.k && h < FERIE.h0) len = Math.min(len, FERIE.h0 - h);
           items.push(D.el('rect', { x: x0 + k * cw + 4, y: y0 + h * rh + 3, width: cw - 8, height: Math.min(len, hours - h) * rh - 6, rx: 4, style: `fill: ${(k + h) % 3 ? litA : litB}`, opacity: 0 }, blocks));
-          if (len >= 3 && h + len <= hours) items.push(D.text(blocks, x0 + k * cw + 14, y0 + h * rh + 28, 'jobb (litt)', 'cal', { opacity: 0, style: 'font: 700 17px var(--font-mono); fill: #1a0d05' }));
+          if (len >= 3 && h + len <= hours && k !== FERIE.k) items.push( // (no label in the day off's column: the shaking block never touches one)
+            D.text(blocks, x0 + k * cw + 14, y0 + h * rh + 28, 'jobb (litt)', 'cal', { opacity: 0, style: 'font: 700 17px var(--font-mono); fill: #1a0d05' }));
           h += len;
         }
       }
       // the one day off
       const fx0 = x0 + FERIE.k * cw + 4, fy0 = y0 + FERIE.h0 * rh + 3, fh = (FERIE.h1 - FERIE.h0) * rh - 6;
-      const ferie = D.g(grp, { 'data-unit': '', opacity: 0 });
+      const ferie = D.g(grp, { 'data-unit': '', 'data-overlap-ok': '', opacity: 0 }); // a slot in the calendar: it lives inside the week by design
       const fRect = D.el('rect', { x: fx0, y: fy0, width: cw - 8, height: fh, rx: 4, style: `fill: ${lit(svg, '#8fe3a2', { hi: 0.4, lo: 0.3 })}; filter: drop-shadow(0 3px 0 rgba(0,0,0,.45))` }, ferie);
       const fText = D.text(ferie, fx0 + (cw - 8) / 2, fy0 + fh / 2 + 7, 'FERIE', 'cal', { 'text-anchor': 'middle', style: 'font: 800 20px var(--font-mono); fill: #1a120c' });
       return { items, ferie, fRect, fText, litA };
@@ -771,13 +772,13 @@ export default {
       tl.fromTo(items, { scale: 0.5, transformOrigin: '50% 50%' }, { opacity: 0.95, scale: 1, duration: 0.35, ease: 'back.out(2.6)', stagger: { each: 0.025, from: 'random' } }, 0.8);
       // last: one day off appears... and flips
       const tF = 0.8 + items.length * 0.025 + 0.4;
-      tl.fromTo(ferie, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' }, tF);
+      tl.fromTo(ferie, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.out' }, tF); // no overshoot: it stays in its own slot
       tl.call(() => D.milestone(0.6), null, tF);
       // it holds a moment, trembles... and flips over to work
-      tl.to(ferie, { rotation: 2, transformOrigin: '50% 50%', duration: 0.06, yoyo: true, repeat: 5, ease: 'sine.inOut' }, tF + 1.2);
-      tl.to(ferie, { scaleY: 0, scaleX: 1.08, transformOrigin: '50% 50%', duration: 0.2, ease: 'power2.in' }, tF + 1.6);
+      tl.to(ferie, { y: '-=3', duration: 0.06, yoyo: true, repeat: 5, ease: 'sine.inOut' }, tF + 1.2); // it trembles in place (a sideways shake would touch Saturday's label)
+      tl.to(ferie, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.2, ease: 'power2.in' }, tF + 1.6);
       tl.call(() => { fRect.style.fill = litA; fText.textContent = 'jobb (litt)'; fText.setAttribute('style', 'font: 700 17px var(--font-mono); fill: #1a0d05'); }, null, tF + 1.8);
-      tl.to(ferie, { scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' }, tF + 1.8);
+      tl.to(ferie, { scaleY: 1, scaleX: 1, duration: 0.5, ease: 'back.out(1.3)' }, tF + 1.8);
       return tl;
     };
 

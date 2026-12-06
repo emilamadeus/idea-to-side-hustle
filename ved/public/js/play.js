@@ -84,7 +84,6 @@ cssP.textContent = `
   .pl h2.vd-gold { line-height: 1.08; padding-right: .05em; }
   .pl-big { display: inline-block; align-self: flex-start; padding: 0 .06em .06em 0; text-shadow: none; }
   .pl-big small { -webkit-text-fill-color: #c9ad92; }
-  .pl-big.vd-gold { filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 4px 0 #8a3208) drop-shadow(0 2px 0 #1a0d07) drop-shadow(0 0 30px rgba(255,120,40,.55)); }
   .pl-big.tick { animation: pl-tick .22s var(--spring); }
   @keyframes pl-tick { 40% { transform: translateY(-3px) scale(1.05); } }
   .pl-go { min-height: 62px; }

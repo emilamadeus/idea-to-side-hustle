@@ -50,6 +50,11 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
             phone ← frame { url, title } · frame-end
     deck  → clicker-start · clicker-end      phone ← clicker · clicker-done · clicker-end   phone → clicker-next
             deck ← clicker-holder { p } · clicker-next { p }
+    The speaker's phone console (/remote/, ?role=remote&token=…):
+    deck  → remote-pair { token }          the console's QR: only a phone with this token may drive the talk
+    deck  → remote-deck { slides } · remote-state { … } · remote-progress { p, done }   passed on to the remote
+    remote → cmd { action, index?, step?, min?, game? }   deck ← remote-cmd { … } (a short list of actions)
+    deck  ← remote-on { n }                 how many remotes are connected (a new one: the deck sends its state)
     A slide's activity (price, heal, clicker, react, pick, frame) belongs to the sheet that opened it: when the
     deck reports another sheet, or a fresh deck page boots, the relay closes it as its slide would have.
     deck  → tio-open · tio-go { delay, dur } · tio-end { … } · tio-state / tio-tok / tio-roster / tio-ev / tio-eat (to every phone)
@@ -125,6 +130,8 @@ const km = (a, b) => {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 };
 
+// what the speaker's phone console may ask the deck to do (the same as the presenter console's buttons)
+const REMOTE_ACTIONS = ['next', 'prev', 'goto', 'black', 'overview', 'zoom-out', 'zoom-in', 'zoom-close', 'pause', 'pause-min', 'pause-arena', 'phones-sync', 'state'];
 // the activities a slide opens on the phones; each ends when the talk is on another sheet
 const SLIDE_GAMES = ['price', 'heal', 'clicker', 'react', 'pick', 'frame'];
 
@@ -196,6 +203,7 @@ export class Room {
       this.alert = (await ctx.storage.get('alert')) ?? null;         // survives hibernation between alarm and tap
       this.watchNames = (await ctx.storage.get('watchNames')) ?? null;
       this.watchSheet = (await ctx.storage.get('watchSheet')) ?? null; // the sheet the shift belongs to
+      this.remoteToken = (await ctx.storage.get('remoteToken')) ?? null; // the speaker's phone console
       this.where = (await ctx.storage.get('where')) ?? '';
       this.deckOpen = (await ctx.storage.get('deckOpen')) ?? false;
       this.light = (await ctx.storage.get('light')) ?? null;             // the finale's light-up, while it runs
@@ -251,6 +259,7 @@ export class Room {
   connect(url) {
     const role = url.searchParams.get('role');
     if (role === 'deck' && url.searchParams.get('key') !== this.env.DECK_KEY) return json({ error: 'forbidden' }, 403);
+    if (role === 'remote') return this.connectRemote(url);
     if (role !== 'deck' && role !== 'customer') return json({ error: 'role' }, 400);
     const [client, server] = Object.values(new WebSocketPair());
     // a phone may hold several orders: ?id=a,b,c (a socket takes at most ten tags)
@@ -265,9 +274,31 @@ export class Room {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // the speaker's phone console: only with the token the presenter console paired (its QR code)
+  connectRemote(url) {
+    const token = String(url.searchParams.get('token') || '');
+    if (!this.remoteToken || token.length < 16 || token !== this.remoteToken) return json({ error: 'forbidden' }, 403);
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, ['remote']);
+    server.send(JSON.stringify({ type: 'remote-hello', deck: this.ctx.getWebSockets('deck').length > 0 }));
+    this.send('deck', { type: 'remote-on', n: this.ctx.getWebSockets('remote').length });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  fromRemote(ws, m) {
+    if (m.type === 'ping') { ws.send('{"type":"pong"}'); return; }
+    if (m.type !== 'cmd' || !REMOTE_ACTIONS.includes(m.action)) return;
+    const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
+    const c = { type: 'remote-cmd', action: m.action };
+    if (m.action === 'goto') { c.index = n(m.index, 0, 500); c.step = n(m.step, 0, 99); }
+    if (m.action === 'pause-min') c.min = n(m.min, 0, 10);
+    if (m.action === 'pause-arena') c.game = ['arena', 'tokenio', 'merge'].includes(m.game) ? m.game : 'arena';
+    this.send('deck', c);
+  }
+
   async webSocketMessage(ws, raw) {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
+    if (this.ctx.getTags(ws).includes('remote')) return this.fromRemote(ws, m);
     if (!this.ctx.getTags(ws).includes('deck')) return this.fromPhone(ws, m); // phones: vote and chop only
     // every activity remembers which sheet opened it ("update phones" keeps only the current one's)
     const g0 = this.g;
@@ -276,6 +307,16 @@ export class Room {
   }
 
   async fromDeck(m, raw) {
+    // the speaker's phone console: pair a new token (the old phone is let go), pass the deck's state on
+    if (m.type === 'remote-pair' && /^[A-Za-z0-9_-]{16,64}$/.test(String(m.token || ''))) {
+      if (m.token === this.remoteToken) { this.send('deck', { type: 'remote-on', n: this.ctx.getWebSockets('remote').length }); return; }
+      this.remoteToken = m.token;
+      await this.ctx.storage.put('remoteToken', m.token);
+      for (const w of this.ctx.getWebSockets('remote')) { try { w.close(4001, 'paired again'); } catch {} }
+      this.send('deck', { type: 'remote-on', n: 0 });
+      return;
+    }
+    if (['remote-deck', 'remote-state', 'remote-progress', 'remote-pause'].includes(m.type)) { this.send('remote', raw); return; }
     // during "update phones" the replayed slide's cleanup must not end what it is about to keep
     if (this.sync && ((/-end$/.test(m.type) && !/^(arena|tio|sync)-/.test(m.type)) || ['price-close', 'vote-close', 'light-off'].includes(m.type))) return;
     if (m.type === 'open' || m.type === 'close') {
@@ -1062,6 +1103,7 @@ export class Room {
 
   webSocketClose(ws, code) {
     try { ws.close(code, 'bye'); } catch {}
+    if (this.ctx.getTags(ws).includes('remote')) { this.send('deck', { type: 'remote-on', n: this.ctx.getWebSockets('remote').filter((w) => w !== ws).length }); return; }
     this.liveSoon();
     // a phone that left takes its dot off the vote
     const a = ws.deserializeAttachment?.() || {};

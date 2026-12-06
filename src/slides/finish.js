@@ -145,8 +145,8 @@ export default {
         tl.fromTo(P.line, { opacity: 1 }, { opacity: 0.35, duration: 0.08, yoyo: true, repeat: 3, immediateRender: false }, done);
         const c = check(P.g, y);
         slam(tl, c, FINISH + 40, y + BH / 2, done - 0.42, { from: 2.6, shake: P.g, burst: null, milestone: 1.4 });
-        burst(tl, P.g, FINISH + 40, y + BH / 2, done, { n: 34, spread: 340, coins: 6 });
-        burst(tl, P.g, 1130, 420, done + 0.35, { n: 40, spread: 520, coins: 6 });
+        burst(tl, P.g, FINISH + 40, y + BH / 2, done, { n: 34, spread: 340, coins: 6, party: true });
+        burst(tl, P.g, 1130, 420, done + 0.35, { n: 40, spread: 520, coins: 6, party: true });
         P.you.expr(tl, { mouth: 'grin', brows: 'raised' }, done);
         tl.to(P.you.root, { y: -34, duration: 0.24, ease: 'power2.out' }, done + 0.05);
         tl.to(P.you.root, { y: 0, duration: 0.6, ease: 'bounce.out' }, done + 0.29);

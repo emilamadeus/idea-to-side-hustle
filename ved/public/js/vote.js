@@ -255,7 +255,7 @@ function render() {
     r.style.setProperty('--acc', ACC[vote.winner]);
     r.classList.remove('hide');
     navigator.vibrate?.([60, 40, 120]);
-    const win = vote.winner, burst = (o) => { if (!r.classList.contains('hide')) window.vedBurst?.($('.r-shot', r), { colors: [ACC[win], '#ffd23f', '#fff3e3', '#ff5a1f', ACC[win]], ...o }); };
+    const win = vote.winner, burst = (o) => { if (!r.classList.contains('hide')) window.vedBurst?.($('.r-shot', r), { party: true, colors: [ACC[win], '#ffd23f', '#fff3e3', '#ff5a1f', ACC[win]], ...o }); };
     setTimeout(() => burst({ n: 36, coins: 8, spread: 1.5 }), 700);
     setTimeout(() => burst({ n: 20, coins: 6, spread: 2, ring: false }), 1150);
     clearTimeout(revealTimer);

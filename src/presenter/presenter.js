@@ -1,6 +1,7 @@
 import './presenter.css';
 import { createSync } from '../engine/sync.js';
 import { relaySend, onRelay, relayState } from '../engine/relay.js';
+import QRCode from 'qrcode';
 
 /*
   Presenter console. Lives on the MacBook screen while the audience window
@@ -19,6 +20,7 @@ export function start(defs) {
           .map(([k, n, c]) => `<button data-t="${k}" style="--c:${c}">${n}</button>`).join('')}
       </span>
       <button class="pause-btn" title="Pause (K): alle telefoner viser nedtellingen">Pause</button>
+      <button class="pause-btn phone-btn" title="Styr foredraget fra telefonen: skann koden"><i class="ph-dot"></i>Telefon</button>
  <button class="pause-btn room-btn" title="Salen: alle som er med, hvem som er våkne, gi nytt navn, fjern, spotlight">Salen <b class="room-count">0</b></button>
       <button class="pause-btn sync-btn" title="Oppdater telefonene (U): de lastes på nytt og viser det dette steget skal vise">Oppdater telefoner</button>
       <button class="timer" title="Click to start/pause, double-click to reset">00:00</button>
@@ -40,6 +42,18 @@ export function start(defs) {
     <div class="room-panel">
       <div class="rp-head"><div class="rp-cap">Salen</div><div class="rp-stats"></div><button class="rp-x">Lukk</button></div>
       <div class="rp-list"></div>
+    </div>
+    <div class="phone-panel">
+      <div class="php-card">
+        <div class="php-qr"></div>
+        <div class="php-text">
+          <div class="rp-cap">Telefon</div>
+          <h3>Styr foredraget fra telefonen</h3>
+          <p>Skann koden med kameraet. Telefonen blir en fjernkontroll med notatene, neste lysbilde, pause og alt konsollen har.</p>
+          <p class="php-status">Ingen telefon tilkoblet.</p>
+          <div class="php-acts"><button class="php-new" title="Lag en ny kode: telefonen som er koblet til nå mister tilgangen">Ny kode</button><button class="php-x">Lukk</button></div>
+        </div>
+      </div>
     </div>
     <div class="pause-panel">
       <div class="pp-cap">Pause</div>
@@ -118,6 +132,41 @@ export function start(defs) {
     renderRoom();
   });
   $('.rp-x').addEventListener('click', () => { roomPanel.classList.remove('open'); editing = null; });
+
+  // the speaker's phone console: a QR code with a token the relay checks (ved.atladeus.com/remote/).
+  // The token is kept here, so the console can be reloaded without pairing the phone again.
+  const SITE = import.meta.env.VITE_VED_SITE || 'https://ved.atladeus.com';
+  const phonePanel = $('.phone-panel');
+  const newToken = () => { const b = crypto.getRandomValues(new Uint8Array(18)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  let token = null;
+  try { token = localStorage.getItem('remote-token'); } catch {}
+  const pair = (fresh) => {
+    if (fresh || !token) { token = newToken(); try { localStorage.setItem('remote-token', token); } catch {} }
+    relaySend({ type: 'remote-pair', token });
+    const url = `${SITE}/remote/#${token}`;
+    const code = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules;
+    const n = code.size;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (code.data[r * n + c]) d += `M${c} ${r}h1v1h-1z`;
+    $('.php-qr').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff3e3"/><path d="${d}" fill="#1a120c"/></svg>`;
+    $('.php-qr').title = url;
+  };
+  if (token) pair(false); // the relay may have been reset: tell it the token this console uses
+  let phones = 0;
+  const showPhones = () => {
+    $('.phone-btn').classList.toggle('linked', phones > 0);
+    $('.php-status').textContent = phones ? 'Telefonen er tilkoblet. Du kan lukke dette.' : 'Ingen telefon tilkoblet.';
+    $('.php-status').classList.toggle('ok', phones > 0);
+  };
+  onRelay((m) => { if (m.type === 'remote-on') { phones = Number(m.n) || 0; showPhones(); } });
+  $('.phone-btn').addEventListener('click', () => {
+    const open = !phonePanel.classList.contains('open');
+    phonePanel.classList.toggle('open', open);
+    phonePanel.style.top = `${$('header').getBoundingClientRect().bottom}px`;
+    if (open) pair(false);
+  });
+  $('.php-new').addEventListener('click', () => pair(true));
+  $('.php-x').addEventListener('click', () => phonePanel.classList.remove('open'));
   roomList.addEventListener('click', (e) => {
     const b = e.target.closest('button'), row = e.target.closest('.rp-row');
     if (!b || !row) return;

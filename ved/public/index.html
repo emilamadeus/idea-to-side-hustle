@@ -242,17 +242,16 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
   /* ---------- the premium kit, shared by every module ----------
-       .vd-gold   lettering with depth: a yellow-to-orange fill, a lit top, a dark ember extrusion and a warm glow
+       .vd-gold   the result lettering: flat, in the design's light colour (it was gold 3D: too much of a game show)
        .vd-btn    a glossy 3D button: a lit top edge, a darker base under it, it sinks when pressed
                   (.ghost: the quiet one; .ok: green; .acc: the colour in --acc)
        .vd-card   a glass card with a lit top edge, a rim and a slab of shadow under it
        .vd-pop    restarts a springy pop (window.vedPop(el))
-       window.vedBurst(el | {x, y}, { n, coins, spread, colors })   a short burst of confetti and coins
+       window.vedBurst(el | {x, y}, { n, coins, spread, colors, party })   a quiet ring of light; party: true adds
+                  confetti and coins (only for the real payoffs: an award, the spotlight, the vote's winner)
      Each design (data-theme) sets the variables in its own colours. */
   * { -webkit-tap-highlight-color: transparent; }
-  .vd-gold { background: var(--gold-fill); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 2px 0 var(--gold-deep)) drop-shadow(0 2px 0 var(--gold-deep)) drop-shadow(0 2px 0 var(--gold-ink))
-      drop-shadow(0 0 18px var(--gold-glow)); }
+  .vd-gold { color: var(--gold-flat, #ffd23f); }
   .vd-btn { --a: var(--btn-a); --b: var(--btn-b); --c: var(--btn-c); --edge: var(--btn-edge); --ink: var(--btn-ink); --glow: var(--btn-glow);
     position: relative; display: inline-grid; place-items: center; min-height: 58px; padding: 0 26px; border: 0; border-radius: 99px; cursor: pointer; isolation: isolate;
     font: 800 18px/1.1 var(--font-display); letter-spacing: -.01em; color: var(--ink); text-shadow: var(--btn-text-sh); touch-action: manipulation;
@@ -591,8 +590,9 @@
   // Both do nothing with reduced motion.
   (() => {
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.vedBurst = (at, { n = 22, coins = 4, spread = 1, colors, ring = true } = {}) => {
+    window.vedBurst = (at, { n = 22, coins = 4, spread = 1, colors, ring = true, party = false } = {}) => {
       if (calm()) return;
+      if (!party) { n = 0; coins = 0; ring = true; } // the quiet one: just the ring of light
       let x = innerWidth / 2, y = innerHeight / 2;
       if (at?.getBoundingClientRect) { const b = at.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + b.height / 2; }
       else if (at && typeof at.x === 'number') ({ x, y } = at);

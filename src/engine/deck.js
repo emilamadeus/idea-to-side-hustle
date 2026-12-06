@@ -1,3 +1,4 @@
+import { remoteBridge } from './remote.js';
 import { createZoom } from './zoom.js';
 import { phoneView } from './phone-view.js';
 import { createPause } from './pause.js';
@@ -92,9 +93,8 @@ export async function start(defs, role, theme) {
   relaySend({ type: 'deck-boot' }); // a fresh page: the relay ends the games the old page ran, and any pause
   spotlightTV(app.querySelector('.slides')); // the console's spotlight: a name, large, over the slide
   bindKeys(deck, app);
-  sync.on((m) => {
-    if (m.type === 'hello') { deck.emit(); sync.send({ type: 'pause', ...deck.pause.state() }); }
-    if (m.type !== 'cmd') return;
+  // a console command, from the presenter console (BroadcastChannel) or the speaker's phone (the relay)
+  const command = (m) => {
     const z = deck.zoom;
     // the break: the console's pause controls; while paused, next/prev drive the pause (the arena)
     if (m.action === 'pause') { deck.pause.toggle(); return; }
@@ -112,7 +112,13 @@ export async function start(defs, role, theme) {
     if (m.action === 'zoom-in') z.in();
     if (m.action === 'zoom-section') z.toggle(2);
     if (m.action === 'zoom-close') z.close();
+  };
+  sync.on((m) => {
+    if (m.type === 'hello') { deck.emit(); sync.send({ type: 'pause', ...deck.pause.state() }); }
+    if (m.type === 'cmd') command(m);
   });
+  deck.remote = remoteBridge(deck, command); // the speaker's phone console (src/engine/remote.js)
+  deck.remote.pause(deck.pause.state());
 }
 
 const HANDOVER = 0.32; // seconds: the old slide leaves, then the new one starts
@@ -167,6 +173,7 @@ class Deck {
       this._sentP = p; this._sentDone = done;
       this.sync.send({ type: 'progress', p, done });
     }
+    this.remote?.progress(p, done);
   }
 
   next() {
@@ -464,6 +471,7 @@ class Deck {
     history.replaceState(null, '', `#/${id}/${this.step}`);
     document.querySelectorAll('.overview button').forEach((b, i) => b.classList.toggle('current', i === this.index));
     this.sync?.send({ type: 'state', index: this.index, step: this.step, id, steps: this.stepsOf(this.index), total, black: this.black });
+    this.remote?.emit();
   }
 }
 

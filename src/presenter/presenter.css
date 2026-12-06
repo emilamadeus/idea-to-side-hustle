@@ -153,3 +153,19 @@ body.paused .pause-panel { display: grid; }
 /* in the room or on the network: a person on the network wins no prizes and is never picked for the room */
 .rp-row em.rp-away { color: #7fd0ff; }
 .rp-row button[data-a="away"] { min-width: 64px; text-align: center; }
+
+/* the speaker's phone console: the QR code to pair a phone */
+.phone-btn { display: inline-flex; align-items: center; gap: 8px; }
+.ph-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a3c30; }
+.phone-btn.linked .ph-dot { background: #8fe3a2; box-shadow: 0 0 8px #8fe3a2; }
+.phone-panel { display: none; position: fixed; inset: 64px 0 0; z-index: 26; background: rgba(18, 9, 5, .97); place-items: center; padding: 24px; }
+.phone-panel.open { display: grid; }
+.php-card { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 420px); gap: 40px; align-items: center; }
+.php-qr svg { display: block; width: 100%; border-radius: 18px; border: 3px solid var(--accent, #ff5a1f); }
+.php-text h3 { font: 800 32px/1.08 var(--font-display, sans-serif); letter-spacing: -.02em; margin: 10px 0 12px; color: var(--fg, #fff3e3); }
+.php-text p { font: 500 16px/1.45 var(--font-display, sans-serif); color: var(--muted, #9a8a78); margin: 0 0 12px; }
+.php-status { color: var(--fg, #fff3e3) !important; font-weight: 700 !important; }
+.php-status.ok { color: #8fe3a2 !important; }
+.php-acts { display: flex; gap: 10px; margin-top: 18px; }
+.php-acts button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 99px; border: 2px solid var(--deco, #4a3c30); font: 700 14px var(--font-display, sans-serif); color: var(--fg, #fff3e3); }
+.php-acts button:hover { border-color: var(--accent-2, #ffd23f); }
