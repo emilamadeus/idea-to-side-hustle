@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { codeApp } from '../engine/console.js';
 import { attempt, rr } from '../engine/props.js';
+import { glow, lit, floor } from '../engine/juice.js';
 
 /*
   Tip: a global CLAUDE.md (~/.claude/CLAUDE.md) holds what is true of you in every project: how you
@@ -46,27 +47,35 @@ export default {
       <div class="pin-tl label">Global CLAUDE.md</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3)">Skriv vanene dine i en<br><em>global</em> CLAUDE.md.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 700, cy: 480 });
     const tip = ctx.$('.tip');
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
 
     // the global file, drawn as a file card
     function fileCard() {
       const g = D.g(svg, { 'data-unit': '' });
-      D.p(g, rr(FX, FY, FW, FH, [12, 12, 12, 12]), '', { style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-body': '' });
-      D.p(g, rr(FX, FY, FW, 52, [12, 12, 0, 0]), '', { style: 'fill: #2a1f17; stroke: none' });
+      const base = D.g(g, { 'data-bg': '' });
+      floor(base, FX + FW / 2, FY + FH + 24, FW * 0.5);
+      D.p(base, rr(FX + 2, FY + 10, FW - 4, FH, [12, 12, 12, 12]), '', { style: 'fill: #070403; stroke: rgba(255,210,63,.25)', 'stroke-width': 2 });
+      g.rim = D.p(g, rr(FX, FY, FW, FH, [12, 12, 12, 12]), '', { style: `fill: ${lit(svg, '#241a12', { hi: 0.1, lo: 0.3 })}; stroke: #ffd23f; filter: drop-shadow(0 0 14px rgba(255,210,63,.25))`, 'stroke-width': 2.5, 'data-body': '' });
+      D.p(g, rr(FX, FY, FW, 52, [12, 12, 0, 0]), '', { style: `fill: ${lit(svg, '#3a2c20', { hi: 0.2, lo: 0.2 })}; stroke: none` });
+      D.p(g, rr(FX + 8, FY + 4, FW - 16, 18, [9, 9, 4, 4]), '', { style: 'fill: #fff; opacity: .07', 'data-bg': '' });
       D.p(g, `M${FX} ${FY + 52} H${FX + FW}`, '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2, 'data-bg': '' });
       D.text(g, FX + 22, FY + 34, '~/.claude/CLAUDE.md', 'fh', { style: 'font: 700 19px var(--font-mono); fill: var(--fg)' });
       let y = FY + 88;
+      g.lines = [];
       FILE.forEach(([head, lines]) => {
-        D.text(g, FX + 22, y, head, 'fs', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--accent-2)' });
+        g.lines.push(D.text(g, FX + 22, y, head, 'fs', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--accent-2)' }));
         y += 28;
         lines.forEach((l) => {
           // "NAME  path": the path gets its own column
           const [name, where] = l.split(/ {2,}/);
-          D.text(g, FX + 22, y, name, 'fl', { style: 'font: 400 17px var(--font-mono); fill: var(--fg)' });
-          if (where) D.text(g, FX + 172, y, where, 'fp', { style: 'font: 400 17px var(--font-mono); fill: var(--fg)' });
+          const row = D.g(g);
+          D.text(row, FX + 22, y, name, 'fl', { style: 'font: 400 17px var(--font-mono); fill: var(--fg)' });
+          if (where) D.text(row, FX + 172, y, where, 'fp', { style: 'font: 400 17px var(--font-mono); fill: var(--fg)' });
+          g.lines.push(row);
           y += 25;
         });
         y += 12;
@@ -76,10 +85,11 @@ export default {
 
     // the file is read: a pulse along the dashed link into the app
     function readPulse(tl, at, y) {
-      const dot = D.el('circle', { cx: FX + FW + 6, cy: y, r: 6, style: 'fill: var(--accent-2)', opacity: 0 }, svg);
-      tl.fromTo(dot, { opacity: 0, attr: { cx: FX + FW + 6 } }, { opacity: 1, duration: 0.15 }, at);
-      tl.to(dot, { attr: { cx: AX - 8 }, duration: 0.45, ease: 'power1.in' }, at);
-      tl.to(dot, { opacity: 0, duration: 0.15 }, at + 0.45);
+      const dot = D.el('circle', { cx: FX + FW + 6, cy: y, r: 8, style: 'fill: #fff3c4; filter: drop-shadow(0 0 8px #ffd23f) drop-shadow(0 0 3px #ffd23f)', opacity: 0, 'data-bg': '' }, svg);
+      if (P.file?.rim) tl.fromTo(P.file.rim, { filter: 'drop-shadow(0 0 26px rgba(255,210,63,.75))' }, { filter: 'drop-shadow(0 0 14px rgba(255,210,63,.25))', duration: 0.7, ease: 'power2.out', immediateRender: false }, at - 0.1);
+      tl.fromTo(dot, { opacity: 0, attr: { cx: FX + FW + 6, r: 4 } }, { opacity: 1, attr: { r: 8 }, duration: 0.12 }, at);
+      tl.to(dot, { attr: { cx: AX - 8 }, duration: 0.42, ease: 'power2.in' }, at);
+      tl.to(dot, { opacity: 0, attr: { r: 20 }, duration: 0.2 }, at + 0.42);
     }
 
     const play = (i) => {
@@ -96,9 +106,10 @@ export default {
         D.text(P.ghost, FX + FW / 2, FY + FH / 2 - 6, '~/.claude/CLAUDE.md', 'gh', { 'text-anchor': 'middle', style: 'font: 700 19px var(--font-mono); fill: var(--muted)' });
         D.text(P.ghost, FX + FW / 2, FY + FH / 2 + 26, 'finnes ikke', 'gs', { 'text-anchor': 'middle', style: 'font: 400 17px var(--font-mono); fill: var(--muted)' });
         tl.fromTo(P.ghost, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
+        tl.to(P.ghost.firstChild, { strokeDashoffset: -36, duration: 2.4, ease: 'none', repeat: 2 }, 0.7);
 
         const app = codeApp(svg, AX, AY, AW, AH, { sidebar: SB, size: 17 });
-        tl.fromTo(app.root, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.2);
+        tl.fromTo(app.root, { opacity: 0, y: 40, scale: 0.97, svgOrigin: `${AX + AW / 2} ${AY + AH}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${AX + AW / 2} ${AY + AH}`, duration: 0.8, ease: 'back.out(1.5)' }, 0.2);
         const s = app.session('hla', 'home-app-backend', 'work');
         app.show(tl, 'hla', 0.2);
         s.user(tl, 'Kameravarsler kommer ikke fram. Sjekk GA.', 0.9);
@@ -113,14 +124,17 @@ export default {
       if (i === 1) {
         // a new session, and the global file
         P.att.show(tl, 'FORSØK 2 · NY SESSION', 0);
-        tl.to([P.app.root, P.ghost], { opacity: 0, duration: 0.4 }, 0);
+        tl.to(P.app.root, { opacity: 0, y: 20, duration: 0.4, ease: 'power2.in' }, 0);
+        tl.to(P.ghost, { opacity: 0, scale: 1.04, svgOrigin: `${FX + FW / 2} ${FY + FH / 2}`, duration: 0.4 }, 0);
+        // the file appears where the ghost was: it swings down from its top edge, then its lines write in
         P.file = fileCard();
-        tl.fromTo(P.file, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
+        tl.fromTo(P.file, { opacity: 0, scaleY: 0.2, transformOrigin: '50% 0%' }, { opacity: 1, scaleY: 1, duration: 0.7, ease: 'back.out(1.7)' }, 0.4);
+        tl.fromTo(P.file.lines, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.25, stagger: 0.05, ease: 'power2.out' }, 0.75);
         P.link = D.p(svg, `M${FX + FW} ${LY} H${AX}`, '', { style: 'fill: none; stroke: var(--accent-2)', 'stroke-width': 2.5, 'stroke-dasharray': '6 6', 'data-bg': '', 'data-overlap-ok': '' });
-        tl.fromTo(P.link, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.0);
+        tl.fromTo(P.link, { opacity: 0, scaleX: 0, svgOrigin: `${FX + FW} ${LY}` }, { opacity: 1, scaleX: 1, svgOrigin: `${FX + FW} ${LY}`, duration: 0.35, ease: 'power2.out' }, 1.0);
 
         const app = codeApp(svg, AX, AY, AW, AH, { sidebar: SB, size: 17 });
-        tl.fromTo(app.root, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.4);
+        tl.fromTo(app.root, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.4);
         const s = app.session('hla', 'home-app-backend', 'work');
         app.show(tl, 'hla', 0.4);
         readPulse(tl, 1.1, LY);
@@ -140,11 +154,15 @@ export default {
         more.forEach(([key, name], k) => {
           const s = app.session(key, name, 'work');
           const at = 0.3 + k * 1.4;
-          tl.fromTo(s.row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35 }, at);
+          tl.fromTo(s.row, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.45, ease: 'back.out(2)' }, at);
           app.show(tl, key, at + 0.2);
           readPulse(tl, at + 0.3, LY);
           s.tool(tl, 'Leser', '~/.claude/CLAUDE.md', 'svar · vaner · 4 prosjekter', at + 0.7, { tone: '#ffd23f' });
           s.state(tl, 'done', at + 1.1);
+          const bx = AX + 28, by = AY + 107 + (k + 1) * 58;
+          const ring = D.el('circle', { cx: bx, cy: by, r: 12, style: 'fill: none; stroke: #8fe3a2', 'stroke-width': 4, opacity: 0, 'data-bg': '' }, svg);
+          tl.fromTo(ring, { opacity: 1, attr: { r: 10 } }, { opacity: 0, attr: { r: 46 }, duration: 0.6, ease: 'power2.out', immediateRender: false }, at + 1.1);
+          tl.fromTo(s.row, { scale: 1.08, svgOrigin: `${bx} ${by}` }, { scale: 1, svgOrigin: `${bx} ${by}`, duration: 0.5, ease: 'elastic.out(1, 0.45)', immediateRender: false }, at + 1.1);
         });
         ctx.dim(tl, [P.app.sessions.hla.row], 0.3);
       }

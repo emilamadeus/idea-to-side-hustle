@@ -68,6 +68,55 @@ css.textContent = `
   @media (prefers-reduced-motion: reduce) { .pl, .pl * { animation: none !important; } }
 `;
 document.head.append(css);
+// the premium layer: a warm pool of light behind the card, a springy staggered entrance, depth on the
+// numbers, glossy controls (the kit itself is in index.html)
+const cssP = document.createElement('style');
+cssP.textContent = `
+  .pl { background: radial-gradient(95% 50% at 50% 106%, rgba(255,90,31,.32), transparent 70%), radial-gradient(80% 40% at 50% 40%, rgba(255,150,60,.08), transparent 70%),
+    radial-gradient(120% 70% at 50% 50%, transparent 60%, rgba(0,0,0,.45)), #16100b; animation: pl-in .5s var(--spring) both; }
+  @keyframes pl-in { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+  .pl > * { animation: pl-kid .6s var(--spring) both; }
+  .pl > :nth-child(2) { animation-delay: .06s; } .pl > :nth-child(3) { animation-delay: .12s; } .pl > :nth-child(4) { animation-delay: .18s; }
+  .pl > :nth-child(5) { animation-delay: .24s; } .pl > :nth-child(n+6) { animation-delay: .3s; }
+  @keyframes pl-kid { from { opacity: 0; transform: translateY(18px); } }
+  .pl.out { transition: opacity .4s, transform .45s cubic-bezier(.5,0,.75,0); opacity: 0; transform: translateY(-14px) scale(.96); }
+  .pl h2 { padding-bottom: .04em; }
+  .pl h2.vd-gold { line-height: 1.08; padding-right: .05em; }
+  .pl-big { display: inline-block; align-self: flex-start; padding: 0 .06em .06em 0; text-shadow: none; }
+  .pl-big small { -webkit-text-fill-color: #c9ad92; }
+  .pl-big.vd-gold { filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 4px 0 #8a3208) drop-shadow(0 2px 0 #1a0d07) drop-shadow(0 0 30px rgba(255,120,40,.55)); }
+  .pl-big.tick { animation: pl-tick .22s var(--spring); }
+  @keyframes pl-tick { 40% { transform: translateY(-3px) scale(1.05); } }
+  .pl-go { min-height: 62px; }
+  /* the slider: a lit, glossy rail and a cream knob with a base */
+  .pl-range { height: 52px; }
+  .pl-range::-webkit-slider-runnable-track { height: 14px; background: linear-gradient(180deg, rgba(255,255,255,.4), transparent 45%), linear-gradient(90deg, #ffd23f, #ff9a2e 50%, #ff5a1f);
+    box-shadow: inset 0 0 0 2px rgba(26,18,12,.55), 0 3px 0 #5e2208, 0 0 24px -4px rgba(255,120,40,.6); }
+  .pl-range::-webkit-slider-thumb { width: 44px; height: 44px; margin-top: -15px; background: radial-gradient(circle at 38% 30%, #fff, #fff3e3 40%, #e6cba8);
+    border: 3px solid #1a120c; box-shadow: inset 0 -3px 0 rgba(120,80,40,.35), 0 5px 0 #1a120c, 0 10px 22px rgba(0,0,0,.6); transition: transform .2s var(--spring); }
+  .pl-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .pl-sent { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 7px 13px 7px 10px; border-radius: 99px; font: 700 13px 'Bricolage Grotesque', sans-serif; color: #c9f5d3;
+    background: linear-gradient(180deg, rgba(143,227,162,.2), rgba(20,40,26,.5)); box-shadow: inset 0 1px 0 rgba(200,255,215,.3), 0 0 0 1.5px rgba(143,227,162,.35); }
+  .pl-sent[hidden] { display: none; }
+  .pl > .vd-pop, .pl-sheet > .vd-pop { animation: vd-pop .5s var(--spring) both; }
+  .pl > .vd-bump, .pl-row .vd-bump { animation: vd-bump .38s var(--spring); }
+  .pl-sent i { width: 8px; height: 8px; border-radius: 50%; background: #8fe3a2; box-shadow: 0 0 10px #8fe3a2; }
+  /* heal: the count as a glossy chip, the page on a slab */
+  .pl-count { padding: 6px 12px; border-radius: 99px; background: linear-gradient(180deg, rgba(255,220,120,.18), rgba(40,26,10,.8)); box-shadow: inset 0 1px 0 rgba(255,236,190,.35), 0 0 0 1.5px rgba(255,210,63,.4), 0 3px 0 #0a0603; display: inline-block; }
+  .pl-page > svg:first-child { filter: drop-shadow(0 8px 0 rgba(6,3,2,.8)) drop-shadow(0 24px 40px rgba(0,0,0,.6)); }
+  .pl-msg { transition: color .2s; }
+  /* clicker: a big glossy button on a base, that sinks */
+  .pl-remote { position: relative; isolation: isolate; text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    background: radial-gradient(circle at 40% 28%, #ffe0b0 0, #ffb25e 18%, #ff6a24 55%, #c23d0e 100%);
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.45), inset 0 -8px 16px rgba(120,30,0,.45), 0 12px 0 #7a2406, 0 15px 0 rgba(0,0,0,.4), 0 0 0 12px rgba(255,90,31,.14), 0 0 90px 12px rgba(255,90,31,.45);
+    animation: pl-breath 1.8s ease-in-out infinite; transition: transform .12s var(--spring), box-shadow .12s; }
+  .pl-remote::before { content: ''; position: absolute; z-index: -1; left: 16%; right: 16%; top: 6%; height: 34%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0)); }
+  @keyframes pl-breath { 50% { box-shadow: inset 0 4px 0 rgba(255,255,255,.45), inset 0 -8px 16px rgba(120,30,0,.45), 0 12px 0 #7a2406, 0 15px 0 rgba(0,0,0,.4), 0 0 0 22px rgba(255,90,31,.08), 0 0 120px 22px rgba(255,90,31,.55); } }
+  .pl-remote:active:not(:disabled), .pl-remote:disabled { transform: translateY(10px); animation: none;
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.35), inset 0 -6px 14px rgba(120,30,0,.45), 0 2px 0 #7a2406, 0 4px 0 rgba(0,0,0,.4), 0 0 60px 4px rgba(255,90,31,.35); }
+  .pl-remote:disabled { filter: saturate(.8); }
+`;
+document.head.append(cssP);
 
 let card = null, kind = null;
 const WAKE = { price: 'Sett prisen', heal: 'Ring rundt feilen', clicker: 'Fjernkontrollen' };
@@ -90,10 +139,13 @@ function close(now) {
   if (now) { c.remove(); return; }
   c.classList.add('out'); setTimeout(() => c.remove(), 450);
 }
-function finish(html, ms = 3200) {
+function finish(html, ms = 3200, burst = false) {
   if (!card) return;
   const c = card;
   c.innerHTML = html;
+  c.classList.remove('heal', 'pick', 'frame');
+  c.querySelectorAll('h2, .pl-big').forEach((n) => n.classList.add('vd-gold'));
+  if (burst) setTimeout(() => { if (card === c) window.vedBurst?.(c.querySelector('.pl-big, h2'), { n: 32, coins: 7, spread: 1.3 }); }, 380);
   clearInterval(c._timer);
   setTimeout(() => { if (card === c) close(); }, ms);
 }
@@ -103,24 +155,42 @@ function priceOpen(m) {
   const start = m.mine ?? m.price ?? 129;
   const c = open('price', `<p class="pl-eye">Dere setter prisen</p>
     <h2>Hva ville du betalt for en sekk ved, levert på døra?</h2>
-    <div class="pl-big"><span>${start}</span><small>kr</small></div>
+    <div class="pl-big vd-gold"><span>${start}</span><small>kr</small></div>
     <input class="pl-range" type="range" min="50" max="300" step="10" value="${start}" aria-label="Pris i kroner">
     <div class="pl-scale"><span>50</span><span>300</span></div>
-    <p>Medianen av svarene deres blir prisen i butikken.</p>`);
-  const r = $('.pl-range', c), out = $('.pl-big span', c);
+    <p>Medianen av svarene deres blir prisen i butikken.</p>
+    <span class="pl-sent" hidden><i></i>Telt med</span>`);
+  const r = $('.pl-range', c), out = $('.pl-big span', c), big = $('.pl-big', c), sent = $('.pl-sent', c);
   let last = 0, pending = null;
-  const push = () => { pending = null; last = Date.now(); send({ type: 'price', kr: Number(r.value) }); };
+  // every value is counted as it is sent: the chip says so, with a pop the first time
+  const born = Date.now();
+  const counted = () => { if (!sent.hidden) return; setTimeout(() => { if (sent.hidden) { sent.hidden = false; window.vedPop?.(sent); } }, Math.max(0, 700 - (Date.now() - born))); };
+  const push = () => { pending = null; last = Date.now(); if (send({ type: 'price', kr: Number(r.value) })) counted(); };
   r.addEventListener('input', () => {
     out.textContent = r.value;
+    big.classList.remove('tick'); void big.offsetWidth; big.classList.add('tick');
+    buzz(4);
     if (Date.now() - last > 160) push(); else if (!pending) pending = setTimeout(push, 160);
   });
   if (m.mine == null) push();   // everyone starts counted at the default
 }
 function priceSet(m) {
   if (kind !== 'price') return;
-  finish(`<p class="pl-eye">Prisen er satt</p><h2>Salens pris</h2><div class="pl-big">${m.price}<small>kr</small></div>
+  finish(`<p class="pl-eye">Prisen er satt</p><h2>Salens pris</h2><div class="pl-big"><span>${m.mine ?? m.price}</span><small>kr</small></div>
     <p>${m.mine != null ? `Du sa ${m.mine} kr.` : ''}</p>`, 4200);
   buzz([40, 60, 40]);
+  // the number rolls from your answer to the room's price, then lands with a burst
+  const c = card, out = c && $('.pl-big span', c), from = m.mine ?? m.price, to = m.price;
+  if (!out) return;
+  const t0 = performance.now() + 450, dur = from === to ? 1 : 900;
+  const roll = (now) => {
+    if (card !== c) return;
+    const k = dur ? Math.max(0, Math.min(1, (now - t0) / dur)) : 1, e = 1 - (1 - k) ** 3;
+    out.textContent = Math.round((from + (to - from) * e) / 10) * 10 || to;
+    if (k < 1) requestAnimationFrame(roll);
+    else { out.textContent = to; window.vedPop?.($('.pl-big', c), { bump: true }); window.vedBurst?.($('.pl-big', c), { n: 30, coins: 8, spread: 1.2 }); }
+  };
+  requestAnimationFrame(roll);
 }
 
 // ---------- heal ----------
@@ -187,8 +257,8 @@ const say = (text, cls = '') => { if (!H) return; H.msg.textContent = text; H.ms
 function healOk(m) {
   if (kind !== 'heal' || !H) return;
   const el = H.pending; H.pending = null;
-  if (el) el.setAttribute('class', 'hit');
-  healApply(m.bug); healCount();
+  if (el) { el.setAttribute('class', 'hit'); window.vedBurst?.(el, { n: 20, coins: 4, colors: ['#8fe3a2', '#ffd23f', '#fff3e3', '#c9f5d3'] }); }
+  healApply(m.bug); healCount(); window.vedPop?.(H.count, { bump: true }); window.vedPop?.(H.msg, { bump: true });
   say(m.rank === 1 ? `Først! ${(m.ms / 1000).toFixed(1).replace('.', ',')} s` : `Funnet! Nummer ${m.rank}.`, 'ok');
   buzz([30, 40, 90]);
 }
@@ -201,12 +271,12 @@ function healMiss(m) {
 }
 function healFix(m) {
   if (kind !== 'heal' || !H || H.fixed.has(m.bug)) return;
-  healApply(m.bug); healCount();
+  healApply(m.bug); healCount(); window.vedPop?.(H.count, { bump: true });
   say(`${m.by} fant en feil.`);
 }
 function healDone() {
   if (kind !== 'heal') return;
-  setTimeout(() => { H = null; finish('<p class="pl-eye">Ring rundt feilen</p><h2>Alle fem er funnet.</h2><p>Se opp på skjermen.</p>', 4200); }, 1400);
+  setTimeout(() => { H = null; finish('<p class="pl-eye">Ring rundt feilen</p><h2>Alle fem er funnet.</h2><p>Se opp på skjermen.</p>', 4200, true); }, 1400);
 }
 
 // ---------- clicker ----------
@@ -215,7 +285,7 @@ function clicker() {
     <h2>Du styrer presentasjonen nå.</h2><p>Ett trykk. Du bestemmer når.</p>
     <button class="pl-remote" type="button">Neste</button>`);
   buzz([80, 60, 80, 60, 200]);
-  $('.pl-remote', c).addEventListener('click', (e) => { e.currentTarget.disabled = true; send({ type: 'clicker-next' }); buzz(30); }, { once: true });
+  $('.pl-remote', c).addEventListener('click', (e) => { const b = e.currentTarget; b.disabled = true; send({ type: 'clicker-next' }); buzz(30); window.vedBurst?.(b, { n: 26, coins: 5, spread: 1.3 }); }, { once: true });
 }
 
 // ---------- react ----------
@@ -232,22 +302,30 @@ function reactOpen(m) {
     c.querySelectorAll('.pl-reacts button').forEach((x) => x.classList.toggle('on', x === btn));
     send({ type: 'react', b: btn.dataset.k });
     $('.pl-msg', c).textContent = 'Sendt. Se opp på skjermen.';
+    $('.pl-msg', c).classList.add('ok'); window.vedPop?.($('.pl-msg', c), { bump: true });
+    window.vedBurst?.(btn, { n: 18, coins: 3, spread: .9 });
     buzz(25);
   }));
 }
 const css3 = document.createElement('style');
 css3.textContent = `
   .pl-from { display: flex; align-items: center; gap: 12px; }
-  .pl-from i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 18px 'Bricolage Grotesque', sans-serif;
-    font-style: normal; color: #1a0d07; background: linear-gradient(180deg, #ffd23f, #ff9a3d); }
+  .pl-from i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 800 19px 'Bricolage Grotesque', sans-serif;
+    font-style: normal; color: #1a0d07; background: radial-gradient(circle at 36% 28%, #fff6cf, #ffd23f 45%, #ff9a3d); box-shadow: inset 0 -3px 0 rgba(140,60,0,.35), inset 0 2px 0 rgba(255,255,255,.6), 0 4px 0 #1a120c, 0 0 20px rgba(255,190,60,.45); }
   .pl-from b { font: 800 19px 'Bricolage Grotesque', sans-serif; }
-  .pl-bubble { white-space: pre-line; padding: 16px 18px; border-radius: 6px 20px 20px 20px; background: #2a1f17; border: 1.5px solid rgba(255,190,120,.25);
-    font: 600 18px/1.4 'Bricolage Grotesque', sans-serif; color: #fff3e3; }
+  .pl-bubble { white-space: pre-line; padding: 17px 19px; border-radius: 6px 22px 22px 22px; background: linear-gradient(180deg, rgba(255,214,170,.14), rgba(44,30,20,.95) 40%, #2a1f17);
+    box-shadow: inset 0 1.5px 0 rgba(255,236,214,.3), 0 0 0 1.5px rgba(255,190,120,.28), 0 6px 0 -1px rgba(6,3,2,.7), 0 20px 40px -18px #000;
+    font: 600 18px/1.4 'Bricolage Grotesque', sans-serif; color: #fff3e3; transform-origin: 0 0; }
   .pl-reacts { display: flex; gap: 14px; justify-content: center; margin-top: 6px; }
-  .pl-reacts button { width: 86px; height: 86px; border-radius: 50%; border: 2px solid rgba(255,190,120,.3); background: #241a13; font-size: 40px; cursor: pointer;
-    touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s, box-shadow .2s, border-color .2s; }
-  .pl-reacts button:active { transform: scale(.92); }
-  .pl-reacts button.on { border-color: #ffd23f; box-shadow: 0 0 0 6px rgba(255,210,63,.18), 0 0 40px rgba(255,210,63,.35); }
+  .pl-reacts { gap: 18px; margin-top: 10px; }
+  .pl-reacts button { position: relative; width: 90px; height: 90px; border-radius: 50%; border: 0; font-size: 42px; cursor: pointer;
+    background: radial-gradient(circle at 40% 28%, rgba(255,226,190,.28), rgba(56,38,26,.95) 55%, #1c140e);
+    box-shadow: inset 0 2px 0 rgba(255,236,214,.35), inset 0 0 0 2px rgba(255,190,120,.25), 0 7px 0 #0c0704, 0 9px 0 rgba(0,0,0,.35), 0 18px 30px -12px #000;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .14s var(--spring), box-shadow .2s; }
+  .pl-reacts button:active { transform: translateY(6px); box-shadow: inset 0 2px 0 rgba(255,236,214,.35), inset 0 0 0 2px rgba(255,190,120,.25), 0 1px 0 #0c0704, 0 2px 0 rgba(0,0,0,.35); transition-duration: .05s; }
+  .pl-reacts button.on { transform: translateY(-3px) scale(1.06); background: radial-gradient(circle at 40% 28%, rgba(255,246,200,.5), rgba(120,84,20,.95) 55%, #3a2a0c);
+    box-shadow: inset 0 2px 0 rgba(255,250,220,.6), inset 0 0 0 2.5px #ffd23f, 0 7px 0 #5a3a06, 0 9px 0 rgba(0,0,0,.35), 0 0 0 7px rgba(255,210,63,.16), 0 0 44px rgba(255,210,63,.45); }
+  .pl-reacts button.on:active { transform: translateY(5px); }
 `;
 document.head.append(css3);
 
@@ -264,6 +342,8 @@ function pickOpen(m) {
     c.querySelectorAll('.pl-picks button').forEach((x) => x.classList.toggle('on', x === btn));
     send({ type: 'pick', b: btn.dataset.k });
     $('.pl-msg', c).textContent = 'Valgt. Se opp på skjermen.';
+    $('.pl-msg', c).classList.add('ok'); window.vedPop?.($('.pl-msg', c), { bump: true });
+    window.vedBurst?.(btn, { n: 16, coins: 3, spread: .8 });
     buzz(25);
   }));
 }
@@ -271,9 +351,17 @@ const cssPick = document.createElement('style');
 cssPick.textContent = `
   .pl.pick { justify-content: flex-start; }
   .pl-picks { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; align-content: start; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
-  .pl-picks button { text-align: left; padding: 13px 16px; border-radius: 14px; border: 2px solid rgba(255,190,120,.22); background: #241a13; color: #fff3e3;
-    font: 700 16px/1.25 'Bricolage Grotesque', sans-serif; cursor: pointer; touch-action: manipulation; transition: border-color .2s, box-shadow .2s, background .2s; }
-  .pl-picks button.on { border-color: #ffd23f; background: #2e2412; box-shadow: 0 0 0 5px rgba(255,210,63,.16); }
+  .pl-picks { gap: 10px; padding: 4px 4px 12px; }
+  .pl-picks button { position: relative; text-align: left; padding: 14px 44px 14px 16px; border-radius: 16px; border: 0; color: #fff3e3;
+    background: linear-gradient(180deg, rgba(255,214,170,.1), rgba(40,28,19,.95) 50%, #241a13);
+    box-shadow: inset 0 1.5px 0 rgba(255,236,214,.25), inset 0 0 0 1.5px rgba(255,190,120,.2), 0 5px 0 #0c0704, 0 12px 20px -14px #000;
+    font: 700 16px/1.25 'Bricolage Grotesque', sans-serif; cursor: pointer; touch-action: manipulation; transition: transform .14s var(--spring), box-shadow .2s, background .2s; }
+  .pl-picks button:active { transform: translateY(4px); box-shadow: inset 0 1.5px 0 rgba(255,236,214,.25), inset 0 0 0 1.5px rgba(255,190,120,.2), 0 1px 0 #0c0704; transition-duration: .05s; }
+  .pl-picks button::after { content: ''; position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(255,190,120,.35), inset 0 2px 4px rgba(0,0,0,.5); transition: all .3s var(--spring); }
+  .pl-picks button.on { background: linear-gradient(180deg, rgba(255,230,140,.22), rgba(66,48,16,.96) 50%, #2e2412);
+    box-shadow: inset 0 1.5px 0 rgba(255,246,200,.45), inset 0 0 0 2px #ffd23f, 0 5px 0 #4a3206, 0 0 0 5px rgba(255,210,63,.14), 0 12px 24px -10px rgba(255,190,40,.4); }
+  .pl-picks button.on::after { background: radial-gradient(circle at 36% 30%, #fff6cf, #ffd23f 50%, #e88a0c); box-shadow: inset 0 -2px 0 rgba(120,60,0,.4), 0 0 12px rgba(255,210,63,.7); transform: scale(1.1); }
 `;
 document.head.append(cssPick);
 
@@ -323,13 +411,16 @@ css2.textContent = `
   .pl-stack.out { transition: opacity .4s; opacity: 0; }
   @keyframes pl-fade { from { opacity: 0; } }
   .pl-sheet { width: 100%; padding: 26px 22px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 12px; color: #fff3e3;
-    background: #1d1510; border-top: 2px solid rgba(255,190,120,.35); border-radius: 26px 26px 0 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-    animation: pl-up .5s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes pl-up { from { transform: translateY(40px); opacity: 0; } }
+    background: linear-gradient(180deg, rgba(255,196,140,.12), transparent 30%), #1d1510; box-shadow: inset 0 1.5px 0 rgba(255,236,214,.36), 0 0 0 1.5px rgba(255,170,90,.3), 0 -20px 60px -20px rgba(0,0,0,.8);
+    border-radius: 28px 28px 0 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    animation: pl-up .6s var(--spring) both; }
+  @keyframes pl-up { from { transform: translateY(70px); opacity: 0; } }
+  .pl-sheet > * { animation: pl-kid .6s var(--spring) both; }
+  .pl-sheet > :nth-child(3) { animation-delay: .08s; } .pl-sheet > :nth-child(4) { animation-delay: .14s; } .pl-sheet > :nth-child(5) { animation-delay: .2s; } .pl-sheet > :nth-child(6) { animation-delay: .26s; }
   .pl-sheet .pl-eye { margin: 0; }
   .pl-sheet h3 { margin: 0 0 4px; font: 800 30px/1 'Bricolage Grotesque', sans-serif; letter-spacing: -.03em; }
-  .pl-sheet .pl-svc { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; border-radius: 14px; text-decoration: none; color: inherit;
-    background: #241a13; border: 1.5px solid rgba(255,190,120,.25); }
+  .pl-sheet .pl-svc { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; border-radius: 16px; text-decoration: none; color: inherit;
+    background: linear-gradient(180deg, rgba(255,214,170,.1), #241a13 60%); box-shadow: inset 0 1.5px 0 rgba(255,236,214,.24), inset 0 0 0 1.5px rgba(255,190,120,.2), 0 5px 0 #0c0704; }
   .pl-sheet .pl-svc b { font: 800 19px 'Bricolage Grotesque', sans-serif; }
   .pl-sheet .pl-svc span { grid-column: 1; color: #c9ad92; font-size: 14px; }
   .pl-sheet .pl-svc i { grid-row: 1 / 3; grid-column: 2; align-self: center; font: 700 12px 'Space Mono', monospace; color: #ffd23f; font-style: normal; }
@@ -361,9 +452,10 @@ const handle = (m) => {
   if (m.type === 'pick-end' && kind === 'pick') {
     // the round is over: the pick stays on the phone a while, as the thing to try tomorrow
     const on = card?.querySelector('.pl-picks button.on');
-    if (on) finish(`<p class="pl-eye">Ditt grep</p><h2>${esc(on.textContent)}</h2><p>Prøv det i morgen.</p>`, 20000); else close();
+    if (on) finish(`<p class="pl-eye">Ditt grep</p><h2>${esc(on.textContent)}</h2><p>Prøv det i morgen.</p>`, 20000, true); else close();
   }
-  if (m.type === 'clicker-done') finish('<p class="pl-eye">Fjernkontrollen</p><h2>Takk!</h2><p>Se opp på skjermen.</p>', 2400);
+  // the press is seen sinking first, then the thanks
+  if (m.type === 'clicker-done') setTimeout(() => { if (kind === 'clicker') finish('<p class="pl-eye">Fjernkontrollen</p><h2>Takk!</h2><p>Se opp på skjermen.</p>', 2400, true); }, 520);
   if (m.type === 'clicker-end' && kind === 'clicker') close();
   if (m.type === 'room-reset' || m.type === 'reset') close(true);
 };

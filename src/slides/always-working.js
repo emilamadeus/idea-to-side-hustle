@@ -3,6 +3,8 @@ import { phones } from '../engine/relay.js';
 import * as D from '../engine/draw.js';
 import { speech as sharedSpeech } from '../engine/props.js';
 import { figure, lyingHead, PALETTE } from '../engine/characters.js';
+import { relayState } from '../engine/relay.js';
+import { glow, lit } from '../engine/juice.js';
 
 /*
   Humor: with AI sessions that notify you, you are always (a little) at work.
@@ -16,6 +18,8 @@ import { figure, lyingHead, PALETTE } from '../engine/characters.js';
   Layout zones (svg units):
     tip                 x  80–520, y 118–245
     clock               centre (200, 410), r 80; label y 525
+    room                one small phone per person who joined, x 110–490, y 552–580: they buzz and
+                        light up in a wave when the scene's phone buzzes (the room got it too)
     attention ring      centre (200, 680), r 58; labels x 290–480
     notification        x 560–900, y 165–380   (bubble, reply, chip)
     scene               x 560–1470, y 165–775
@@ -100,6 +104,7 @@ export default {
       <div class="pin-tl label">Bivirkning</div>
       <h2 class="tip aw-tip">Du er alltid<br><em>litt</em> på jobb.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1000, cy: 470 });
     const night = ctx.$('.aw-night');
     // the bedroom window's snow: whichever flakes the night scene drew last
     let snowFlakes = [];
@@ -172,19 +177,23 @@ export default {
       const [tx, ty] = tailTo || [h.px + 12, h.py];
       D.p(grp, `M${tx} ${ty} L${x + w / 2} ${y + PH.h}`, 'dash', { opacity: 0.7 });
       // body, screen, notch, clock
-      D.el('rect', { x, y, width: w, height: PH.h, rx: 30, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 3, 'data-body': '' }, grp);
-      D.el('rect', { x: x + 10, y: y + 10, width: w - 20, height: PH.h - 20, rx: 22, style: 'fill: #1c140e' }, grp);
+      D.el('rect', { x: x + 4, y: y + 8, width: w, height: PH.h, rx: 30, style: 'fill: #000; opacity: .5' }, grp);
+      D.el('rect', { x, y, width: w, height: PH.h, rx: 30, style: 'fill: #0f0a07; stroke: var(--deco); filter: drop-shadow(0 0 18px rgba(185,210,255,.22))', 'stroke-width': 3, 'data-body': '' }, grp);
+      D.el('rect', { x: x + 10, y: y + 10, width: w - 20, height: PH.h - 20, rx: 22, style: `fill: ${lit(svg, '#241a12', { hi: 0.1, lo: 0.25 })}` }, grp);
+      D.el('rect', { x: x + 16, y: y + 14, width: w - 32, height: 40, rx: 16, style: 'fill: #fff; opacity: .05' }, grp); // glass
       D.el('rect', { x: x + w / 2 - 34, y: y + 16, width: 68, height: 14, rx: 7, style: 'fill: #0f0a07' }, grp);
       D.text(grp, x + 28, y + 30, s.time ?? '', 'st', { style: 'font: 700 14px var(--font-mono); fill: var(--fg)' });
       // notification card
       const cx = x + 20, cy = y + 44, cw = w - 40, ch = 38 + lines.length * 24;
-      D.el('rect', { x: cx, y: cy, width: cw, height: ch, rx: 16, style: 'fill: #30251c' }, grp);
+      D.el('rect', { x: cx, y: cy + 3, width: cw, height: ch, rx: 16, style: 'fill: #000; opacity: .35' }, grp);
+      D.el('rect', { x: cx, y: cy, width: cw, height: ch, rx: 16, style: `fill: ${lit(svg, '#3a2c20', { hi: 0.15, lo: 0.2 })}` }, grp);
       D.text(grp, cx + 14, cy + 22, 'CLAUDE', 'lbl', { style: 'font: 700 12px var(--font-mono); letter-spacing: .14em; fill: var(--accent)' });
       lines.forEach((l, i) => D.text(grp, cx + 14, cy + 46 + i * 24, l, 'msg', { style: 'font: 600 18px var(--font-display); fill: var(--fg)' }));
       // his reply, as a chat bubble on the same screen
       const rw = s.reply.length * 12 + 34, ry = cy + ch + 10;
       const reply = D.g(unit);
-      D.el('rect', { x: cx + cw - rw, y: ry, width: rw, height: 34, rx: 12, style: 'fill: var(--accent)' }, reply);
+      D.el('rect', { x: cx + cw - rw, y: ry + 3, width: rw, height: 34, rx: 12, style: 'fill: #7a2a08' }, reply);
+      D.el('rect', { x: cx + cw - rw, y: ry, width: rw, height: 34, rx: 12, style: `fill: ${lit(svg, '#ff5a1f', { hi: 0.4, lo: 0.25 })}` }, reply);
       D.text(reply, cx + cw - rw / 2, ry + 23, s.reply, 'rep', { 'text-anchor': 'middle', style: 'font: 800 19px var(--font-display); fill: #1a0d05' });
       const chip = D.text(unit, x + w / 2, y + PH.h - 22, '→ NESTE OPPGAVE STARTET', 'chip', { 'text-anchor': 'middle', style: 'font: 700 12px var(--font-mono); letter-spacing: .06em; fill: var(--accent-2)' });
       return { grp, reply, chip };
@@ -530,13 +539,17 @@ export default {
     const CX = 200, CY = 410, R = 80;
     function clock() {
       const grp = D.g(svg);
+      const face = D.g(grp, { 'data-bg': '' });
+      D.el('circle', { cx: CX + 3, cy: CY + 7, r: R + 4, style: 'fill: #000; opacity: .45' }, face);
+      D.el('circle', { cx: CX, cy: CY, r: R, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.18, lo: 0.3 })}` }, face);
+      D.el('ellipse', { cx: CX - 18, cy: CY - 40, rx: 44, ry: 18, transform: `rotate(-20 ${CX - 18} ${CY - 40})`, style: 'fill: #fff; opacity: .06' }, face);
       D.p(grp, `M${CX - R} ${CY} a${R} ${R} 0 1 0 ${R * 2} 0 a${R} ${R} 0 1 0 ${-R * 2} 0`);
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2, r1 = R - (k % 3 ? 8 : 16), r2 = R - 3;
         D.p(grp, `M${CX + Math.sin(a) * r1} ${CY - Math.cos(a) * r1} L${CX + Math.sin(a) * r2} ${CY - Math.cos(a) * r2}`, k % 3 ? 'thin' : 'ln');
       }
-      const hour = D.p(grp, `M${CX} ${CY + 8} V${CY - R * 0.5}`, 'ln', { 'stroke-width': 6 });
-      const minute = D.p(grp, `M${CX} ${CY + 10} V${CY - R * 0.8}`, 'acc');
+      const hour = D.p(grp, `M${CX} ${CY + 8} V${CY - R * 0.5}`, 'ln', { 'stroke-width': 6, style: 'filter: drop-shadow(2px 3px 0 rgba(0,0,0,.5))' });
+      const minute = D.p(grp, `M${CX} ${CY + 10} V${CY - R * 0.8}`, 'acc', { style: 'filter: drop-shadow(2px 3px 0 rgba(0,0,0,.5))' });
       D.el('circle', { cx: CX, cy: CY, r: 5, class: 'fill-acc' }, grp);
       const label = D.text(grp, CX, CY + R + 40, '', 'clk', { 'text-anchor': 'middle', style: 'font: 400 21px var(--font-mono); fill: var(--fg); letter-spacing: .04em' });
       return { grp, hour, minute, label };
@@ -548,13 +561,41 @@ export default {
     const AX = 200, AY = 680, AR = 58, C = 2 * Math.PI * AR;
     function attention() {
       const grp = D.g(svg, { 'data-unit': '' });
+      D.el('circle', { cx: AX, cy: AY + 4, r: AR, fill: 'none', style: 'stroke: #000; opacity: .45', 'stroke-width': 16 }, grp);
       D.el('circle', { cx: AX, cy: AY, r: AR, fill: 'none', style: 'stroke: var(--fg)', 'stroke-width': 16, opacity: 0.85 }, grp);
-      const work = D.el('circle', { cx: AX, cy: AY, r: AR, fill: 'none', style: 'stroke: var(--accent)', 'stroke-width': 16, 'stroke-dasharray': `${C} ${C}`, 'stroke-dashoffset': C, transform: `rotate(-90 ${AX} ${AY})` }, grp);
+      const work = D.el('circle', { cx: AX, cy: AY, r: AR, fill: 'none', style: 'stroke: var(--accent); filter: drop-shadow(0 0 8px rgba(255,90,31,.55))', 'stroke-width': 16, 'stroke-dasharray': `${C} ${C}`, 'stroke-dashoffset': C, transform: `rotate(-90 ${AX} ${AY})` }, grp);
       const here = D.text(svg, 290, 668, '', 'att', { style: 'font: 700 20px var(--font-mono); fill: var(--fg); letter-spacing: .06em' });
       const job = D.text(svg, 290, 700, '', 'att', { style: 'font: 700 20px var(--font-mono); fill: var(--accent); letter-spacing: .06em' });
       const lbl = D.text(svg, 120, 600, 'OPPMERKSOMHET', 'att', { style: 'font: 400 15px var(--font-mono); fill: var(--muted); letter-spacing: .14em' });
       return { grp, work, here, job, lbl, v: 0 };
     }
+    // the room: one small phone per person who joined, in join order; they buzz with the scene
+    const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
+    function room() {
+      const people = (relayState.people || []).slice().sort((a, b) => a.n - b.n).slice(0, 16);
+      if (!people.length) return null;
+      const grp = D.g(svg, { 'data-bg': '' });
+      const pitch = Math.min(24, 380 / people.length);
+      const phones = people.map((p, k) => {
+        const x = 110 + k * pitch, y = 552;
+        const ph = D.g(grp);
+        D.el('rect', { x: x + 1, y: y + 3, width: 14, height: 25, rx: 3, style: 'fill: #000; opacity: .45' }, ph);
+        D.el('rect', { x, y, width: 14, height: 25, rx: 3, style: 'fill: #0f0a07; stroke: var(--deco); stroke-width: 2' }, ph);
+        const scr = D.el('rect', { x: x + 2.5, y: y + 3, width: 9, height: 19, rx: 1.5, style: `fill: ${DOT[(p.n - 1) % DOT.length]}`, opacity: 0.2 }, ph);
+        return { ph, scr };
+      });
+      return { grp, phones };
+    }
+    const roomBuzz = (tl, at) => {
+      if (!P.room) return;
+      P.room.phones.forEach(({ ph, scr }, k) => {
+        const t = at + k * 0.05;
+        tl.to(scr, { opacity: 1, duration: 0.15 }, t);
+        tl.fromTo(ph, { x: -2 }, { x: 2, duration: 0.05, repeat: 5, yoyo: true, immediateRender: false, clearProps: 'x' }, t);
+        tl.to(scr, { opacity: 0.2, duration: 0.8, ease: 'power1.in' }, t + 1.6);
+      });
+    };
+
     // A repeat interruption inside an existing scene: clock moves on, phone buzzes, new message, reply.
     const interruption = (tl, h, root, s, base, tailTo) => {
       const old = P.notif;
@@ -566,6 +607,7 @@ export default {
       tl.to(night, { opacity: s.night, duration: 1.2 }, 0.1);
       setAttention(tl, 1, 0.3);
       tl.call(() => phones({ text: s.msg }, liveNow), null, base);
+      roomBuzz(tl, base);
       tl.to(h.arcs, { opacity: 1, duration: 0.12, yoyo: true, repeat: 5 }, base);
       tl.to(h.screen, { opacity: 1, duration: 0.2 }, base);
       tl.to(h.glow, { opacity: 1, duration: 0.5 }, base + 0.05);
@@ -580,12 +622,13 @@ export default {
     const setAttention = (tl, hereFrac, at) => {
       const a = P.att, s = { v: a.v };
       tl.to(s, {
-        v: 1 - hereFrac, duration: 0.9, ease: 'power2.inOut',
+        v: 1 - hereFrac, duration: 1.0, ease: 'back.out(1.6)',
         onUpdate: () => {
           a.v = s.v;
-          a.work.setAttribute('stroke-dashoffset', C * (1 - s.v));
-          a.here.textContent = `HER  ${Math.round((1 - s.v) * 100)} %`;
-          a.job.textContent = `JOBB ${Math.round(s.v * 100)} %`;
+          a.work.setAttribute('stroke-dashoffset', C * (1 - Math.min(1, Math.max(0, s.v))));
+          const v = Math.min(1, Math.max(0, s.v));
+          a.here.textContent = `HER  ${Math.round((1 - v) * 100)} %`;
+          a.job.textContent = `JOBB ${Math.round(v * 100)} %`;
         },
       }, at);
     };
@@ -603,6 +646,7 @@ export default {
       D.p(grp, d, 'thin', { opacity: 0.5, 'data-bg': '' });
       const blocks = D.g(grp, { 'data-unit': '' });
       const items = [];
+      const litA = lit(svg, '#ff5a1f', { hi: 0.35, lo: 0.3 }), litB = lit(svg, '#ffd23f', { hi: 0.35, lo: 0.3 });
       const FERIE = { k: 6, h0: 3, h1: 10 }; // Sunday 10–17, left for last
       for (let k = 0; k < 7; k++) {
         let h = 0;
@@ -610,17 +654,17 @@ export default {
           if (k === FERIE.k && h === FERIE.h0) { h = FERIE.h1; continue; }
           let len = 1 + ((Math.random() * 3) | 0);
           if (k === FERIE.k && h < FERIE.h0) len = Math.min(len, FERIE.h0 - h);
-          items.push(D.el('rect', { x: x0 + k * cw + 4, y: y0 + h * rh + 3, width: cw - 8, height: Math.min(len, hours - h) * rh - 6, rx: 4, fill: (k + h) % 3 ? 'var(--accent)' : 'var(--accent-2)', opacity: 0 }, blocks));
-          if (len >= 3 && h + len <= hours) items.push(D.text(blocks, x0 + k * cw + 14, y0 + h * rh + 28, 'jobb (litt)', 'cal', { fill: '#1a0d05', opacity: 0, style: 'font: 700 17px var(--font-mono)' }));
+          items.push(D.el('rect', { x: x0 + k * cw + 4, y: y0 + h * rh + 3, width: cw - 8, height: Math.min(len, hours - h) * rh - 6, rx: 4, style: `fill: ${(k + h) % 3 ? litA : litB}`, opacity: 0 }, blocks));
+          if (len >= 3 && h + len <= hours) items.push(D.text(blocks, x0 + k * cw + 14, y0 + h * rh + 28, 'jobb (litt)', 'cal', { opacity: 0, style: 'font: 700 17px var(--font-mono); fill: #1a0d05' }));
           h += len;
         }
       }
       // the one day off
       const fx0 = x0 + FERIE.k * cw + 4, fy0 = y0 + FERIE.h0 * rh + 3, fh = (FERIE.h1 - FERIE.h0) * rh - 6;
       const ferie = D.g(grp, { 'data-unit': '', opacity: 0 });
-      const fRect = D.el('rect', { x: fx0, y: fy0, width: cw - 8, height: fh, rx: 4, fill: '#8fe3a2' }, ferie);
+      const fRect = D.el('rect', { x: fx0, y: fy0, width: cw - 8, height: fh, rx: 4, style: `fill: ${lit(svg, '#8fe3a2', { hi: 0.4, lo: 0.3 })}; filter: drop-shadow(0 3px 0 rgba(0,0,0,.45))` }, ferie);
       const fText = D.text(ferie, fx0 + (cw - 8) / 2, fy0 + fh / 2 + 7, 'FERIE', 'cal', { 'text-anchor': 'middle', style: 'font: 800 20px var(--font-mono); fill: #1a120c' });
-      return { items, ferie, fRect, fText };
+      return { items, ferie, fRect, fText, litA };
     }
 
     // ---------- steps ----------
@@ -628,11 +672,12 @@ export default {
     const reset = () => {
       loops.forEach((l) => l.kill()); loops = [];
       killScene();
-      svg.innerHTML = '';
+      svg.innerHTML = ''; delete svg.__k;
       P = {};
       defs();
       P.clock = clock();
       P.att = attention();
+      P.room = room();
       gsap.set(night, { opacity: 0 });
       P.min = SCENES[0].min - 90;
       setHands(P.min);
@@ -674,6 +719,7 @@ export default {
       // the buzz: phone vibrates and lights up, eyes drop to it, notification pops out
       // … and every phone in the room gets the same notification
       tl.call(() => phones({ text: s.msg }, liveNow), null, T.buzz);
+      roomBuzz(tl, T.buzz);
       tl.to(h.arcs, { opacity: 1, duration: 0.12, yoyo: true, repeat: 5 }, T.buzz);
       if (!instant) tl.fromTo(h.phone.querySelectorAll('rect'), { x: -3 }, { x: 3, duration: 0.05, repeat: 9, yoyo: true, clearProps: 'x' }, T.buzz);
       tl.to(h.screen, { opacity: 1, duration: 0.2 }, T.buzz);
@@ -708,6 +754,7 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         tl.add(D.drawOn(P.clock.grp, { duration: 1, stagger: 0.02 }), 0.2);
         tl.add(D.fadeIn([P.att.grp, P.att.lbl, P.att.here, P.att.job]), 0.3);
+        if (P.room) tl.fromTo(P.room.phones.map((p) => p.ph), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2.5)', stagger: 0.04 }, 0.6);
       }
       if (!st.calendar) {
         if (st.beat === 0) tl.add(scene(st.scene, instant), i === 0 ? 0.5 : 0);
@@ -716,18 +763,21 @@ export default {
       }
 
       killScene();
-      tl.to([P.clock.grp, P.vig, P.att.grp, P.att.lbl, P.att.here, P.att.job], { opacity: 0, duration: 0.5 }, 0);
+      tl.to([P.clock.grp, P.vig, P.att.grp, P.att.lbl, P.att.here, P.att.job, P.room?.grp].filter(Boolean), { opacity: 0, duration: 0.5 }, 0);
       tl.to(night, { opacity: 0, duration: 0.8 }, 0);
       const cal = D.g(svg);
-      const { items, ferie, fRect, fText } = calendar(cal);
+      const { items, ferie, fRect, fText, litA } = calendar(cal);
       tl.add(D.fadeIn(cal.querySelectorAll(':scope > text, :scope > path')), 0.4);
-      tl.to(items, { opacity: 0.92, duration: 0.12, stagger: { each: 0.025, from: 'random' } }, 0.8);
+      tl.fromTo(items, { scale: 0.5, transformOrigin: '50% 50%' }, { opacity: 0.95, scale: 1, duration: 0.35, ease: 'back.out(2.6)', stagger: { each: 0.025, from: 'random' } }, 0.8);
       // last: one day off appears... and flips
       const tF = 0.8 + items.length * 0.025 + 0.4;
-      tl.fromTo(ferie, { opacity: 0, scale: 0.8, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, tF);
-      tl.to(ferie, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.2, ease: 'power2.in' }, tF + 1.6);
-      tl.call(() => { fRect.setAttribute('fill', 'var(--accent)'); fText.textContent = 'jobb (litt)'; fText.setAttribute('style', 'font: 700 17px var(--font-mono); fill: #1a0d05'); }, null, tF + 1.8);
-      tl.to(ferie, { scaleY: 1, duration: 0.25, ease: 'back.out(2)' }, tF + 1.8);
+      tl.fromTo(ferie, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' }, tF);
+      tl.call(() => D.milestone(0.6), null, tF);
+      // it holds a moment, trembles... and flips over to work
+      tl.to(ferie, { rotation: 2, transformOrigin: '50% 50%', duration: 0.06, yoyo: true, repeat: 5, ease: 'sine.inOut' }, tF + 1.2);
+      tl.to(ferie, { scaleY: 0, scaleX: 1.08, transformOrigin: '50% 50%', duration: 0.2, ease: 'power2.in' }, tF + 1.6);
+      tl.call(() => { fRect.style.fill = litA; fText.textContent = 'jobb (litt)'; fText.setAttribute('style', 'font: 700 17px var(--font-mono); fill: #1a0d05'); }, null, tF + 1.8);
+      tl.to(ferie, { scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' }, tF + 1.8);
       return tl;
     };
 

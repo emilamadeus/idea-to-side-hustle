@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, attempt, FILL } from '../engine/props.js';
 import { onRelay, relaySend } from '../engine/relay.js';
+import { glow, lit, burst } from '../engine/juice.js';
 
 /*
   Tip: describe the goal, not the route. A city map and a navigation app.
@@ -47,13 +48,15 @@ export default {
       <div class="pin-tl label">Prompting</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Beskriv målet,<br>ikke <em>veien</em>.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1020, cy: 460 });
     const tip = ctx.$('.tip');
     let P = {};
     let loops = [];
 
     function car(g, color) {
       const c = D.g(g);
-      D.el('rect', { x: -18, y: -11, width: 36, height: 22, rx: 6, ...FILL(color, 2) }, c);
+      D.el('rect', { x: -16, y: -8, width: 36, height: 22, rx: 6, style: 'fill: #000; opacity: .45' }, c); // its shadow on the road
+      D.el('rect', { x: -18, y: -11, width: 36, height: 22, rx: 6, style: `fill: ${lit(svg, color, { hi: 0.45 })}; stroke: #1a120c`, 'stroke-width': 2 }, c);
       D.el('rect', { x: 0, y: -8, width: 12, height: 16, rx: 3, style: 'fill: #1b2330' }, c);
       // a load of logs on the back (seen from above)
       [-8, -2.5, 3].forEach((y) => D.el('rect', { x: -17, y, width: 15, height: 5, rx: 2.5, style: 'fill: #c9935a; stroke: #5a3a22', 'stroke-width': 1 }, c));
@@ -68,12 +71,14 @@ export default {
     }
     function pin(g, [x, y], label, color) {
       const pg = D.g(g, { 'data-unit': '' });
-      D.p(pg, `M${x} ${y} c-18 -26 -24 -38 -24 -50 a24 24 0 1 1 48 0 c0 12 -6 24 -24 50 Z`, '', FILL(color));
+      D.el('ellipse', { cx: x, cy: y + 2, rx: 16, ry: 5, style: 'fill: #000; opacity: .5' }, pg); // where it touches the map
+      D.p(pg, `M${x} ${y} c-18 -26 -24 -38 -24 -50 a24 24 0 1 1 48 0 c0 12 -6 24 -24 50 Z`, '', { style: `fill: ${lit(svg, color, { dir: 'h', hi: 0.35, lo: 0.3 })}; stroke: #1a120c`, 'stroke-width': 2.6, 'stroke-linejoin': 'round' });
+      D.el('ellipse', { cx: x - 9, cy: y - 62, rx: 7, ry: 4, style: 'fill: #fff; opacity: .45', transform: `rotate(-30 ${x - 9} ${y - 62})` }, pg);
       D.text(pg, x, y - 44, label, 'pin', { 'text-anchor': 'middle', style: 'font: 800 22px var(--font-display); fill: #1a120c' });
       return pg;
     }
 
-    const reset = () => { loops.forEach((l) => l.kill()); loops = []; svg.innerHTML = ''; P = {}; };
+    const reset = () => { loops.forEach((l) => l.kill()); loops = []; svg.innerHTML = ''; delete svg.__k; P = {}; };
     // the delivery SMS: who in the room got it (the relay picks one)
     const SMS = 'Veden kommer i morgen.';
     const smsName = (name) => {
@@ -83,11 +88,18 @@ export default {
     };
     const offRelay = onRelay((m) => {
       if (m.type !== 'sms-to' || !P.sms) return;
-      if (m.p) { P.smsGot = m.p.name; gsap.fromTo([P.sms.to, P.sms.hi], { opacity: 0 }, { opacity: 1, duration: 0.3, onStart: () => smsName(m.p.name) }); }
+      if (m.p) {
+        P.smsGot = m.p.name;
+        // who got it: the name pops in, the card swells once
+        gsap.fromTo([P.sms.to, P.sms.hi], { opacity: 0 }, { opacity: 1, duration: 0.3, onStart: () => smsName(m.p.name) });
+        gsap.fromTo(P.sms.hi, { scale: 1.5, svgOrigin: '1248 390' }, { scale: 1, svgOrigin: '1248 390', duration: 0.7, ease: 'elastic.out(1.2, 0.4)' });
+        gsap.fromTo(P.sms.g, { scale: 1.06, svgOrigin: '1348 385' }, { scale: 1, svgOrigin: '1348 385', duration: 0.6, ease: 'elastic.out(1.2, 0.4)' });
+      }
     });
     function smsCard() {
       const g = D.g(svg, { 'data-unit': '' });
-      D.el('rect', { x: 1226, y: 330, width: 244, height: 110, rx: 16, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-body': '' }, g);
+      D.el('rect', { x: 1230, y: 340, width: 244, height: 110, rx: 16, style: 'fill: #000; opacity: .5; filter: blur(6px)', 'data-bg': '' }, g);
+      D.el('rect', { x: 1226, y: 330, width: 244, height: 110, rx: 16, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: #8fe3a2; filter: drop-shadow(0 0 10px rgba(143,227,162,.35))`, 'stroke-width': 2.5, 'data-body': '' }, g);
       const to = D.text(g, 1248, 362, 'SMS TIL KUNDEN', 'sm', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: #8fe3a2' });
       const hi = D.text(g, 1248, 396, 'Hei!', 'sh', { style: 'font: 700 21px var(--font-display); fill: var(--fg)' });
       D.text(g, 1248, 424, SMS, 'sb', { style: 'font: 600 17px var(--font-display); fill: #d9c6b0' });
@@ -102,9 +114,12 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         // the map
         const map = D.g(svg, { 'data-bg': '' });
+        P.blockFill = lit(svg, '#33261c', { hi: 0.1, lo: 0.25 });
+        D.el('rect', { x: 566, y: 162, width: 920, height: 620, rx: 10, style: 'fill: #000; opacity: .5; filter: blur(10px)' }, map);
         D.el('rect', { x: 560, y: 150, width: 920, height: 620, rx: 10, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, map);
         for (let xi = 0; xi < ROADS_V.length - 1; xi++) for (let yi = 0; yi < ROADS_H.length - 1; yi++) {
-          D.el('rect', { x: ROADS_V[xi] + 22, y: ROADS_H[yi] + 22, width: 116, height: 116, rx: 6, style: 'fill: #2a1f17' }, map);
+          D.el('rect', { x: ROADS_V[xi] + 22, y: ROADS_H[yi] + 26, width: 116, height: 116, rx: 6, style: 'fill: #120c08' }, map); // the block's side
+          D.el('rect', { x: ROADS_V[xi] + 22, y: ROADS_H[yi] + 22, width: 116, height: 116, rx: 6, style: `fill: ${P.blockFill}` }, map);
         }
         ROADS_V.forEach((x) => D.p(map, `M${x} 160 V760`, '', { style: 'fill: none; stroke: #4a3c30', 'stroke-width': 30 }));
         ROADS_H.forEach((y) => D.p(map, `M570 ${y} H1470`, '', { style: 'fill: none; stroke: #4a3c30', 'stroke-width': 30 }));
@@ -118,17 +133,21 @@ export default {
         D.p(P.bridge, 'M936 516 L1006 446 M964 544 L1034 474', '', { style: 'fill: none; stroke: #fff3e3', 'stroke-width': 3 });
         // roundabout
         D.el('circle', { cx: 760, cy: 560, r: 38, style: 'fill: #2a1f17; stroke: #4a3c30', 'stroke-width': 26 }, map);
-        tl.fromTo(map, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.3);
+        tl.fromTo(map, { opacity: 0, scale: 0.94, svgOrigin: '1020 460' }, { opacity: 1, scale: 1, svgOrigin: '1020 460', duration: 0.8, ease: 'back.out(1.5)' }, 0.3);
         // road works at the end of the dictated route
         const works = D.g(svg, { 'data-unit': '' });
         [[1222, 296], [1258, 296], [1240, 280]].forEach(([x, y]) => D.p(works, `M${x - 10} ${y + 16} L${x} ${y - 12} L${x + 10} ${y + 16} Z`, '', FILL('#ff5a1f', 2)));
-        D.el('rect', { x: 1186, y: 230, width: 108, height: 34, rx: 4, ...FILL('#ffd23f', 2.5) }, works);
+        D.el('rect', { x: 1186, y: 230, width: 108, height: 34, rx: 4, style: `fill: ${lit(svg, '#ffd23f', { hi: 0.45 })}; stroke: #1a120c`, 'stroke-width': 2.5 }, works);
         D.text(works, 1240, 254, 'STENGT', 'st', { 'text-anchor': 'middle', style: 'font: 800 20px var(--font-mono); fill: #1a120c' });
         P.works = works;
         tl.fromTo(works, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.8);
         P.pinA = pin(svg, A, 'A', '#fff3e3');
         P.pinB = pin(svg, B, 'B', '#ffd23f');
-        tl.fromTo([P.pinA, P.pinB], { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.2, ease: 'bounce.out' }, 0.9);
+        // the pins drop onto the map, squash on landing and spring back
+        [[P.pinA, A], [P.pinB, B]].forEach(([pg, [x, y]], k) => {
+          tl.fromTo(pg, { opacity: 0, y: -80 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.in' }, 0.9 + k * 0.2);
+          tl.fromTo(pg, { scaleY: 0.7, scaleX: 1.25, svgOrigin: `${x} ${y}` }, { scaleY: 1, scaleX: 1, svgOrigin: `${x} ${y}`, duration: 0.7, ease: 'elastic.out(1.3, 0.35)', immediateRender: false }, 1.3 + k * 0.2);
+        });
         // your instructions
         P.chat = chatPhone(svg, 80, 262, 440, 520, { app: 'Claude', size: 18 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 1.0);
@@ -182,12 +201,17 @@ export default {
         const s = { p: 0 };
         tl.to(s, { p: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: () => drive(c2, r2, s.p) }, T + 0.6);
         tl.to(P.pinB, { y: -14, duration: 0.18, yoyo: true, repeat: 3, ease: 'power2.out' }, T + 2.4);
+        if (!instant && !ctx.deck?.instant) {
+          const b = burst(tl, svg, B[0], B[1] - 30, T + 2.4, { n: 24, coins: 0, spread: 240, colors: ['#8fe3a2', '#ffd23f', '#fff3e3', '#ff5a1f'], ring: '#8fe3a2' });
+          gsap.set(b.children[1], { opacity: 0 });
+          tl.call(() => D.milestone(1), null, T + 2.4);
+        }
         // the SMS goes out for real when the car arrives: one phone in the room gets it
         const live = !instant && !ctx.deck?.instant;
         P.sms = smsCard();
         if (P.smsGot) smsName(P.smsGot);
         if (live) tl.call(() => relaySend({ type: 'sms', text: `Hei {name}! ${SMS} 🪵` }), null, T + 2.4);
-        tl.fromTo(P.sms.g, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, T + 2.9);
+        tl.fromTo(P.sms.g, { opacity: 0, scale: 0.4, svgOrigin: '1348 330' }, { opacity: 1, scale: 1, svgOrigin: '1348 330', duration: 0.8, ease: 'elastic.out(1.1, 0.5)' }, T + 2.9);
         ctx.focus(tl, [r2, c2, P.short, P.bridge, P.pinA, P.pinB, P.chat.root, P.att.g, P.sms.g], T);
       }
       return tl;

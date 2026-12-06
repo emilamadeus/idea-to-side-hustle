@@ -6,7 +6,9 @@
   letter-spacing: var(--display-tracking); line-height: .98;
   font-size: calc(var(--u) * 4.6); color: var(--fg);
 }
-.tip em { font-style: normal; color: var(--accent); }
+.tip { text-shadow: 0 .045em 0 rgba(0,0,0,.55), 0 .1em .35em rgba(0,0,0,.35); }
+/* the tip's key words: orange, lit with a warm glow (plain colour, so split letters keep it) */
+.tip em { display: inline-block; font-style: normal; color: var(--accent); text-shadow: 0 .045em 0 #5a1c04, 0 0 .35em rgba(255,90,31,.45); }
 /* after the first step the tip has been said: it shrinks to a header and steps back */
 .tip { transform-origin: 0 0; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s; }
 .slide.settled .tip { transform: scale(.62); opacity: .6; }
@@ -20,11 +22,19 @@ svg.draw > *, svg.draw g { transition: filter .5s; }
   position: absolute; left: var(--pad); bottom: calc(var(--u) * 3.6); margin: 0;
   max-width: calc(var(--u) * 64);
   white-space: nowrap;
-  padding-left: calc(var(--u) * 1.2);
-  border-left: calc(var(--u) * .3) solid var(--accent);
+  padding-left: calc(var(--u) * 1.5);
   font: 600 calc(var(--u) * 1.85) / 1.2 var(--font-display); color: var(--fg);
+  text-shadow: 0 2px 6px rgba(0,0,0,.6);
+}
+/* its marker: a lit orange bar with a glow, yellow where the light hits it */
+.help::before {
+  content: ''; position: absolute; left: 0; top: 6%; bottom: 6%; width: calc(var(--u) * .34); border-radius: 99px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent) 55%, #c23a0c);
+  box-shadow: 0 0 calc(var(--u) * .8) rgba(255,90,31,.55);
 }
 .help:empty { display: none; }
+/* while the room is open the title block grows a yellow cell: a long line wraps instead of running into it */
+body.room-on .help:not(.top) { white-space: normal; max-width: calc(var(--u) * 50); }
 /* slides whose bottom edge is taken put the line top right of the tip */
 .help.top { left: calc(var(--u) * 37.5); bottom: auto; top: calc(var(--u) * 9.5); }
 
@@ -35,13 +45,16 @@ svg.draw > *, svg.draw g { transition: filter .5s; }
   font: 700 calc(var(--u) * 1.15) var(--font-mono); letter-spacing: .1em; text-transform: uppercase;
   color: #6b5a48;
 }
-.journey i { width: calc(var(--u) * 1.4); height: 2px; background: #4a3c30; }
+.journey i { width: calc(var(--u) * 1.4); height: 2px; border-radius: 2px; background: linear-gradient(90deg, #4a3c30, #6b5a48, #4a3c30); }
+.journey span { transition: color .6s, text-shadow .6s; }
 .journey .past { color: var(--muted); }
-.journey .cur { color: var(--accent); }
+.journey .cur { color: var(--accent); text-shadow: 0 0 .7em rgba(255,90,31,.55); }
 .journey span { transition: color .6s; }
 .deck-journey { z-index: 5; }
 .deck-journey .jr-inner { display: flex; align-items: center; gap: calc(var(--u) * .5); }
-.deck-journey .jr-bar { position: absolute; left: 0; bottom: calc(var(--u) * -.6); height: 3px; width: 0; border-radius: 2px; background: var(--accent); opacity: 0; }
+.deck-journey .jr-bar { position: absolute; left: 0; bottom: calc(var(--u) * -.6); height: 4px; width: 0; border-radius: 3px; opacity: 0;
+  background: linear-gradient(90deg, #c23a0c, var(--accent) 40%, var(--accent-2) 75%, var(--accent));
+  box-shadow: 0 0 10px rgba(255,90,31,.7), inset 0 1px 0 rgba(255,240,200,.55); }
 
 /* Revision table: one row per prompt */
 .revs { display: grid; font: 400 calc(var(--u) * 1.4) / 1.3 var(--font-mono); }
@@ -63,7 +76,8 @@ svg.draw > *, svg.draw g { transition: filter .5s; }
 /* Paper slip (orders, cards) */
 .slip {
   position: absolute; white-space: nowrap;
-  background: #fff3e3; color: #1a120c;
+  background: linear-gradient(180deg, #fffaf2, #f3e9da 55%, #e0cfb6); color: #1a120c;
+  border-radius: 3px;
   font: 700 calc(var(--u) * 1.5) / 1.25 var(--font-mono);
   padding: calc(var(--u) * 1) calc(var(--u) * 1.4);
   box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.2) rgba(0,0,0,.5);
@@ -71,7 +85,9 @@ svg.draw > *, svg.draw g { transition: filter .5s; }
 .slip small { display: block; font-weight: 400; font-size: calc(var(--u) * 1); letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-bottom: calc(var(--u) * .3); }
 
 /* Big counter */
-.counter { font: 700 calc(var(--u) * 5) / 1 var(--font-mono); color: var(--accent-2); letter-spacing: -.02em; }
+.counter { font: 700 calc(var(--u) * 5) / 1 var(--font-mono); color: var(--accent-2); letter-spacing: -.02em;
+  background: linear-gradient(180deg, #fffbe0, #ffe27a 35%, #ffb020 62%, #c66a12); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .04em 0 #6a3000) drop-shadow(0 0 .25em rgba(255,170,60,.4)); }
 .counter-label { margin-top: calc(var(--u) * .6); font: 400 calc(var(--u) * 1.2) var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
 
 /* SVG drafting styles */
@@ -92,8 +108,9 @@ svg.draw text.mono { font-family: var(--font-mono); font-size: 22px; letter-spac
 svg.draw text.mono-lg { font-family: var(--font-mono); font-size: 30px; fill: var(--fg); }
 svg.draw text.head { font-family: var(--font-display); font-weight: 700; font-size: 34px; fill: var(--fg); }
 svg.draw text.pencil-text { font-family: var(--font-note); font-weight: 700; fill: var(--note); }
-svg.draw .stamp-box { fill: none; stroke: var(--accent); stroke-width: 6; }
-svg.draw .stamp-text { font-family: var(--font-mono); font-weight: 700; fill: var(--accent); letter-spacing: .12em; }
+svg.draw .stamp-box { fill: rgba(255,90,31,.1); stroke: var(--accent); stroke-width: 6; filter: drop-shadow(0 0 6px rgba(255,90,31,.45)); }
+svg.draw .stamp-inner { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .55; }
+svg.draw .stamp-text { font-family: var(--font-mono); font-weight: 700; fill: var(--accent); letter-spacing: .12em; filter: drop-shadow(0 0 4px rgba(255,90,31,.4)); }
 
 /* Q&A: back from a visited sheet to the questions (deck.visit / deck.back) */
 .visit-back { position: absolute; left: 50%; top: calc(var(--u) * 2.2); transform: translateX(-50%); z-index: 6;

@@ -88,15 +88,17 @@ function build() {
   const v = document.createElement('section');
   v.className = 'vote hide';
   v.innerHTML = `
-    <div class="v-head"><p class="v-eye">Stem nå</p><h2>Velg visuell retning</h2><p>Den som vinner, blir ekte.</p></div>
+    <div class="v-head"><p class="v-eye">Stem nå</p><h2 class="vd-gold">Velg visuell retning</h2><p>Den som vinner, blir ekte.</p></div>
     <div class="v-track"></div>
     <div class="v-dots"></div>
     <p class="v-hint">Sveip bildet opp for å kaste</p>
     <div class="v-done hide">
-      <svg class="v-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
-      <h3>Stemmen er sendt.</h3>
-      <div class="v-bars"></div>
-      <button class="v-change" type="button">Endre stemme</button>
+      <div class="v-panel vd-card">
+        <svg class="v-check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
+        <h3>Stemmen er sendt.</h3>
+        <div class="v-bars"></div>
+      </div>
+      <button class="v-change vd-btn ghost" type="button">Endre stemme</button>
     </div>`;
   document.body.append(v);
   ui.vote = v;
@@ -110,7 +112,7 @@ function build() {
     c.className = 'v-card';
     c.style.setProperty('--acc', ACC[l.key]);
     c.dataset.key = l.key;
-    c.innerHTML = `<div class="v-shot"></div><div class="v-name">${l.name}</div><button class="v-btn" type="button">Stem på ${l.name}</button>`;
+    c.innerHTML = `<div class="v-shot"></div><div class="v-name">${l.name}</div><button class="v-btn vd-btn acc" type="button">Stem på ${l.name}</button>`;
     $('.v-shot', c).append(shot(l.key));
     $('.v-btn', c).addEventListener('click', () => cast(l.key, c));
     flick(c, l.key);
@@ -131,13 +133,13 @@ function build() {
 
   const s = document.createElement('section');
   s.className = 'sudden hide';
-  s.innerHTML = `<p class="s-eye">Uavgjort</p><h2>Utslagsrunde!</h2><p class="s-sub">Trykk for å hogge. Mest ved vinner.</p><div class="s-time">15</div><div class="s-list"></div>`;
+  s.innerHTML = `<p class="s-eye">Uavgjort</p><h2 class="vd-gold">Utslagsrunde!</h2><p class="s-sub">Trykk for å hogge. Mest ved vinner.</p><div class="s-time vd-gold">15</div><div class="s-list"></div>`;
   document.body.append(s);
   ui.sudden = s; ui.time = $('.s-time', s); ui.slist = $('.s-list', s);
 
   const r = document.createElement('section');
   r.className = 'win hide';
-  r.innerHTML = `<div class="r-shot"></div><h2><span class="r-name"></span> vant.</h2><p>Dette blir siden dere bestiller fra.</p>`;
+  r.innerHTML = `<div class="r-shot"></div><h2 class="vd-gold"><span class="r-name"></span> vant.</h2><p>Dette blir siden dere bestiller fra.</p>`;
   document.body.append(r);
   ui.reveal = r;
 }
@@ -164,7 +166,10 @@ function cast(key, card, fast = false) {
   const out = throwLog(card, fast);
   // sent as the log leaves the top of the phone, so the TV's log comes up right after
   setTimeout(() => { window.vedSend?.({ type: 'vote', choice: key }); vote.mine = key; navigator.vibrate?.(15); }, out);
-  setTimeout(() => { card.classList.remove('lift'); throwing = false; voted = true; changing = false; render(); }, out + 380);
+  setTimeout(() => {
+    card.classList.remove('lift'); throwing = false; voted = true; changing = false; render();
+    setTimeout(() => window.vedBurst?.($('.v-check', ui.vote), { n: 26, coins: 5, colors: [ACC[key], '#ffd23f', '#fff3e3', '#ff5a1f', ACC[key]] }), 420);
+  }, out + 380);
 }
 // swipe the picture up to throw (a quick flick throws faster)
 function flick(card, key) {
@@ -194,7 +199,7 @@ function chopButton(key) {
     if (vote.phase !== 'sudden') return;
     window.vedSend?.({ type: 'chop', choice: key });
     navigator.vibrate?.(12);
-    $('.s-count', b).textContent = ++mine;
+    const cnt = $('.s-count', b); cnt.textContent = ++mine; cnt.classList.remove('bump'); void cnt.offsetWidth; cnt.classList.add('bump');
     b.classList.remove('chop'); void b.offsetWidth; b.classList.add('chop');
     for (let k = 0; k < 4; k++) {
       const c = document.createElement('i');
@@ -239,7 +244,7 @@ function render() {
     clearInterval(tick);
     tick = setInterval(() => {
       const left = Math.max(0, Math.ceil((vote.endsAt - (Date.now() + offset)) / 1000));
-      ui.time.textContent = left;
+      if (ui.time.textContent !== String(left)) { ui.time.textContent = left; window.vedPop?.(ui.time, { bump: true }); }
       if (!left) clearInterval(tick);
     }, 100);
   }
@@ -250,6 +255,9 @@ function render() {
     r.style.setProperty('--acc', ACC[vote.winner]);
     r.classList.remove('hide');
     navigator.vibrate?.([60, 40, 120]);
+    const win = vote.winner, burst = (o) => { if (!r.classList.contains('hide')) window.vedBurst?.($('.r-shot', r), { colors: [ACC[win], '#ffd23f', '#fff3e3', '#ff5a1f', ACC[win]], ...o }); };
+    setTimeout(() => burst({ n: 36, coins: 8, spread: 1.5 }), 700);
+    setTimeout(() => burst({ n: 20, coins: 6, spread: 2, ring: false }), 1150);
     clearTimeout(revealTimer);
     revealTimer = setTimeout(() => r.classList.add('hide'), 6500);
   }

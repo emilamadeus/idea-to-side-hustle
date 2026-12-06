@@ -1,8 +1,12 @@
 import gsap from 'gsap';
 import { el, g as group, p as path, inkFor } from './draw.js';
+import { paint } from './props.js';
 
 /*
-  Character kit: flat-filled figures with light ink outlines (reads well on a TV).
+  Character kit: filled figures with ink outlines, rounded with light from the top left (a soft
+  highlight and a warm shadow at the rim on the face, hands, body and sleeves, a shine on the hair).
+  They are alive while they stand there: a slow breath and a blink now and then (CSS, out of step
+  with each other, nothing for a slide to manage).
 
   figure(parent, {
     x, y          neck base position (svg units)
@@ -48,11 +52,35 @@ const INK = { style: 'fill: none; stroke: #1a120c', 'stroke-width': 2.6, 'stroke
 const fillInk = (fill) => ({ ...INK, style: `fill: ${fill}; stroke: ${inkFor(fill)}` });
 
 function limb(parent, d, color, w = 20) {
-  // thick sleeve with an ink outline: ink stroke underneath, cloth stroke on top
-  path(parent, d, '', { fill: 'none', style: `stroke: ${inkFor(color)}`, 'stroke-width': w + 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-  path(parent, d, '', { fill: 'none', style: `stroke: ${color}`, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  // thick sleeve with an ink outline: ink stroke underneath, cloth stroke on top, a lit edge along
+  // its top left and a shade along its bottom right, so it reads round
+  const opt = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  path(parent, d, '', { ...opt, style: `stroke: ${inkFor(color)}`, 'stroke-width': w + 5 });
+  path(parent, d, '', { ...opt, style: `stroke: ${color}`, 'stroke-width': w });
+  path(parent, d, '', { ...opt, style: 'stroke: rgba(14,6,0,.28)', 'stroke-width': w * 0.42, transform: `translate(${w * 0.22} ${w * 0.22})`, 'data-shade': '' });
+  path(parent, d, '', { ...opt, style: 'stroke: rgba(255,240,220,.2)', 'stroke-width': w * 0.28, transform: `translate(${-w * 0.2} ${-w * 0.2})`, 'data-shade': '' });
 }
-const hand = (parent, x, y, skin, r = 8.5) => el('circle', { cx: x, cy: y, r, ...fillInk(skin) }, parent);
+const hand = (parent, x, y, skin, r = 8.5) => {
+  const h = el('circle', { cx: x, cy: y, r, ...fillInk(skin) }, parent);
+  el('circle', { cx: x, cy: y, r: r - 1, style: `fill: ${paint(parent).round}; pointer-events: none`, 'data-shade': '' }, parent);
+  return h;
+};
+
+// the shared breath and blink (one stylesheet for every figure)
+let lifeStyled = false;
+function lifeStyle() {
+  if (lifeStyled || typeof document === 'undefined') return;
+  lifeStyled = true;
+  const css = document.createElement('style');
+  css.textContent = `
+    .fig-breath { transform-box: fill-box; transform-origin: 50% 100%; animation: fig-breathe 4.2s ease-in-out infinite; }
+    @keyframes fig-breathe { 0%, 100% { transform: scale(1, 1); } 45% { transform: scale(1.006, 1.014); } }
+    .fig-lid { transform-box: fill-box; transform-origin: 50% 0%; transform: scaleY(0); animation: fig-blink 5.2s linear infinite; }
+    @keyframes fig-blink { 0%, 93%, 100% { transform: scaleY(0); } 95.5% { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .fig-breath, .fig-lid { animation: none; } }`;
+  document.head.append(css);
+}
+let lifeSeq = 0;
 
 function hairBack(g, style, color) {
   if (style === 'long') path(g, 'M-35 -72 C-42 -112 42 -112 35 -72 C37 -40 42 -6 32 12 L-32 12 C-42 -6 -37 -40 -35 -72 Z', '', fillInk(color));
@@ -155,13 +183,16 @@ function arms(g, kind, color, skin) {
   return out;
 }
 
-function face(g, { glasses, lashes }) {
+function face(g, { glasses, lashes, skin, blink }) {
   const parts = { eyes: {}, mouth: {}, brows: {} };
   const mk = (bucket, name) => (parts[bucket][name] = group(g, { opacity: 0 }));
   const eyeW = (grp, dy = 0, r = 2.4) => {
     for (const x of [-11, 11]) {
       el('ellipse', { cx: x, cy: -66, rx: 5.2, ry: 3.8, fill: '#fff3e3' }, grp);
       el('circle', { cx: x, cy: -66 + dy, r, fill: '#1a120c' }, grp);
+      el('circle', { cx: x - r * 0.35 + 0.4, cy: -66 + dy - r * 0.4, r: Math.max(0.7, r * 0.34), fill: '#fff' }, grp); // the catch-light
+      // the eyelid that comes down for a blink
+      if (blink) el('ellipse', { cx: x, cy: -66.2, rx: 6.2, ry: 4.6, class: 'fig-lid', style: `fill: ${skin}; stroke: #1a120c; stroke-width: 1.4; animation-delay: ${blink}s`, 'data-shade': '' }, grp);
     }
   };
   eyeW(mk('eyes', 'open'));
@@ -195,12 +226,17 @@ export function figure(parent, opts = {}) {
     color = PALETTE.cloth.slate, glasses = false, flip = false, slim = false, lashes = false,
     eyes = 'open', mouth = 'neutral', brows = 'neutral', beard = null, beardGrey = null, inner = null,
   } = opts;
+  lifeStyle();
+  const K = paint(parent);
+  const n = ++lifeSeq;
   const wrap = group(parent, { 'data-figure': '' });
   const root = group(wrap, { transform: `translate(${x} ${y}) scale(${flip ? -s : s} ${s})` });
+  // the breath: body, head and hair rise a touch together (out of step with the others)
+  const breath = group(root, pose === 'lie' ? {} : { class: 'fig-breath', style: `animation-delay: ${-((n * 1.37) % 4.2).toFixed(2)}s` });
   // long hair sits behind the body, not in front of it
-  const back = group(root);
+  const back = group(breath);
   hairBack(back, hair, hairColor);
-  const body = group(root, slim ? { transform: 'scale(0.84 1)' } : {});
+  const body = group(breath, slim ? { transform: 'scale(0.84 1)' } : {});
   if (pose === 'stand') {
     limb(body, 'M-20 118 L-24 246', PALETTE.cloth.navy, 24);
     limb(body, 'M20 118 L24 246', PALETTE.cloth.navy, 24);
@@ -210,12 +246,18 @@ export function figure(parent, opts = {}) {
   let phone = null;
   if (pose !== 'lie') {
     outfit(body, kind, color, skin, inner);
+    // the torso rounds off: lit high on the chest, shadow at the sides and the waist
+    path(body, 'M-12 -8 C-42 -6 -60 6 -62 42 L-64 124 H64 L62 42 C60 6 42 -6 12 -8 Z', '', { style: `fill: ${K.body}; pointer-events: none`, 'data-shade': '' });
     phone = arms(body, armKind, color, skin).phone;
   }
-  const head = group(root, { 'data-head': '' });
-  // ears + face
+  const head = group(breath, { 'data-head': '' });
+  // ears + face, rounded by the light
   path(head, 'M-30 -68 q-10 2 -7 15 q3 6 9 4 M30 -68 q10 2 7 15 q-3 6 -9 4', '', fillInk(skin));
-  path(head, 'M-31 -70 C-31 -106 31 -106 31 -70 C31 -44 18 -27 0 -25 C-18 -27 -31 -44 -31 -70 Z', '', fillInk(skin));
+  const FACE = 'M-31 -70 C-31 -106 31 -106 31 -70 C31 -44 18 -27 0 -25 C-18 -27 -31 -44 -31 -70 Z';
+  path(head, FACE, '', fillInk(skin));
+  path(head, FACE, '', { style: `fill: ${K.round}; pointer-events: none`, 'data-shade': '' });
+  // a touch of warmth on the cheeks
+  for (const cx of [-19, 19]) el('ellipse', { cx, cy: -52, rx: 6.5, ry: 3.6, style: 'fill: #e0786a; opacity: .16', 'data-shade': '' }, head);
   if (beard) {
     // a very short beard (a few days' growth): a thin band along the jaw and chin, a thin moustache;
     // the mouth stays visible on top
@@ -228,8 +270,11 @@ export function figure(parent, opts = {}) {
     // the lips show through
     el('ellipse', { cx: 0, cy: -45, rx: 9, ry: 4.2, style: 'fill: #b9796a; stroke: none' }, head);
   }
-  const parts = face(head, { glasses, lashes });
+  const parts = face(head, { glasses, lashes, skin, blink: pose === 'lie' ? 0 : -((n * 2.31) % 5.2).toFixed(2) });
   hairFront(head, hair, hairColor);
+  // the shine on the hair, where the light from the top left catches it
+  const shine = { short: 'M-22 -94 Q-8 -106 10 -103', bun: 'M-22 -94 Q-8 -106 10 -103', swept: 'M-22 -100 Q-6 -110 12 -106', messy: 'M-20 -88 Q-8 -96 8 -94', long: 'M-22 -92 Q-6 -102 12 -98', curly: 'M-12 -106 Q-4 -110 6 -108' }[hair];
+  if (shine) path(head, shine, '', { style: 'fill: none; stroke: rgba(255,245,230,.32)', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-shade': '' });
 
   const state = { eyes, mouth, brows };
   const show = (bucket, name) => {

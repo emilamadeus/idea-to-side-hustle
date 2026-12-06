@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, FILL } from '../engine/props.js';
-import { relaySend, onRelay } from '../engine/relay.js';
+import { relaySend, onRelay, relayState } from '../engine/relay.js';
+import { glow, lit, burst, slam } from '../engine/juice.js';
 
 /*
   Tip: let the AI keep a living HTML spec.
@@ -65,13 +66,14 @@ export default {
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">La agenten føre en<br><em>levende spec</em>.</h2>
       <iframe class="sp-real" src="" style="position:absolute;left:calc(var(--u)*${(PX + 2) / 16});top:calc(var(--u)*${(PY + 46) / 16});width:calc(var(--u)*${(PW - 4) / 16});height:calc(var(--u)*${(PH - 48) / 16});border:0;border-radius:0 0 calc(var(--u)*.6) calc(var(--u)*.6);opacity:0;pointer-events:none;background:#16100b"></iframe>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 450 });
     const tip = ctx.$('.tip');
     const frame = ctx.$('.sp-real');
     // DOM layers sit above the drawing so the drawn window frames them
     [frame].forEach((n) => el.appendChild(n));
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; P = {}; gsap.set(frame, { opacity: 0, pointerEvents: 'none' }); };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; gsap.set(frame, { opacity: 0, pointerEvents: 'none' }); };
     const chip = (g, x, y, st) => {
       const c = D.g(g);
       const w = st.length * 10.2 + 26;
@@ -79,7 +81,12 @@ export default {
       const t = D.text(c, x - w / 2, y - 1, st, 'chip', { 'text-anchor': 'middle', style: `font: 700 17px var(--font-mono); fill: ${ST[st]}` });
       c.set = (s) => {
         const w2 = s.length * 10.2 + 26;
-        box.setAttribute('x', x - w2); box.setAttribute('width', w2); box.setAttribute('style', `fill: none; stroke: ${ST[s]}`);
+        box.setAttribute('x', x - w2); box.setAttribute('width', w2); box.setAttribute('style', `fill: ${ST[s]}22; stroke: ${ST[s]}; filter: drop-shadow(0 0 8px ${ST[s]}99)`);
+        // a ring of its colour goes out from the chip as it changes
+        if (!ctx.deck?.instant) {
+          const r = D.el('rect', { x: x - w2, y: y - 22, width: w2, height: 30, rx: 15, 'data-bg': '', style: `fill: none; stroke: ${ST[s]}; stroke-width: 3` }, c.parentNode);
+          gsap.fromTo(r, { opacity: 0.9, scale: 1, svgOrigin: `${x - w2 / 2} ${y - 7}` }, { opacity: 0, scale: 1.7, svgOrigin: `${x - w2 / 2} ${y - 7}`, duration: 0.6, ease: 'power3.out', onComplete: () => r.remove() });
+        }
         t.setAttribute('x', x - w2 / 2); t.textContent = s; t.setAttribute('style', `font: 700 17px var(--font-mono); fill: ${ST[s]}`);
       };
       return c;
@@ -93,20 +100,23 @@ export default {
     function page() {
       const g = D.g(svg);
       const chrome = D.g(g, { 'data-unit': '' });
-      D.el('rect', { x: PX, y: PY, width: PW, height: PH, rx: 12, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-bg': '' }, chrome);
-      D.el('rect', { x: PX, y: PY, width: PW, height: 46, rx: 12, style: 'fill: #2a1f17' }, chrome);
+      D.el('rect', { x: PX + 6, y: PY + 14, width: PW, height: PH, rx: 12, 'data-bg': '', style: 'fill: #000; opacity: .45; filter: blur(8px)' }, chrome); // it sits off the wall
+      D.el('rect', { x: PX, y: PY, width: PW, height: PH, rx: 12, style: `fill: ${lit(svg, '#211812', { hi: 0.06, lo: 0.3 })}; stroke: var(--deco)`, 'stroke-width': 2.5, 'data-bg': '' }, chrome);
+      D.el('rect', { x: PX, y: PY, width: PW, height: 46, rx: 12, style: `fill: ${lit(svg, '#3a2b20', { hi: 0.12 })}` }, chrome);
       [0, 1, 2].forEach((k) => D.el('circle', { cx: PX + 24 + k * 22, cy: PY + 23, r: 7, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, chrome));
       D.el('rect', { x: PX + 110, y: PY + 10, width: 420, height: 26, rx: 13, style: 'fill: #16100b' }, chrome);
       P.url = D.text(chrome, PX + 128, PY + 29, 'vedabonnement/spec.html', 'url', { style: 'font: 400 15px var(--font-mono); fill: var(--muted)' });
       const body = D.g(g);
       D.text(body, PX + 40, PY + 96, 'Vedabonnement', 'pt', { style: 'font: 800 34px var(--font-display); fill: var(--fg)' });
       P.copy = D.g(body, { 'data-unit': '' });
-      D.el('rect', { x: PX + PW - 230, y: PY + 70, width: 190, height: 38, rx: 8, style: 'fill: var(--accent); stroke: none' }, P.copy);
+      D.el('rect', { x: PX + PW - 230, y: PY + 74, width: 190, height: 38, rx: 8, style: 'fill: #8a2c08' }, P.copy); // the key's side
+      D.el('rect', { x: PX + PW - 230, y: PY + 70, width: 190, height: 38, rx: 8, style: `fill: ${lit(svg, '#ff5a1f', { hi: 0.35 })}; stroke: none` }, P.copy);
+      D.el('rect', { x: PX + PW - 222, y: PY + 73, width: 174, height: 10, rx: 5, style: 'fill: #fff; opacity: .22' }, P.copy);
       D.text(P.copy, PX + PW - 135, PY + 95, 'Kopier status', 'cp', { 'text-anchor': 'middle', style: 'font: 700 17px var(--font-mono); fill: #1a120c' });
       P.rows = ROWS.map((r, k) => {
         const rg = D.g(body, { 'data-unit': '' });
         const y = PY + 170 + k * 74;
-        D.el('rect', { x: PX + 30, y: y - 36, width: PW - 60, height: 60, rx: 8, style: 'fill: #241a13; stroke: none', 'data-bg': '' }, rg);
+        D.el('rect', { x: PX + 30, y: y - 36, width: PW - 60, height: 60, rx: 8, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.08, lo: 0.3 })}; stroke: #3a2d22; stroke-width: 1.5`, 'data-bg': '' }, rg);
         D.text(rg, PX + 50, y + 2, r.id, 'rid', { style: 'font: 700 17px var(--font-mono); fill: var(--muted)' });
         D.text(rg, PX + 110, y + 2, r.name, 'rn', { style: 'font: 600 22px var(--font-display); fill: var(--fg)' });
         const c = chip(rg, PX + PW - 50, y + 2, r.st);
@@ -131,14 +141,15 @@ export default {
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         P.page = page();
-        tl.fromTo(P.page.g, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, 0.3);
-        tl.fromTo(P.rows.map((r) => r.g), { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.08 }, 0.6);
+        tl.fromTo(P.page.g, { opacity: 0, y: 50, scale: 0.96, svgOrigin: `${PX + PW / 2} ${PY + PH}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${PX + PW / 2} ${PY + PH}`, duration: 0.8, ease: 'back.out(1.5)' }, 0.3);
+        tl.fromTo(P.rows.map((r) => r.g), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.55, stagger: 0.08, ease: 'back.out(1.8)' }, 0.6);
         // the AI updates it while it works: nobody touches the page
         ROWS.forEach((r, k) => {
           if (!r.to) return;
           const at = 1.8 + k * 0.9;
           tl.call(() => P.rows[k].chip.set(r.to), null, at);
-          tl.fromTo(P.rows[k].chip, { scale: 1.25, transformOrigin: '100% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(3)', immediateRender: false }, at);
+          tl.fromTo(P.rows[k].chip, { scale: 0.8, transformOrigin: '100% 50%' }, { scale: 1.3, duration: 0.1, ease: 'power2.out', immediateRender: false }, at - 0.1);
+          tl.to(P.rows[k].chip, { scale: 1, duration: 0.6, ease: 'elastic.out(1.2, 0.4)' }, at);
         });
       }
 
@@ -151,11 +162,12 @@ export default {
         D.el('rect', { x: PX + 30, y: r.y + 30, width: PW - 60, height: 96, rx: 8, style: 'fill: #1a120c; stroke: #ff6f9c', 'stroke-width': 2, 'data-bg': '' }, det);
         D.text(det, PX + 50, r.y + 66, 'SMS-en trenger leveringsdagen, og den kommer fra ruteplanen.', 'd1', { style: 'font: 400 18px var(--font-mono); fill: var(--fg)' });
         D.text(det, PX + 50, r.y + 102, 'Avhenger av: R2 Ruteplan per bydel', 'd2', { style: 'font: 700 18px var(--font-mono); fill: #ffd23f' });
-        tl.fromTo(det, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.35 }, 0.35);
+        tl.fromTo(det, { opacity: 0, scaleY: 0.2, svgOrigin: `${PX + 30} ${r.y + 30}` }, { opacity: 1, scaleY: 1, svgOrigin: `${PX + 30} ${r.y + 30}`, duration: 0.55, ease: 'back.out(1.8)' }, 0.35);
         const g7 = P.rows[4];
         const line = D.p(P.page.body, `M${PX + 30} ${r.y + 94} C${PX - 20} ${r.y + 94} ${PX - 20} ${g7.y + 104} ${PX + 30} ${g7.y + 104}`, '', { style: 'fill: none; stroke: #ffd23f', 'stroke-width': 4, 'stroke-dasharray': '2 10', 'stroke-linecap': 'round', 'data-bg': '' });
         tl.add(D.drawOn(line, { duration: 0.6 }), 0.8);
-        tl.to(g7.g.querySelector('rect'), { attr: { style: 'fill: #3a2c12; stroke: #ffd23f; stroke-width: 2' }, duration: 0.3 }, 1.3);
+        tl.to(g7.g.querySelector('rect'), { attr: { style: 'fill: #3a2c12; stroke: #ffd23f; stroke-width: 2; filter: drop-shadow(0 0 10px rgba(255,210,63,.55))' }, duration: 0.3 }, 1.3);
+        tl.fromTo(g7.g, { x: 0 }, { x: 8, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 1.3);
         P.det = det; P.line = line;
         ctx.focus(tl, [r.g, g7.g, det, line], 0.3);
       }
@@ -168,7 +180,7 @@ export default {
         const cp = D.el('clipPath', { id: 'sp-xr' }, svg);
         const cr = D.el('rect', { x: PX, y: PY + 48, width: PW, height: 0 }, cp);
         xr.setAttribute('clip-path', 'url(#sp-xr)');
-        const bar = D.el('rect', { x: PX, y: PY + 46, width: PW, height: 6, style: 'fill: #8fe3a2', opacity: 0, 'data-bg': '' }, svg);
+        const bar = D.el('rect', { x: PX, y: PY + 46, width: PW, height: 6, style: 'fill: #d8ffe2; filter: drop-shadow(0 0 6px #8fe3a2) drop-shadow(0 0 18px #8fe3a2)', opacity: 0, 'data-bg': '' }, svg);
         tl.to(bar, { opacity: 1, duration: 0.1 }, 0);
         tl.to(bar, { attr: { y: PY + PH - 6 }, duration: 1.6, ease: 'power1.inOut' }, 0.1);
         tl.to(cr, { attr: { height: PH - 50 }, duration: 1.6, ease: 'power1.inOut' }, 0.1);
@@ -211,15 +223,48 @@ export default {
         const count = D.text(thumb, tx + 19 - 14, ty + 7, '0', 'tc', { 'text-anchor': 'end', style: 'font: 800 19px var(--font-display); fill: var(--fg)' });
         gsap.set(thumb, { opacity: 0 });
         const ups = D.g(msg, { 'data-bg': '' });
+        // the room's progress above the phone: thumbs so far out of everyone in the room
+        const room = D.g(svg, { 'data-unit': '' });
+        D.text(room, 80, 254, 'SALEN', 'rl', { style: 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+        const who = D.text(room, 156, 255, '', 'rw', { style: 'font: 800 19px var(--font-display); fill: #ffd23f' }); // the latest thumb
+        const rn = D.text(room, 520, 254, '', 'rn', { 'text-anchor': 'end', style: 'font: 700 14px var(--font-mono); letter-spacing: .08em; fill: var(--accent-2)' });
+        D.el('rect', { x: 80, y: 263, width: 440, height: 8, rx: 4, 'data-bg': '', style: 'fill: #0f0a07; stroke: var(--deco); stroke-width: 1.5' }, room);
+        const rbar = D.el('rect', { x: 80, y: 263, width: 0, height: 8, rx: 4, 'data-bg': '', style: `fill: ${lit(svg, '#ffd23f', { hi: 0.5 })}` }, room);
+        gsap.set(room, { opacity: 0 });
         let n = 0;
+        const progress = () => {
+          const total = Math.max(n, relayState.people.length);
+          rn.textContent = `${n} AV ${total} 👍`;
+          gsap.to(rbar, { attr: { width: total ? 440 * (n / total) : 0 }, duration: 0.7, ease: 'elastic.out(1, 0.5)', overwrite: true });
+        };
         P.reacts = {
-          vote(b) {
+          vote(b, name) {
             if (b !== 'up') return;
             count.textContent = String(++n);
-            gsap.to(thumb, { opacity: 1, duration: 0.2 });
-            gsap.fromTo(thumb, { scale: n === 1 ? 0.3 : 1.18 }, { scale: 1, transformOrigin: '50% 50%', duration: n === 1 ? 0.4 : 0.35, ease: 'back.out(3)' });
-            const e = D.text(ups, tx + 19 - CW + 21 + (Math.random() - 0.5) * 16, ty - 14, '👍', 'tf', { 'text-anchor': 'middle', style: 'font-size: 22px' });
-            gsap.fromTo(e, { opacity: 1, y: 0 }, { opacity: 0, y: -100 - Math.random() * 50, x: -Math.random() * 30, duration: 1.5, ease: 'power1.out', onComplete: () => e.remove() });
+            gsap.to([thumb, room], { opacity: 1, duration: 0.2 });
+            progress();
+            // the chip winds up, pops and settles; the thumb and the name float up from it
+            gsap.timeline()
+              .fromTo(thumb, { scale: n === 1 ? 0.3 : 0.88, transformOrigin: '50% 50%' }, { scale: 1.28, duration: n === 1 ? 0.2 : 0.1, ease: 'power2.out' })
+              .to(thumb, { scale: 1, duration: 0.6, ease: 'elastic.out(1.2, 0.4)' });
+            const x0 = tx + 19 - CW + 21 + (Math.random() - 0.5) * 16;
+            const e = D.text(ups, x0, ty - 14, '👍', 'tf', { 'text-anchor': 'middle', style: 'font-size: 26px' });
+            gsap.fromTo(e, { opacity: 1, y: 0, scale: 0.5, svgOrigin: `${x0} ${ty - 20}` }, { opacity: 0, y: -110 - Math.random() * 50, x: -Math.random() * 30, scale: 1.3, svgOrigin: `${x0} ${ty - 20}`, duration: 1.6, ease: 'power1.out', onComplete: () => e.remove() });
+            if (name) {
+              who.textContent = `${name} 👍`;
+              gsap.fromTo(who, { opacity: 0, x: -12, scale: 0.7, svgOrigin: '156 248' }, { opacity: 1, x: 0, scale: 1, svgOrigin: '156 248', duration: 0.45, ease: 'back.out(2.6)', overwrite: true });
+            }
+          },
+          // the end of the round: the chip slams once and bursts with the room's thumbs
+          payoff() {
+            if (!n || ctx.deck?.instant) return;
+            const b = gsap.timeline();
+            const cx = tx + 19 - CW / 2, cy = ty;
+            b.fromTo(thumb, { scale: 1.6, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.7, ease: 'elastic.out(1.3, 0.35)' });
+            const bu = burst(b, ups, cx, cy, 0, { n: 16, coins: 0, spread: 180 }); // in the message's own space
+            gsap.set(bu.children[1], { opacity: 0 });
+            b.call(() => D.milestone(0.8), null, 0);
+            b.call(() => bu.remove(), null, 2.2);
           },
         };
         chat.space(6); // the chip hangs below the bubble: step 4's question lands clear of it
@@ -232,6 +277,7 @@ export default {
 
       if (i === 4) {
         relaySend({ type: 'react-end' }, !instant && !ctx.deck?.instant);
+        if (!instant) P.reacts?.payoff();
         // one task in depth: that row's own copy button
         const chat = P.chat;
         chat.reply(tl, 'Hva venter SMS-en på?', 0.3);
@@ -286,7 +332,7 @@ export default {
     const s = D.stepper(ctx, { reset, play });
     const offRelay = onRelay((m) => {
       if (m.type !== 'react-vote' || m.id !== 'spec-status' || !P.reacts) return;
-      if (!m.prev) P.reacts.vote(m.b); // one thumb per phone
+      if (!m.prev) P.reacts.vote(m.b, m.p?.name); // one thumb per phone
     });
     return { ...s, dispose() { frame.removeAttribute('src'); offRelay(); relaySend({ type: 'react-end' }); } };
   },

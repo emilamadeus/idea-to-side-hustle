@@ -4,15 +4,20 @@ import gsap from 'gsap';
 
 /** Split an element's text into word + char spans. Returns the char spans. */
 export function split(el) {
-  // Keep <br> line breaks; everything else is treated as plain text.
-  const tmp = document.createElement('div');
-  const lines = el.innerHTML.split(/<br\s*\/?>/i).map((h) => { tmp.innerHTML = h; return tmp.textContent; });
+  // Keep <br> line breaks and inline marks (<em>, <b>: the tip's orange words); the rest is text.
+  const lines = el.innerHTML.split(/<br\s*\/?>/i).map((h) => { const d = document.createElement('div'); d.innerHTML = h; return d; });
   el.textContent = '';
-  el.setAttribute('aria-label', lines.join(' '));
+  el.setAttribute('aria-label', lines.map((d) => d.textContent).join(' '));
   const chars = [];
   lines.forEach((line, li) => {
     if (li > 0) el.append(document.createElement('br'));
-    splitLine(line, el, chars);
+    line.childNodes.forEach((n) => {
+      if (n.nodeType === 1 && n.tagName !== 'BR') {
+        const m = n.cloneNode(false);
+        el.append(m);
+        splitLine(n.textContent, m, chars);
+      } else splitLine(n.textContent, el, chars);
+    });
   });
   return chars;
 }
@@ -38,8 +43,8 @@ function splitLine(text, el, chars) {
 export function rise(el, { stagger = 0.022, duration = 1.1, delay = 0, y = 70 } = {}) {
   const chars = el.querySelectorAll('.c').length ? [...el.querySelectorAll('.c')] : split(el);
   return gsap.fromTo(chars,
-    { yPercent: y, opacity: 0, filter: 'blur(10px)' },
-    { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration, delay, stagger, ease: 'expo.out', clearProps: 'filter' });
+    { yPercent: y, opacity: 0, scale: 0.86, rotation: 4, filter: 'blur(10px)' },
+    { yPercent: 0, opacity: 1, scale: 1, rotation: 0, filter: 'blur(0px)', duration, delay, stagger, ease: 'back.out(1.5)', clearProps: 'filter' });
 }
 
 /** Characters fall away. */
@@ -73,17 +78,18 @@ export function scramble(el, finalText, { duration = 1.2, delay = 0 } = {}) {
 /** Count a number up into an element. */
 export function count(el, to, { from = 0, duration = 1.6, decimals = 0, suffix = '', delay = 0 } = {}) {
   const s = { v: from };
-  return gsap.to(s, {
-    v: to, duration, delay, ease: 'power3.out',
-    onUpdate() { el.textContent = s.v.toFixed(decimals) + suffix; },
-  });
+  // counts with a slowing finish, then the number gives a small kick as it lands
+  const tl = gsap.timeline({ delay });
+  tl.to(s, { v: to, duration, ease: 'power3.out', onUpdate() { el.textContent = s.v.toFixed(decimals) + suffix; } });
+  tl.fromTo(el, { scale: 1 }, { scale: 1.12, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', transformOrigin: '50% 60%', immediateRender: false });
+  return tl;
 }
 
 /** Fade + lift a set of elements in. */
 export function appear(targets, { stagger = 0.08, duration = 0.9, delay = 0, y = 24 } = {}) {
   return gsap.fromTo(targets,
     { y, opacity: 0, filter: 'blur(6px)' },
-    { y: 0, opacity: 1, filter: 'blur(0px)', duration, delay, stagger, ease: 'power3.out', clearProps: 'filter' });
+    { y: 0, opacity: 1, filter: 'blur(0px)', duration, delay, stagger, ease: 'back.out(1.4)', clearProps: 'filter' });
 }
 
 export function vanish(targets, { duration = 0.5, y = -16 } = {}) {

@@ -23,6 +23,37 @@ const ICON = {
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
 };
 
+// the premium layer, the same as the phones' page: lit glass cards on a slab, lettering with depth,
+// glossy medals, springy entrances, and a pop when a prompt is copied
+const css = document.createElement('style');
+css.textContent = `
+  h1 { background: linear-gradient(180deg, #fffaf0 0%, #ffeaa6 18%, #ffd23f 42%, #ff9a2e 60%, #ffc04a 76%, #ffe7a0 88%, #e2560f 100%); -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent; padding: 0 .04em .06em 0;
+    filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 3px 0 #8a3208) drop-shadow(0 2px 0 #1a0d07) drop-shadow(0 0 26px rgba(255,120,40,.45)); }
+  .card, .kveld { border: 0; background: linear-gradient(180deg, rgba(255,196,140,.12), #1d1510 120px);
+    box-shadow: inset 0 1.5px 0 rgba(255,236,214,.3), 0 0 0 1.5px rgba(255,170,90,.3), 0 8px 0 -2px rgba(8,4,2,.75), 0 30px 50px -26px #000; }
+  .card { transition: opacity .7s var(--ease), transform .8s cubic-bezier(.3,1.45,.5,1), box-shadow .3s; }
+  .card:target, .card.flash { box-shadow: inset 0 1.5px 0 rgba(255,246,200,.5), 0 0 0 2.5px #ffd23f, 0 8px 0 -2px rgba(8,4,2,.75), 0 0 50px -8px rgba(255,210,63,.6); }
+  .shot { box-shadow: inset 0 -1.5px 0 rgba(255,170,90,.25); }
+  .prompt { box-shadow: inset 0 3px 10px rgba(0,0,0,.5); border-color: rgba(255,190,120,.12); }
+  .copy { transition: background .2s, color .2s, transform .14s cubic-bezier(.3,1.45,.5,1); }
+  .copy:active { transform: translateY(2px); }
+  .copy.done { background: linear-gradient(180deg, rgba(143,227,162,.16), rgba(143,227,162,.04)); }
+  .copy.done .tick { animation: gp-tick .45s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes gp-tick { from { transform: scale(.3) rotate(-30deg); } }
+  .medals span { background: linear-gradient(180deg, #fff3b0, #ffd23f 50%, #f29a12); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), 0 0 0 2px #1a120c, 0 3px 0 2px #1a120c, 0 8px 18px -6px rgba(255,190,40,.6);
+    animation: gp-pop .55s cubic-bezier(.3,1.5,.5,1) both; }
+  .medals span:nth-child(2) { animation-delay: .08s; } .medals span:nth-child(3) { animation-delay: .16s; }
+  .medals i { background: radial-gradient(circle at 36% 30%, #fff6c0, #e8a93a 60%, #b8650b); }
+  @keyframes gp-pop { from { transform: scale(.5); opacity: 0; } }
+  .chosen { background: linear-gradient(180deg, rgba(255,230,140,.16), #241a13); box-shadow: inset 0 1.5px 0 rgba(255,246,200,.35), inset 0 0 0 2px #ffd23f, 0 5px 0 #0c0704; transition: transform .14s; }
+  .chosen:active { transform: translateY(3px); }
+  .stop.on i { background: radial-gradient(circle at 36% 30%, #fff6cf, #ffd23f 55%, #e88a0c); box-shadow: 0 0 0 5px rgba(255,210,63,.18), 0 0 14px rgba(255,210,63,.6); }
+  .route-done { background: linear-gradient(180deg, #ffb25e, #ff5a1f); box-shadow: 0 0 10px rgba(255,90,31,.6); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+`;
+document.head.append(css);
+
 // [what you fill in] stands out in the prompt; the copy keeps the brackets
 const promptHtml = (p) => esc(p).replace(/\[([^\]]+)\]/g, '<mark>[$1]</mark>');
 

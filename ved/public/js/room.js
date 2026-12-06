@@ -14,52 +14,63 @@ css.textContent = `
   .room-join, .room-alert, .room-award { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
     background: rgba(12, 7, 4, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: r-in .4s var(--ease, ease) both; color: #fff3e3; text-align: center; }
   @keyframes r-in { from { opacity: 0; } }
-  .room-card { width: min(380px, 100%); padding: 28px 24px; border-radius: 26px; background: #1d1510; border: 1.5px solid rgba(255,190,120,.4); box-shadow: 0 30px 80px -20px rgba(0,0,0,.9); }
-  .room-card h2 { font: 800 30px/1.05 var(--font-display); letter-spacing: -.03em; margin: 8px 0 6px; }
+  .room-card { width: min(380px, 100%); padding: 28px 24px; animation: r-card .6s var(--spring) both; }
+  @keyframes r-card { from { transform: translateY(40px) scale(.94); opacity: 0; } }
+  .room-card h2 { font: 800 31px/1.08 var(--font-display); letter-spacing: -.03em; margin: 8px 0 8px; padding: 0 .04em .06em; }
   .room-card p { color: #d9c6b0; font-size: 15px; }
   .room-eye { font: 700 12px var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: #ff7a2f; }
-  .room-card input { width: 100%; margin: 18px 0 12px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255,228,200,.2); background: rgba(0,0,0,.3);
-    color: #fff3e3; font: 700 18px var(--font-display); outline: none; text-align: center; }
-  .room-card input:focus { border-color: #ff7a2f; }
-  .room-go { width: 100%; border: 0; border-radius: 99px; padding: 16px; font: 800 18px var(--font-display); color: #1a0d07; background: linear-gradient(180deg, #ffb25e, #ff6a24); cursor: pointer; }
+  .room-card input { width: 100%; margin: 18px 0 12px; padding: 16px 18px; border-radius: 16px; border: 1.5px solid rgba(255,228,200,.18); background: rgba(0,0,0,.38);
+    color: #fff3e3; font: 700 18px var(--font-display); outline: none; text-align: center; box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 1px 0 rgba(255,236,214,.08); transition: border-color .2s, box-shadow .2s; }
+  .room-card input:focus { border-color: #ff7a2f; box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 0 0 4px rgba(255,122,47,.18); }
+  .room-go { width: 100%; margin-top: 4px; }
   /* where you follow from: in the room (the default) or on the network */
-  .room-where { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 12px; padding: 5px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,228,200,.14); }
-  .room-where button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: #a8917a; font: 700 15px var(--font-display); cursor: pointer; transition: background .2s, color .2s; }
-  .room-where button.on { background: #fff3e3; color: #1a0d07; }
+  .room-where { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 18px; padding: 5px; border-radius: 16px; background: rgba(0,0,0,.38); border: 1px solid rgba(255,228,200,.12); box-shadow: inset 0 2px 6px rgba(0,0,0,.45); }
+  .room-where button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: #a8917a; font: 700 15px var(--font-display); cursor: pointer; transition: background .25s, color .25s, transform .3s var(--spring), box-shadow .25s; }
+  .room-where button.on { background: linear-gradient(180deg, #fffaf2, #f1dcc2); color: #1a0d07; box-shadow: inset 0 1.5px 0 #fff, 0 3px 0 #8a6a4a, 0 6px 14px -4px rgba(0,0,0,.6); transform: translateY(-1px); }
   .room-skip { margin-top: 12px; background: none; border: 0; color: #9c8670; font: 600 14px var(--font-display); cursor: pointer; }
   .room-me { display: grid; place-items: center; gap: 14px; }
   /* joining: you leave the phone as your dot, up off the top, and land in the TV's ring */
   .room-launch { position: fixed; inset: 0; z-index: 31; pointer-events: none; display: grid; place-items: center; }
   .room-launch .me { display: grid; place-items: center; gap: 14px; will-change: transform; }
-  .room-launch .dot { width: 56px; height: 56px; border-radius: 50%; background: var(--c, #fff3e3); border: 3px solid #1a120c;
+  .room-launch .dot { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0, var(--c, #fff3e3) 45%, color-mix(in srgb, var(--c, #fff3e3) 65%, #000) 100%); border: 3px solid #1a120c;
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--c, #fff3e3) 22%, transparent), 0 0 60px 14px var(--c, #fff3e3); transition: background .3s, box-shadow .3s; }
   .room-launch b { font: 800 30px var(--font-display); letter-spacing: -.02em; color: var(--c, #fff3e3); transition: color .3s; }
   .room-launch .trail { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c, #fff3e3); }
-  .room-dot { width: 64px; height: 64px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 6px rgba(255,255,255,.06), 0 0 50px 10px var(--c); animation: r-pulse 1.8s ease-in-out infinite; }
+  .room-dot { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0, color-mix(in srgb, var(--c) 55%, #fff) 14%, var(--c) 48%, color-mix(in srgb, var(--c) 60%, #000) 100%);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 0 0 3px #1a120c, 0 0 0 9px rgba(255,255,255,.06), 0 0 50px 10px var(--c); animation: vd-pop .6s var(--spring) both, r-pulse 1.8s .6s ease-in-out infinite; }
   @keyframes r-pulse { 50% { transform: scale(1.12); } }
 
   .room-shift { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 15; max-width: 440px; margin: 0 auto;
-    display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; background: rgba(20, 14, 10, .92); border: 1px solid rgba(143,227,162,.35);
-    color: #fff3e3; font: 600 14px var(--font-display); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: r-up .5s var(--ease, ease) both; }
+    display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(160,240,180,.12), rgba(20, 14, 10, .94) 60%);
+    box-shadow: inset 0 1.5px 0 rgba(220,255,230,.3), 0 0 0 1.5px rgba(143,227,162,.4), 0 6px 0 -1px rgba(4,8,5,.7), 0 18px 34px -12px #000;
+    color: #fff3e3; font: 600 14px var(--font-display); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: r-up .6s var(--spring) both; }
   @keyframes r-up { from { transform: translateY(30px); opacity: 0; } }
   .room-shift i { width: 10px; height: 10px; border-radius: 50%; background: #8fe3a2; box-shadow: 0 0 12px #8fe3a2; animation: r-pulse 1.6s infinite; flex: none; }
   .room-shift b { font-weight: 800; }
   .room-alert { background: radial-gradient(circle at 50% 40%, rgba(255,60,60,.35), rgba(20,4,4,.94) 70%); animation: r-in .2s both, r-flash 1s ease-in-out infinite; }
   @keyframes r-flash { 50% { background-color: rgba(255,40,40,.12); } }
-  .room-alert .room-card { border-color: #ff6f6f; }
+  .room-alert .room-card { --rim: #ff6f6f; animation: r-card .5s var(--spring) both, r-shake .5s .5s; }
+  @keyframes r-shake { 20%, 60% { transform: translateX(-6px) rotate(-.6deg); } 40%, 80% { transform: translateX(6px) rotate(.6deg); } }
   .room-alert h2 { color: #ffd2d2; }
-  .room-alert .room-go { background: linear-gradient(180deg, #8fe3a2, #3fbf6a); margin-top: 18px; font-size: 22px; padding: 20px; }
+  .room-alert .room-go { margin-top: 18px; font-size: 22px; min-height: 68px; }
 
   .room-light { position: fixed; inset: 0; z-index: 40; background: #000; opacity: 0; transition: opacity .25s; pointer-events: auto; overflow: hidden; }
   .room-light.on { opacity: 1; }
   .room-light .bg { position: absolute; inset: 0; }
   .room-light canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .room-awards { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 8px; }
-  .room-awards li { font: 800 26px/1.1 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; color: #fff3e3; }
+  .room-awards li { font: 800 26px/1.1 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; color: #fff3e3; animation: vd-rise .6s var(--spring) both; }
+  .room-awards li:nth-child(1) { animation-delay: .5s; } .room-awards li:nth-child(2) { animation-delay: .62s; } .room-awards li:nth-child(3) { animation-delay: .74s; } .room-awards li:nth-child(n+4) { animation-delay: .86s; }
   .room-awards li::before { content: '★ '; color: #ffd23f; }
-  .room-award .room-card { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f, 0 0 90px -10px #ffd23f; }
-  .room-medal { width: 96px; height: 96px; margin: 0 auto 6px; animation: r-pop .8s cubic-bezier(.2,1.5,.4,1) both; }
-  @keyframes r-pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
+  .room-award { background: radial-gradient(80% 50% at 50% 40%, rgba(255,190,60,.22), transparent 70%), rgba(12, 7, 4, .9); }
+  .room-award .room-card { --rim: #ffd23f; }
+  .room-award::before { content: ''; position: absolute; left: 50%; top: 50%; width: 460px; height: 460px; margin: -330px 0 0 -230px; pointer-events: none;
+    background: repeating-conic-gradient(rgba(255,210,63,.22) 0 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 75%); mask-image: radial-gradient(closest-side, #000 20%, transparent 75%);
+    animation: r-rays 20s linear infinite; }
+  @keyframes r-rays { to { transform: rotate(360deg); } }
+  .room-medal { width: 104px; height: 104px; margin: -4px auto 8px; overflow: visible; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px rgba(255,210,63,.55));
+    animation: r-pop 1s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes r-pop { 0% { transform: translateY(-80px) scale(.3) rotate(-200deg); opacity: 0; } 40% { opacity: 1; } }
 `;
 document.head.append(css);
 
@@ -82,10 +93,10 @@ function join(name) {
 function askJoin() {
   const o = document.createElement('div');
   o.className = 'room-join';
-  o.innerHTML = `<div class="room-card"><p class="room-eye">Bli med</p><h2>Hva heter du?</h2><p>Fornavnet ditt vises på skjermen. Hopper du over, får du et navn av oss.</p>
+  o.innerHTML = `<div class="room-card vd-card"><p class="room-eye">Bli med</p><h2 class="vd-gold">Hva heter du?</h2><p>Fornavnet ditt vises på skjermen. Hopper du over, får du et navn av oss.</p>
     <input type="text" maxlength="18" autocomplete="given-name" placeholder="Fornavn">
     <div class="room-where" role="radiogroup" aria-label="Hvor følger du med fra?"><button type="button" role="radio" data-away="0">I salen</button><button type="button" role="radio" data-away="1">På nett</button></div>
-    <button class="room-go" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
+    <button class="room-go vd-btn fire" type="button">Bli med</button><button class="room-skip" type="button">Hopp over</button></div>`;
   document.body.append(o);
   const input = $('input', o);
   const mark = () => o.querySelectorAll('.room-where button').forEach((b) => { const on = (b.dataset.away === '1') === away(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
@@ -137,9 +148,10 @@ function welcome(m) {
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   o.innerHTML = m.made
     // no name given: say the one the room gave you, big, so you can find yourself on the screen
-    ? `<div class="room-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><p class="room-eye">I dag heter du</p><h2>${esc(m.name)}</h2><p>Det er deg på skjermen. Hold siden åpen.</p></div>`
-    : `<div class="room-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><h2>Du er med${m.name ? `, ${esc(m.name)}` : ''}.</h2><p>Se opp på skjermen, og hold siden åpen.</p></div>`;
+    ? `<div class="room-card vd-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><p class="room-eye">I dag heter du</p><h2 class="vd-gold">${esc(m.name)}</h2><p>Det er deg på skjermen. Hold siden åpen.</p></div>`
+    : `<div class="room-card vd-card room-me"><div class="room-dot" style="--c:${DOT[(m.n - 1) % DOT.length]}"></div><h2>Du er med${m.name ? `, <span class="vd-gold">${esc(m.name)}</span>` : ''}.</h2><p>Se opp på skjermen, og hold siden åpen.</p></div>`;
   document.body.append(o);
+  setTimeout(() => window.vedBurst?.($('.room-dot', o), { n: 24, coins: 4, colors: [DOT[(m.n - 1) % DOT.length], '#ffd23f', '#fff3e3', '#ff5a1f'] }), 380);
   setTimeout(() => { o.style.transition = 'opacity .5s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 500); }, m.made ? 5200 : 3200);
 }
 
@@ -158,11 +170,11 @@ function onAlert(m) {
   alertEl = document.createElement('div');
   alertEl.className = 'room-alert';
   alertEl._k = m.k;
-  alertEl.innerHTML = `<div class="room-card"><p class="room-eye" style="color:#ff8a8a">Vakt · ${m.session}</p><h2>${m.session} står stille!</h2><p>${m.text || 'Den venter på deg.'}</p><button class="room-go" type="button">Fortsett</button></div>`;
+  alertEl.innerHTML = `<div class="room-card vd-card"><p class="room-eye" style="color:#ff8a8a">Vakt · ${m.session}</p><h2>${m.session} står stille!</h2><p>${m.text || 'Den venter på deg.'}</p><button class="room-go vd-btn ok" type="button">Fortsett</button></div>`;
   document.body.append(alertEl);
   const buzz = setInterval(() => navigator.vibrate?.([200, 100, 200]), 900);
   navigator.vibrate?.([200, 100, 200]);
-  $('.room-go', alertEl).addEventListener('click', () => { send({ type: 'watch-ack', k: m.k }); }, { once: true });
+  $('.room-go', alertEl).addEventListener('click', (e) => { send({ type: 'watch-ack', k: m.k }); e.currentTarget.disabled = true; e.currentTarget.textContent = 'Sendt'; navigator.vibrate?.(25); }, { once: true });
   alertEl._buzz = buzz;
 }
 function closeAlert(by, master) {
@@ -170,7 +182,9 @@ function closeAlert(by, master) {
   clearInterval(alertEl._buzz);
   const card = $('.room-card', alertEl);
   card.innerHTML = `<p class="room-eye" style="color:#8fe3a2">Fortsetter</p><h2>${by ? `${String(by).replace(/[&<>"]/g, "")} tok den.` : master ? 'Master tok den.' : 'Tatt.'}</h2>`;
-  alertEl.style.animation = 'none';
+  card.style.setProperty('--rim', '#8fe3a2'); window.vedPop?.(card, { bump: true });
+  window.vedBurst?.(card, { n: 18, coins: 2, colors: ['#8fe3a2', '#c9f5d3', '#fff3e3', '#ffd23f'] });
+  alertEl.style.animation = 'none'; alertEl.style.background = 'radial-gradient(circle at 50% 40%, rgba(80,200,120,.25), rgba(4,14,8,.92) 70%)'; alertEl.style.transition = 'background .4s';
   window.vedWakeCancel?.();
   setTimeout(() => { alertEl?.remove(); alertEl = null; }, 1600);
 }
@@ -323,10 +337,19 @@ function onAward(m) {
   document.querySelector('.room-award')?.remove();
   const o = document.createElement('div');
   o.className = 'room-award';
-  o.innerHTML = `<div class="room-card"><svg class="room-medal" viewBox="0 0 96 96"><path d="M34 6h28l-6 30H40z" fill="#ff5a1f"/><circle cx="48" cy="58" r="30" fill="#ffd23f" stroke="#1a120c" stroke-width="4"/><circle cx="48" cy="58" r="20" fill="none" stroke="#b8860b" stroke-width="3"/><path d="M48 44l4 9 10 1-7.5 6.5 2.5 9.5-9-5-9 5 2.5-9.5L34 54l10-1z" fill="#fff3c0"/></svg>
+  o.innerHTML = `<div class="room-card vd-card"><svg class="room-medal" viewBox="0 0 96 96">
+      <defs><radialGradient id="rmG" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".8" stop-color="#e88a0c"/><stop offset="1" stop-color="#a8550a"/></radialGradient>
+        <linearGradient id="rmR" x1="0" x2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".5" stop-color="#ff5a1f"/><stop offset="1" stop-color="#c23d0e"/></linearGradient></defs>
+      <path d="M34 6h28l-6 30H40z" fill="url(#rmR)" stroke="#1a120c" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="48" cy="61" r="30" fill="#8a4a08"/><circle cx="48" cy="58" r="30" fill="url(#rmG)" stroke="#1a120c" stroke-width="4"/>
+      <circle cx="48" cy="58" r="20" fill="none" stroke="#b8650b" stroke-width="3"/><path d="M48 44l4 9 10 1-7.5 6.5 2.5 9.5-9-5-9 5 2.5-9.5L34 54l10-1z" fill="#fff3c0" stroke="#b8650b" stroke-width="1.5" stroke-linejoin="round"/>
+      <ellipse cx="38" cy="42" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-30 38 42)"/></svg>
     <p class="room-eye" style="color:#ffd23f">${n > 1 ? `Du vant ${NUM[n] || n} priser` : 'Du vant'}</p>
-    ${n > 1 ? `<ul class="room-awards">${m.titles.map((t) => `<li>${t}</li>`).join('')}</ul>` : `<h2>${m.titles[0]}</h2>`}<p>Se opp på skjermen.</p></div>`;
+    ${n > 1 ? `<ul class="room-awards">${m.titles.map((t) => `<li>${t}</li>`).join('')}</ul>` : `<h2 class="vd-gold">${m.titles[0]}</h2>`}<p>Se opp på skjermen.</p></div>`;
   document.body.append(o);
+  // the medal lands, then the card bursts: confetti, coins, and a second round a moment later
+  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 34, coins: 8, spread: 1.3 }), 650);
+  setTimeout(() => window.vedBurst?.($('.room-medal', o), { n: 18, coins: 6, spread: 1.6, ring: false }), 1100);
   navigator.vibrate?.([80, 60, 80, 60, 240]);
 }
 function awardEnd() {

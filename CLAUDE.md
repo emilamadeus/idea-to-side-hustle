@@ -70,6 +70,7 @@ All talk content, the speaker's points and proposed visuals live in `docs/conten
 - `src/engine/particles.js` one shared particle field; slides call `stage.particles.morphTo(shape, opts)` so content flows between slides.
 - `src/engine/shapes.js` shape generators (text, nebula, sphere, grid, house, ring, edges, combine). Add new shapes here.
 - `src/engine/characters.js` character kit: `figure()` (filled figures with faces, hair, outfits, arm poses, swappable expressions via `set`/`expr`, `talk()` loop) and `lyingHead()`. Use it for any people in scenes; animate the returned `root`, never the inner transform.
+- `src/engine/juice.js` the shared finish (premium polish, Dec 2026): lit fills (`lit`, `shine`, `floor`, `card3d`), gold lettering, `glow` (switched off: no stage light or rays behind slides, Emil wants the plain sheet), `marble`/`coin`, `burst` (confetti, coins, ring; tagged `data-fx` so `ctx.focus` never dims it) and `slam` (lands, overshoots, shakes, bursts, swells the particles), `countUp`. New motion: anticipation, overshoot, settle, payoff. Phones share `.vd-gold`, `.vd-btn`, `.vd-card` and `window.vedBurst` from `ved/public/index.html`.
 - `src/engine/fx.js` DOM text effects (rise, sink, scramble, count, appear, vanish).
 - `src/engine/deck.js` navigation, build steps, URL hash (`#/slide-id/step`), overview, sync.
 - `src/presenter/` console: now/next previews (iframes with `?view=preview`), per-step notes, timer.

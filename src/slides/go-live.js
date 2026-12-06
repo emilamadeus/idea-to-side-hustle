@@ -6,6 +6,11 @@ import { LANDINGS } from '../engine/landings.js';
 import { relayState, onRelay } from '../engine/relay.js';
 import { liveMap } from '../engine/livemap.js';
 import { healCredits } from './heal.js';
+import { glow, lit, floor, burst, slam, card3d, goldText } from '../engine/juice.js';
+
+// juice's burst ring is a fromTo that renders at once: hide it until its moment
+const hush = (g) => { const r = g?.children?.[1]; if (r) gsap.set(r, { opacity: 0 }); return g; };
+const boom = (tl, parent, x, y, at, o) => hush(burst(tl, parent, x, y, at, o));
 
 /*
   Lansering, the jaw drop: the firewood shop goes live for real and the room orders from it.
@@ -81,6 +86,7 @@ export default {
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Fra idé til<br><em>inntekt</em>.</h2>`;
     const tip = ctx.$('.tip');
     const svg = D.stage(el);
+    glow(svg, { cx: 1050, cy: 440 });
     const control = !['preview', 'phone'].includes(new URLSearchParams(location.search).get('view'));
     let P = {};
     let step = -1;
@@ -155,20 +161,24 @@ export default {
     revEl.style.cssText = 'position:absolute;left:calc(var(--u)*36.25);top:calc(var(--u)*8.75);width:calc(var(--u)*58.75);height:calc(var(--u)*40);border-radius:calc(var(--u)*1);display:grid;place-content:center;text-align:center;gap:calc(var(--u)*0.8);background:rgba(18,9,5,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;';
     revEl.innerHTML = `
       <div style="font:700 calc(var(--u)*1.1)/1 var(--font-mono);letter-spacing:.2em;color:var(--accent)">DAGENS OMSETNING</div>
-      <div class="rev-n" style="font:800 calc(var(--u)*9)/1 var(--font-display);letter-spacing:-.04em;color:var(--fg)">0 kr</div>
+      <div class="rev-n" style="font:900 calc(var(--u)*9)/1.05 var(--font-display);letter-spacing:-.04em;color:transparent;background:linear-gradient(180deg,#fffbe0,#ffe27a 35%,#ffb020 62%,#c66a12);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 calc(var(--u)*.3) 0 #8a3c06) drop-shadow(0 calc(var(--u)*.55) 0 #2a1408) drop-shadow(0 0 calc(var(--u)*2.2) rgba(255,170,60,.45))">0 kr</div>
       <div class="rev-sub" style="font:600 calc(var(--u)*1.6)/1.2 var(--font-display);color:#b8a48e"></div>`;
     el.append(revEl);
+    // bursts that go off over the map and the income (the slide's own svg sits under them)
+    const top = D.el('svg', { viewBox: '0 0 1600 900', class: 'draw full', preserveAspectRatio: 'xMidYMid meet', style: 'pointer-events: none' }, el);
     const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
 
-    const reset = () => { svg.innerHTML = ''; P = {}; driving?.kill(); driving = null; lm?.clear(); gsap.set([mapEl, revEl], { opacity: 0 }); };
+    const reset = () => { svg.innerHTML = ''; top.innerHTML = ''; delete svg.__k; delete top.__k; P = {}; driving?.kill(); driving = null; lm?.clear(); gsap.set([mapEl, revEl], { opacity: 0 }); };
 
     // ---- step 0–1: the browser and the button ----
     function browser() {
       // drawn at x 330 and moved right, clear of the tip at top left
       const g = D.g(svg, { 'data-unit': '' });
       const b = D.g(g, { transform: 'translate(250 0)' });
-      D.el('rect', { x: 330, y: 150, width: 940, height: 560, rx: 16, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 3 }, b);
-      D.el('rect', { x: 332, y: 152, width: 936, height: 48, rx: 14, style: 'fill: #1d1510' }, b);
+      const base = D.g(b, { 'data-bg': '' });
+      D.el('rect', { x: 334, y: 158, width: 932, height: 560, rx: 16, style: 'fill: #050302; stroke: rgba(255,190,120,.2)', 'stroke-width': 2 }, base);
+      D.el('rect', { x: 330, y: 150, width: 940, height: 560, rx: 16, style: 'fill: #0f0a07; stroke: #b98a5e', 'stroke-width': 3 }, b);
+      D.el('rect', { x: 332, y: 152, width: 936, height: 48, rx: 14, style: `fill: ${lit(svg, '#2a1e15', { hi: 0.15, lo: 0.2 })}` }, b);
       [0, 1, 2].forEach((k) => D.el('circle', { cx: 358 + k * 20, cy: 176, r: 6, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, b));
       D.el('rect', { x: 470, y: 161, width: 660, height: 30, rx: 15, style: 'fill: #2a1d14' }, b);
       const lock = D.g(b, { opacity: 0 });
@@ -186,19 +196,24 @@ export default {
       // a real button: clicking it (or the clicker) takes the step
       const g = D.g(svg, { 'data-unit': '', 'data-interactive': '', style: 'cursor: pointer' });
       g.addEventListener('click', () => { if (step === 0 && ctx.deck?.step === 1) ctx.deck.next(); });
-      const glow = D.el('rect', { x: 590, y: 727, width: 340, height: 76, rx: 38, style: 'fill: #ff5a1f', opacity: 0.25 }, g);
-      D.el('rect', { x: 600, y: 735, width: 320, height: 60, rx: 30, ...FILL('#ff5a1f', 3) }, g);
-      D.text(g, 760, 775, 'Gå live', 'gl', { 'text-anchor': 'middle', style: 'font: 800 28px var(--font-display); fill: #1a120c' });
+      const glow = D.el('rect', { x: 590, y: 727, width: 340, height: 76, rx: 38, style: 'fill: #ff5a1f; filter: blur(8px)', opacity: 0.25, 'data-bg': '' }, g);
+      D.el('rect', { x: 600, y: 735, width: 320, height: 60, rx: 30, style: 'fill: #7a2a06; stroke: #1a120c', 'stroke-width': 3 }, g);
+      const cap = D.g(g);
+      D.el('rect', { x: 600, y: 729, width: 320, height: 60, rx: 30, style: `fill: ${lit(svg, '#ff5a1f', { hi: 0.45, lo: 0.3 })}; stroke: #1a120c`, 'stroke-width': 3 }, cap);
+      D.el('rect', { x: 624, y: 734, width: 272, height: 18, rx: 9, style: 'fill: #fff; opacity: .3' }, cap);
+      D.text(cap, 760, 769, 'Gå live', 'gl', { 'text-anchor': 'middle', style: 'font: 800 28px var(--font-display); fill: #1a120c' });
       // December: everyone in the room knows about code freeze
       const note = D.g(svg, { 'data-unit': '' });
       D.pencil(note, 950, 758, 'Prod-deploy i desember.', { size: 28, rotate: -2 });
       D.pencil(note, 962, 794, 'Modig.', { size: 28, rotate: -2 });
-      return { g, glow, note };
+      return { g, glow, note, cap };
     }
     // the QR code as one crisp path
     function qr(parent, x, y, size, pad) {
       const g = D.g(parent);
-      D.el('rect', { x, y, width: size, height: size, rx: Math.max(8, size * 0.05), style: 'fill: #fff3e3' }, g);
+      if (size > 200) floor(D.g(g, { 'data-bg': '' }), x + size / 2, y + size + 22, size * 0.5);
+      D.el('rect', { x: x + 2, y: y + size * 0.03, width: size - 4, height: size, rx: Math.max(8, size * 0.05), style: 'fill: #6b5442', 'data-bg': '' }, g);
+      D.el('rect', { x, y, width: size, height: size, rx: Math.max(8, size * 0.05), style: `fill: ${lit(svg, '#fff3e3', { hi: 0.5, lo: 0.08 })}` }, g);
       const code = QRCode.create(SITE, { errorCorrectionLevel: 'M' }).modules;
       const n = code.size, m = (size - pad * 2) / n;
       let d = '';
@@ -213,8 +228,10 @@ export default {
     function feed(o, animate) {
       if (!P.feed) return;
       const g = D.g(P.feed, { 'data-unit': '' });
-      D.el('rect', { x: FEED_X, y: FEED_Y, width: 440, height: FEED_H, rx: 14, style: `fill: #1d1510; stroke: ${o.demo ? 'var(--deco)' : '#ff7a2f'}`, 'stroke-width': 2 }, g);
-      [[FEED_X + 26, FEED_Y + 40], [FEED_X + 42, FEED_Y + 40], [FEED_X + 34, FEED_Y + 26]].forEach(([cx, cy]) => D.el('circle', { cx, cy, r: 7, ...FILL('#c9935a', 1.8) }, g));
+      D.el('rect', { x: FEED_X, y: FEED_Y + 5, width: 440, height: FEED_H, rx: 14, style: 'fill: #070403', 'data-bg': '' }, g);
+      D.el('rect', { x: FEED_X, y: FEED_Y, width: 440, height: FEED_H, rx: 14, style: `fill: ${lit(svg, '#261b13', { hi: 0.12, lo: 0.3 })}; stroke: ${o.demo ? '#b98a5e' : '#ff7a2f'}`, 'stroke-width': 2 }, g);
+      const flash = D.el('rect', { x: FEED_X, y: FEED_Y, width: 440, height: FEED_H, rx: 14, style: 'fill: #ffd23f', opacity: 0, 'data-bg': '' }, g);
+      [[FEED_X + 26, FEED_Y + 40], [FEED_X + 42, FEED_Y + 40], [FEED_X + 34, FEED_Y + 26]].forEach(([cx, cy]) => D.el('circle', { cx, cy, r: 7, style: `fill: ${lit(svg, '#c9935a', { hi: 0.45, lo: 0.3 })}; stroke: #1a120c`, 'stroke-width': 1.8 }, g));
       D.text(g, FEED_X + 66, FEED_Y + 28, short(o.navn || 'Ny bestilling', 26), 'fb', { style: 'font: 700 17px var(--font-display); fill: var(--fg)' });
       D.text(g, FEED_X + 66, FEED_Y + 50, short(`${o.adresse || ''}, ${o.sted || ''} · ${sacks(o.sekker)}`, 44), 'fd', { style: 'font: 600 15px var(--font-display); fill: #b8a48e' });
       const t = new Date(o.t || Date.now());
@@ -224,15 +241,32 @@ export default {
       P.cards.forEach((c, k) => {
         const y = k * (FEED_H + FEED_GAP);
         if (k >= FEED_MAX) { gsap.to(c, { opacity: 0, duration: 0.3, onComplete: () => c.remove() }); return; }
-        if (k === 0) { if (animate) gsap.fromTo(c, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }); }
-        else animate ? gsap.to(c, { y, duration: 0.35, ease: 'power2.out' }) : gsap.set(c, { y });
+        if (k === 0) {
+          if (animate) {
+            // the newest order lands: in from the left with a bounce, a flash on the card, a pop of confetti
+            const tl = ctx.track(gsap.timeline());
+            tl.fromTo(c, { opacity: 0, x: -60, scale: 1.08, svgOrigin: `${FEED_X} ${FEED_Y + 32}` }, { opacity: 1, x: 0, scale: 1, svgOrigin: `${FEED_X} ${FEED_Y + 32}`, duration: 0.6, ease: 'back.out(2)' }, 0);
+            tl.fromTo(flash, { opacity: 0.3 }, { opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.25);
+            boom(tl, svg, FEED_X + 34, FEED_Y + 32, 0.3, { n: 12, spread: 130, coins: 2 });
+          }
+        }
+        else animate ? gsap.to(c, { y, duration: 0.5, ease: 'back.out(1.6)' }) : gsap.set(c, { y });
       });
       P.cards = P.cards.slice(0, FEED_MAX);
+      tally(animate);
+    }
+    // the room's running total in the feed's header: sacks ordered tonight, bumps with each order
+    function tally(animate) {
+      if (!P.tally) return;
+      const n = orders.reduce((a, o) => a + (o.sekker || 0), 0);
+      P.tally.textContent = n ? sacks(n) : '';
+      if (animate && n) gsap.fromTo(P.tally, { scale: 1.5, svgOrigin: '520 244' }, { scale: 1, svgOrigin: '520 244', duration: 0.7, ease: 'elastic.out(1, 0.4)' });
     }
     function redrawOrders() {
       if (!P.feed) return;
       P.feed.innerHTML = ''; P.cards = [];
       orders.slice(-FEED_MAX).forEach((o) => feed(o, false));
+      tally(false);
       P.lm?.clear();
       orders.forEach((o) => P.lm?.add(o));
       P.lm?.frame({ duration: 0 });
@@ -293,14 +327,18 @@ export default {
       const cards = rows.map(([label, big, small, c], k) => {
         const y = 310 + k * 128;
         const card = D.g(g, { 'data-unit': '' });
-        D.p(card, `M520 ${y + 54} H576`, '', { style: `fill: none; stroke: ${c}; stroke-dasharray: 5 6`, 'stroke-width': 2.5, 'data-bg': '' });
-        D.el('rect', { x: 80, y, width: 440, height: 108, rx: 14, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2 }, card);
-        D.el('circle', { cx: 116, cy: y + 54, r: 14, ...FILL(c, 2.5) }, card);
+        const lead = D.p(card, `M520 ${y + 54} H576`, '', { style: `fill: none; stroke: ${c}; stroke-dasharray: 5 6`, 'stroke-width': 2.5, 'data-bg': '' });
+        card3d(card, 80, y, 440, 108, { color: c, rx: 14, depth: 8, glow: 0.2, stroke: 2.5, unit: false });
+        D.el('circle', { cx: 116, cy: y + 54, r: 14, style: `fill: ${lit(svg, c, { hi: 0.5, lo: 0.3 })}; stroke: #1a120c`, 'stroke-width': 2.5 }, card);
+        D.el('ellipse', { cx: 111, cy: y + 48, rx: 6, ry: 4, style: 'fill: #fff; opacity: .5', 'data-bg': '' }, card);
         D.text(card, 146, y + 34, label, 'cl', { style: 'font: 700 13px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
         const bigT = D.text(card, 146, y + 70, big, 'cb', { style: 'font: 800 32px var(--font-display); letter-spacing: -.02em; fill: var(--fg)' });
         if (k === 0) P.creditTheme = bigT;   // follows the look if it arrives from the relay later
         D.text(card, 146, y + 94, small, 'cs', { style: 'font: 600 15px var(--font-display); fill: var(--muted)' });
-        tl.fromTo(card, { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power2.out' }, 0.3 + k * 0.45);
+        // each credit swings in from the left, overshoots, settles; its big value pops; the lead draws to the site
+        tl.fromTo(card, { opacity: 0, x: -60, rotation: -3, svgOrigin: `80 ${y + 54}` }, { opacity: 1, x: 0, rotation: 0, svgOrigin: `80 ${y + 54}`, duration: 0.7, ease: 'back.out(1.8)' }, 0.3 + k * 0.45);
+        tl.fromTo(bigT, { scale: 1.4, svgOrigin: `146 ${y + 60}` }, { scale: 1, svgOrigin: `146 ${y + 60}`, duration: 0.6, ease: 'elastic.out(1, 0.45)', immediateRender: false }, 0.6 + k * 0.45);
+        tl.add(D.drawOn(lead, { duration: 0.3 }), 0.75 + k * 0.45);
         return card;
       });
       tl.fromTo(g.firstChild, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.1);
@@ -315,9 +353,9 @@ export default {
         const tl = gsap.timeline();
         credits(tl);
         P.btn = goButton();
-        tl.fromTo(P.btn.g, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.8);
+        tl.fromTo(P.btn.g, { opacity: 0, y: 30, scale: 0.8, svgOrigin: '760 765' }, { opacity: 1, y: 0, scale: 1, svgOrigin: '760 765', duration: 0.7, ease: 'back.out(2.2)' }, 1.8);
         tl.fromTo(P.btn.note, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.6);
-        tl.to(P.btn.glow, { opacity: 0.6, duration: 0.8, yoyo: true, repeat: 5 }, 2.2);
+        tl.to(P.btn.glow, { opacity: 0.7, duration: 0.8, yoyo: true, repeat: 5, ease: 'sine.inOut' }, 2.2);
         return tl;
       }
       return playOld(i === 0 ? 0 : i - 1, instant);
@@ -335,7 +373,12 @@ export default {
 
       if (i === 1) {
         // the press: a flash, the particles burst, the address becomes real
-        tl.to(P.btn.g, { scale: 0.94, transformOrigin: '50% 50%', duration: 0.1, yoyo: true, repeat: 1 }, 0);
+        // the press: the cap goes down onto its base, then everything lets go
+        tl.to(P.btn.cap, { y: 6, duration: 0.12, ease: 'power2.in' }, 0);
+        tl.to(P.btn.cap, { y: 0, duration: 0.3, ease: 'back.out(3)' }, 0.14);
+        boom(tl, svg, 760, 765, 0.15, { n: 36, spread: 380, coins: 8 });
+        tl.to(svg, { x: 5, duration: 0.045, repeat: 5, yoyo: true, ease: 'sine.inOut' }, 0.15);
+        tl.set(svg, { x: 0 }, 0.45);
         const flash = D.el('rect', { x: 0, y: 0, width: 1600, height: 900, style: 'fill: #ffb347', opacity: 0, 'data-bg': '' }, svg);
         tl.to(flash, { opacity: 0.55, duration: 0.12 }, 0.15).to(flash, { opacity: 0, duration: 0.9, ease: 'power2.out' }, 0.27);
         tl.call(() => {
@@ -353,9 +396,11 @@ export default {
         tl.to(P.win.g, { scale: 0.5, x: -500, y: 100, svgOrigin: '580 150', duration: 0.8, ease: 'power3.inOut' }, 1.5);
         P.qr = D.g(svg, { 'data-unit': '' });
         qr(P.qr, 876, 146, 448, 30);
-        D.text(P.qr, 1100, 680, 'Bestill ved.', 'qb', { 'text-anchor': 'middle', style: 'font: 800 60px var(--font-display); fill: var(--fg)' });
-        D.text(P.qr, 1100, 728, HOST, 'qa', { 'text-anchor': 'middle', style: 'font: 700 24px var(--font-mono); fill: var(--accent)' });
-        tl.fromTo(P.qr, { opacity: 0, scale: 0.85, transformOrigin: '50% 40%' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.6)' }, 2.2);
+        goldText(P.qr, 1100, 682, 'Bestill ved.', 62, { 'text-anchor': 'middle' });
+        D.text(P.qr, 1100, 732, HOST, 'qa', { 'text-anchor': 'middle', style: 'font: 700 24px var(--font-mono); fill: var(--accent)' });
+        // the code flips up out of the table: a wind-up, a turn with weight, a settle
+        tl.fromTo(P.qr, { opacity: 0, scaleY: 0.05, scaleX: 0.9, y: 40, transformOrigin: '50% 100%' }, { opacity: 1, scaleY: 1, scaleX: 1, y: 0, duration: 0.85, ease: 'back.out(2)' }, 2.2);
+        boom(tl, svg, 1100, 370, 2.9, { n: 26, spread: 320, coins: 4 });
       }
 
       if (i === 2) {
@@ -366,6 +411,7 @@ export default {
         const head = D.g(svg, { 'data-unit': '' });
         P.statusDot = D.el('circle', { cx: FEED_X + 6, cy: 244, r: 6, style: 'fill: #6b5a48' }, head);
         P.status = D.text(head, FEED_X + 22, 250, 'BESTILLINGER', 'st', { style: 'font: 700 15px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
+        P.tally = D.text(head, FEED_X + 440, 251, '', 'sy', { 'text-anchor': 'end', style: 'font: 800 22px var(--font-display); fill: var(--accent-2)' });
         status();
         P.small = D.g(svg, { 'data-unit': '' });
         qr(P.small, FEED_X, 662, 110, 9);
@@ -402,7 +448,10 @@ export default {
         const num = revEl.querySelector('.rev-n');
         tl.to(revEl, { opacity: 1, duration: 0.6 }, 0.1);
         revenue(true, tl);
-        tl.fromTo(num, { scale: 0.9 }, { scale: 1, duration: 0.5, ease: 'back.out(2)' }, 2.6);
+        tl.fromTo(num, { scale: 0.9 }, { scale: 1.08, duration: 0.25, ease: 'power2.out' }, 2.5);
+        tl.to(num, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' }, 2.75);
+        boom(tl, top, 1050, 420, 2.6, { n: 44, spread: 460, coins: 10 });
+        tl.call(() => D.milestone(1.4), null, 2.6);
       }
       return tl;
     };

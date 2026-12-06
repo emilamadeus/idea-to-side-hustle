@@ -47,18 +47,28 @@ function alphaOf(el) {
   return a;
 }
 
-// a copy with its own ids, so its clip paths don't point into the slide that is leaving
-function copy(el) {
+// a copy with its own ids, so its clip paths don't point into the slide that is leaving; the
+// gradients and filters it borrows from its drawing's <defs> (props' paint) come along too, since
+// the old drawing is removed while the copy is still flying
+const URL_RE = /url\(["']?#([^)"']+)["']?\)/g;
+function copy(el, defs) {
   const c = el.cloneNode(true);
   const ids = {};
   c.querySelectorAll('[id]').forEach((n) => { const id = `${n.id}-cy${Math.random().toString(36).slice(2, 6)}`; ids[n.id] = id; n.id = id; });
-  if (Object.keys(ids).length) {
-    c.querySelectorAll('*').forEach((n) => ['clip-path', 'mask', 'fill', 'filter'].forEach((a) => {
-      const v = n.getAttribute(a);
-      const hit = v && v.match(/url\(#([^)]+)\)/);
-      if (hit && ids[hit[1]]) n.setAttribute(a, `url(#${ids[hit[1]]})`);
-    }));
-  }
+  const borrow = (ref) => {
+    if (ids[ref]) return ids[ref];
+    const src = document.getElementById(ref);
+    if (!src || !defs) return null;
+    const d = src.cloneNode(true);
+    d.id = `${ref}-cy${Math.random().toString(36).slice(2, 6)}`;
+    defs.appendChild(d);
+    return (ids[ref] = d.id);
+  };
+  const remap = (v) => v.replace(URL_RE, (m, ref) => { const id = borrow(ref); return id ? `url(#${id})` : m; });
+  [c, ...c.querySelectorAll('*')].forEach((n) => ['clip-path', 'mask', 'fill', 'stroke', 'filter', 'style'].forEach((a) => {
+    const v = n.getAttribute(a);
+    if (v && v.includes('url(')) n.setAttribute(a, remap(v));
+  }));
   c.removeAttribute('transform');
   c.style.transform = '';
   c.style.opacity = '';
@@ -88,6 +98,8 @@ export function lift(oldEl, layer) {
   svg.setAttribute('viewBox', '0 0 1600 900');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('class', 'draw full');
+  const defs = document.createElementNS(NS, 'defs');
+  svg.appendChild(defs);
   host.appendChild(svg);
   layer.appendChild(host);
   const items = found.map((n) => {
@@ -95,7 +107,7 @@ export function lift(oldEl, layer) {
     const outer = document.createElementNS(NS, 'g');
     const inner = document.createElementNS(NS, 'g');
     inner.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
-    inner.appendChild(copy(n));
+    inner.appendChild(copy(n, defs));
     outer.appendChild(inner);
     outer.style.opacity = alphaOf(n);
     svg.appendChild(outer);
@@ -135,7 +147,9 @@ export function lift(oldEl, layer) {
         const set = () => {
           const k = p.v;
           const x = ax0 + (ax1 - ax0) * k, y = ay0 + (ay1 - ay0) * k;
-          it.outer.setAttribute('transform', `translate(${x} ${y}) scale(${1 + (sx - 1) * k} ${1 + (sy - 1) * k}) translate(${-ax0} ${-ay0})`);
+          // picked up and set down: it swells a little mid-flight and lands with that settling
+          const lift = 1 + 0.035 * Math.sin(Math.PI * Math.min(1, k));
+          it.outer.setAttribute('transform', `translate(${x} ${y}) scale(${(1 + (sx - 1) * k) * lift} ${(1 + (sy - 1) * k) * lift}) translate(${-ax0} ${-ay0})`);
         };
         const still = Math.hypot(ax1 - ax0, ay1 - ay0) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01;
         const tl = gsap.timeline({ onComplete: done });
@@ -149,7 +163,7 @@ export function lift(oldEl, layer) {
           tl.to(squash, { v: 0, duration: 0.16, ease: 'power2.in',
             onStart: () => { base = it.outer.getAttribute('transform') || ''; },
             onUpdate: () => it.outer.setAttribute('transform', `translate(0 ${cy}) scale(1 ${squash.v}) translate(0 ${-cy}) ${base}`) });
-          tl.call(() => { it.outer.style.opacity = 0; t.style.visibility = ''; gsap.fromTo(t, { scaleY: 0, transformOrigin: '50% 50%' }, { scaleY: 1, duration: 0.3, ease: 'back.out(2.5)' }); });
+          tl.call(() => { it.outer.style.opacity = 0; t.style.visibility = ''; gsap.fromTo(t, { scaleY: 0, transformOrigin: '50% 50%' }, { scaleY: 1, duration: 0.42, ease: 'back.out(3.2)' }); });
           return;
         }
         // hand over: the new object shows under the copy, the copy fades away

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, attempt, tokenMeter, FILL } from '../engine/props.js';
+import { glow, lit, burst } from '../engine/juice.js';
 
 /*
   Tip: plan the whole batch first, build after. Example: the firewood subscription from the
@@ -64,14 +65,17 @@ export default {
       <div class="pin-tl label">Planlegging</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">La agenten legge<br><em>planen</em>.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 520 });
     const tip = ctx.$('.tip');
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
     const block = (g, name) => {
       const b = D.g(g, { 'data-unit': '' });
-      D.el('rect', { x: 0, y: 0, width: BW, height: BH, rx: 4, ...FILL(COLORS[name], 2.5) }, b);
-      D.text(b, BW / 2, BH / 2 + 8, name, 'bk', { 'text-anchor': 'middle', style: 'font: 800 24px var(--font-display); fill: #fff3e3' });
+      // a lit block: light from above, a bevel along the top, a darker underside
+      D.el('rect', { x: 0, y: 0, width: BW, height: BH, rx: 5, style: `fill: ${lit(svg, COLORS[name], { hi: 0.32, lo: 0.42 })}; stroke: #1a120c`, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, b);
+      D.el('rect', { x: 6, y: 4, width: BW - 12, height: 8, rx: 4, style: 'fill: #fff; opacity: .22', 'data-bg': '' }, b);
+      D.text(b, BW / 2, BH / 2 + 8, name, 'bk', { 'text-anchor': 'middle', style: 'font: 800 24px var(--font-display); fill: #fff3e3; filter: drop-shadow(0 2px 0 rgba(0,0,0,.45))' });
       // the marks a rewrite leaves, hidden until it happens: a crack, tape across a corner, a second crack
       const ink = { style: 'fill: none; stroke: #1a120c; stroke-linecap: round; stroke-linejoin: round', 'stroke-width': 3 };
       b.scars = [
@@ -93,10 +97,18 @@ export default {
       tl.to(b, { x: at(k).x + NUDGE[n], duration: 0.24, ease: 'power2.inOut' }, s0 + 0.22);
       b.scars.slice(0, n).forEach((sc) => tl.to(sc, { opacity: 1, duration: 0.2 }, s0 + 0.4));
     });
-    const drop = (tl, b, k, t) => {
-      gsap.set(b, { x: at(k).x, y: 120, opacity: 0 });
-      tl.to(b, { opacity: 1, duration: 0.1 }, t);
-      tl.to(b, { y: at(k).y, duration: 0.5, ease: 'bounce.out' }, t);
+    // a block drops straight down onto its place: it squashes on the hit and springs back
+    const drop = (tl, b, k, t, thud = false) => {
+      gsap.set(b, { x: at(k).x, y: Math.max(176, at(k).y - 260), opacity: 0 }); // starts under the header row (badge, auto mode)
+      tl.to(b, { opacity: 1, duration: 0.12 }, t);
+      tl.to(b, { y: at(k).y, duration: 0.42, ease: 'power3.in' }, t);
+      const r = b.firstChild;
+      tl.fromTo(r, { scaleY: 0.78, scaleX: 1.06, svgOrigin: `${BW / 2} ${BH}` }, { scaleY: 1, scaleX: 1, svgOrigin: `${BW / 2} ${BH}`, duration: 0.55, ease: 'elastic.out(1.3, 0.35)', immediateRender: false }, t + 0.42);
+      if (thud && !ctx.deck?.instant) {
+        const bu = burst(tl, svg, BX + BW / 2, at(k).y + BH, t + 0.42, { n: 8, coins: 0, spread: 130, colors: ['#c9ad92', '#8a7660', '#fff3e3'], ring: '#c9ad92' });
+        bu.firstChild.setAttribute('r', 46);
+        gsap.set(bu.children[1], { opacity: 0 });
+      }
     };
     // pull a stack apart: blocks scatter to the floor on both sides
     // take the stack apart from the top: each block slides off sideways, then drops onto a pile
@@ -106,8 +118,8 @@ export default {
         b.rewrites += 1; // it will be rebuilt: one more mark
         const side = k % 2, n = piles[side]++;
         const s0 = t + k * 0.3;
-        tl.to(b, { x: side ? 1250 : 640, duration: 0.25, ease: 'power2.out' }, s0);
-        tl.to(b, { y: BASE - BH * (n + 1), duration: 0.3, ease: 'bounce.out' }, s0 + 0.25);
+        tl.to(b, { x: side ? 1250 : 640, rotation: side ? 4 : -4, duration: 0.25, ease: 'power2.out' }, s0);
+        tl.to(b, { y: BASE - BH * (n + 1), rotation: 0, duration: 0.36, ease: 'bounce.out' }, s0 + 0.25);
       });
     };
 
@@ -171,7 +183,8 @@ export default {
         // the whole product goes in first, as a spec, before any work
         const msg = P.chat.user(tl, ['Her er hele produktet.', 'Kun planlegging. Spør', 'meg bare om produktvalg.'], 0.6, { attach: specChip });
         const doc = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: 600, y: 190, width: 860, height: 340, rx: 6, style: 'fill: #fff3e3; stroke: #1a120c', 'stroke-width': 2.5, 'data-bg': '' }, doc);
+        D.el('rect', { x: 606, y: 202, width: 860, height: 340, rx: 6, style: 'fill: #000; opacity: .45; filter: blur(8px)', 'data-bg': '' }, doc);
+        D.el('rect', { x: 600, y: 190, width: 860, height: 340, rx: 6, style: `fill: ${lit(svg, '#fff3e3', { hi: 0.1, lo: 0.1 })}; stroke: #1a120c`, 'stroke-width': 2.5, 'data-bg': '' }, doc);
         // what has to work, written by you: the second column of the spec (no order)
         D.p(doc, 'M916 214 V506', '', { style: 'fill: none; stroke: #d8c8b2', 'stroke-width': 2, 'data-bg': '' });
         D.text(doc, 940, 228, 'MÅ FUNGERE', 'ph', { style: 'font: 700 16px var(--font-mono); letter-spacing: .14em; fill: #1a120c' });
@@ -184,19 +197,21 @@ export default {
         P.sheets = WRITTEN.map((n, k) => {
           const s = D.g(P.wall, { 'data-unit': '' });
           const x = 940 + (k % 2) * 256, y = 246 + Math.floor(k / 2) * 90;
-          D.el('rect', { x, y, width: 240, height: 76, rx: 6, style: 'fill: #f3e4cc; stroke: #d8c8b2', 'stroke-width': 2, 'data-bg': '' }, s);
+          D.el('rect', { x, y: y + 4, width: 240, height: 76, rx: 6, style: 'fill: #c9b291', 'data-bg': '' }, s);
+          D.el('rect', { x, y, width: 240, height: 76, rx: 6, style: `fill: ${lit(svg, '#f3e4cc', { hi: 0.3, lo: 0.08 })}; stroke: #d8c8b2`, 'stroke-width': 2, 'data-bg': '' }, s);
           D.text(s, x + 20, y + 34, n, 'sn', { style: 'font: 800 22px var(--font-display); fill: #1a120c' });
           D.p(s, `M${x + 20} ${y + 56} h${110 + (k * 37) % 60}`, '', { style: 'fill: none; stroke: #b9a88f', 'stroke-width': 4, 'stroke-linecap': 'round' });
           // the build order, decided by the AI later: a number badge on the right
           const badge = D.g(s, { opacity: 0 });
-          D.el('circle', { cx: x + 214, cy: y + 26, r: 14, style: 'fill: #ff5a1f' }, badge);
+          D.el('circle', { cx: x + 214, cy: y + 28, r: 14, style: 'fill: #8a2c08' }, badge);
+          D.el('circle', { cx: x + 214, cy: y + 26, r: 14, style: `fill: ${lit(svg, '#ff5a1f', { hi: 0.4 })}; filter: drop-shadow(0 0 6px rgba(255,90,31,.7))` }, badge);
           D.text(badge, x + 214, y + 32, String(FINAL.indexOf(n) + 1), 'sk', { 'text-anchor': 'middle', style: 'font: 700 15px var(--font-mono); fill: #fff3e3' });
           return { s, x, y, badge, n };
         });
         const c = msg.chip;
         const zoom = D.p(svg, `M${c.x + c.w} ${c.y + 8} L600 200`, 'dash', { opacity: 0.6, 'data-bg': '' });
-        tl.fromTo(doc, { opacity: 0, scale: 0.9, transformOrigin: '0% 0%' }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, 1.0);
-        tl.fromTo(P.sheets.map((x) => x.s), { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.06 }, 1.2);
+        tl.fromTo(doc, { opacity: 0, scale: 0.6, transformOrigin: '0% 0%' }, { opacity: 1, scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.6)' }, 1.0);
+        tl.fromTo(P.sheets.map((x) => x.s), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'back.out(2.2)', stagger: 0.07 }, 1.25);
         tl.fromTo(zoom, { opacity: 0 }, { opacity: 0.6, duration: 0.4 }, 1.1);
         // the AI asks what it needs to know before it plans
         let t = P.chat.think(tl, 1.8, 1.2);
@@ -211,7 +226,8 @@ export default {
         P.chat.reply(tl, 'Da har jeg det jeg trenger.', t);
         P.tok.set(tl, 9, t, 0.6);
         [...P.sheets].sort((p, q) => FINAL.indexOf(p.n) - FINAL.indexOf(q.n)).forEach((sh, k) => {
-          tl.fromTo(sh.badge, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(3)' }, t + 0.4 + k * 0.3);
+          tl.fromTo(sh.badge, { opacity: 0, scale: 2.4, svgOrigin: `${sh.x + 214} ${sh.y + 26}` }, { opacity: 1, scale: 1, svgOrigin: `${sh.x + 214} ${sh.y + 26}`, duration: 0.28, ease: 'power4.in' }, t + 0.4 + k * 0.3);
+          tl.to(sh.s, { y: 3, duration: 0.06, yoyo: true, repeat: 1 }, t + 0.68 + k * 0.3); // the sheet takes the stamp
         });
         P.doc = doc; P.zoom = zoom;
         ctx.focus(tl, [doc, zoom, P.wall, P.chat.root, P.att.g], 0.6);
@@ -223,7 +239,15 @@ export default {
         const b = FINAL.map((n) => block(svg, n));
         // the plan comes off the wall, then the whole set is built bottom-up in one pass
         tl.to([P.doc, ...P.sheets.map((sh) => sh.s)], { opacity: 0, duration: 0.4 }, 0.1);
-        b.forEach((blk, k) => drop(tl, blk, k, 0.6 + k * 0.4));
+        b.forEach((blk, k) => drop(tl, blk, k, 0.6 + k * 0.4, true));
+        // the whole set stands: it flashes once, top to bottom, and a burst goes off over it
+        const top = 0.6 + (b.length - 1) * 0.4 + 0.5;
+        b.slice().reverse().forEach((blk, k) => tl.fromTo(blk.firstChild, { filter: 'brightness(1)' }, { filter: 'brightness(1.6)', duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, top + k * 0.06));
+        if (!instant && !ctx.deck?.instant) {
+          const bu = burst(tl, svg, BX + BW / 2, at(b.length - 1).y - 10, top + 0.1, { n: 26, coins: 0, spread: 300 });
+          gsap.set(bu.children[1], { opacity: 0 });
+          tl.call(() => D.milestone(1), null, top + 0.1);
+        }
         // Claude at work while the blocks go up
         const w = P.chat.think(tl, 0.4, 2.8, { label: 'Jobber' });
         P.chat.reply(tl, 'Ferdig.', w);

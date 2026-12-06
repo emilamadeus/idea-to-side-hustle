@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import * as D from '../engine/draw.js';
 import { onRelay, relayState, relaySend } from '../engine/relay.js';
+import { glow, defs, marble, burst } from '../engine/juice.js';
 
 const SITE = import.meta.env.VITE_VED_SITE || 'https://ved.atladeus.com';
 
@@ -40,13 +41,16 @@ function makeTitle(o) {
         font:800 calc(var(--u)*2.1)/1.1 var(--font-display);letter-spacing:-.02em;color:var(--fg)">${o.mini}</p>
       <h1 class="title-text" style="position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(var(--u)*18.75);text-align:center;margin:0;
         font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);
-        font-size:calc(var(--u)*7.4);line-height:.95;color:var(--fg);visibility:hidden">Fra idé til lansering,<br>med AI</h1>
+        font-size:calc(var(--u)*7.4);line-height:.95;color:var(--fg);visibility:hidden;
+        text-shadow:0 calc(var(--u)*.12) 0 #e9c9a0,0 calc(var(--u)*.24) 0 #b0612a,0 calc(var(--u)*.36) 0 #6a2e0c,0 calc(var(--u)*.6) calc(var(--u)*.5) rgba(0,0,0,.55),0 0 calc(var(--u)*3) rgba(255,122,47,.35)">Fra idé til lansering,<br>med AI</h1>
       <p class="title-sub" style="position:absolute;left:calc(var(--u)*27);right:calc(var(--u)*27);top:calc(var(--u)*36);text-align:center;margin:0;
         font:600 calc(var(--u)*1.75)/1.4 var(--font-display);color:var(--fg);opacity:0">Se hvordan AI gjør en idé om til inntekt.<br><span style="color:var(--muted)">Eller ta med deg grepene til jobb i morgen.</span></p>`;
     const mini = ctx.$('.title-mini');
     const h1 = ctx.$('.title-text');
     const sub = ctx.$('.title-sub');
     const svg = D.stage(el);
+    glow(svg, { cx: 800, cy: 430 }); // a warm pool of light inside the ring
+    defs(svg);
     const NS = 'http://www.w3.org/2000/svg';
     const tspan = (style, text, dx) => { const t = document.createElementNS(NS, 'tspan'); t.setAttribute('style', style); if (dx) t.setAttribute('dx', dx); t.textContent = text; return t; };
     const host = SITE.replace(/^https?:\/\//, '');
@@ -61,6 +65,8 @@ function makeTitle(o) {
     const qr = D.g(svg, { 'data-unit': '' });
     {
       const pad = 16;
+      D.el('rect', { x: -14, y: -14 + 16, width: QS + 28, height: QS + 28, rx: 24, style: 'fill: #7a2e0a; filter: blur(.5px)' }, qr); // the slab under it
+      D.el('rect', { x: -14, y: -14, width: QS + 28, height: QS + 28, rx: 24, style: 'fill: #ff5a1f; stroke: #ffb27a; stroke-width: 3; filter: drop-shadow(0 0 22px rgba(255,90,31,.55))' }, qr);
       D.el('rect', { x: 0, y: 0, width: QS, height: QS, rx: 14, style: 'fill: #fff3e3' }, qr);
       const code = QRCode.create(SITE, { errorCorrectionLevel: 'M' }).modules;
       const n = code.size, m = (QS - pad * 2) / n;
@@ -73,12 +79,23 @@ function makeTitle(o) {
     setQ();
 
     // arrival text: "Bli med · address" above the code, the count under it
-    const bigText = D.g(svg, { 'data-unit': '' });
-    const bigHead = D.text(bigText, 800, 215, '', 'bh', { 'text-anchor': 'middle' });
+    const bigText = D.g(svg); // two units: the line above the code and the count under it
+    const bigHead = D.text(D.g(bigText, { 'data-unit': '' }), 800, 198, '', 'bh', { 'text-anchor': 'middle' });
     bigHead.append(tspan('font: 800 30px var(--font-display); fill: var(--fg)', 'Bli med'), tspan('font: 700 18px var(--font-mono); fill: var(--accent)', host, 16));
-    const bigCount = D.text(bigText, 800, 612, '', 'bc', { 'text-anchor': 'middle' });
-    const bigNum = tspan('font: 700 60px var(--font-mono); fill: var(--accent-2)', '0');
-    bigCount.append(bigNum, tspan('font: 700 18px var(--font-mono); fill: var(--muted)', 'er med', 14));
+    // the count: the number ends at x 790, "er med" starts at 808 and the newest name sits under it
+    const bigCount = D.g(bigText, { 'data-unit': '' });
+    const bigNum = D.text(bigCount, 790, 630, '0', 'bc', { 'text-anchor': 'end', style: 'font: 700 60px var(--font-mono); fill: var(--accent-2)' });
+    D.text(bigCount, 808, 610, 'er med', 'bm', { style: 'font: 700 18px var(--font-mono); fill: var(--muted)' });
+    // who just joined: their name pops in under the count in their colour, then makes way
+    const toastG = D.g(bigText, { 'data-bg': '' });
+    const toast = (name, c) => {
+      if (!name || ctx.deck?.instant || Q.s < 0.9) return;
+      toastG.innerHTML = '';
+      const t = D.text(toastG, 808, 638, `+ ${name}`, 'jt', { style: `font: 800 24px var(--font-display); fill: ${c}` });
+      ctx.track(gsap.timeline()
+        .fromTo(t, { opacity: 0, x: -14, scale: 0.6, svgOrigin: '808 630' }, { opacity: 1, x: 0, scale: 1, svgOrigin: '808 630', duration: 0.5, ease: 'back.out(2.6)' })
+        .to(t, { opacity: 0, duration: 0.4, ease: 'power2.in' }, 2.6));
+    };
 
     // the corner version beside the small code
     const smallText = D.g(svg, { 'data-unit': '' });
@@ -102,9 +119,15 @@ function makeTitle(o) {
       const n = [...motes.values()].filter((m) => !m.fly).length; // one still on its way counts when it lands
       if (n === shown) return;
       bigNum.textContent = n; smallNum.textContent = n;
-      if (n > shown && shown > 0) {
-        ctx.track(gsap.fromTo(bigCount, { scale: 1.3 }, { scale: 1, duration: 0.7, ease: 'back.out(3)', svgOrigin: '800 600' }));
-        ctx.track(gsap.fromTo(smallCount, { scale: 1.3 }, { scale: 1, duration: 0.7, ease: 'back.out(3)', svgOrigin: '210 846' }));
+      if (n > shown && !ctx.deck?.instant) {
+        // the number winds up, pops past its size and settles; a ring of light goes out from it
+        ctx.track(gsap.timeline()
+          .to(bigNum, { scale: 0.86, svgOrigin: '755 610', duration: 0.09, ease: 'power2.in' })
+          .to(bigNum, { scale: 1.32, svgOrigin: '755 610', duration: 0.16, ease: 'power2.out' })
+          .to(bigNum, { scale: 1, svgOrigin: '755 610', duration: 0.7, ease: 'elastic.out(1.1, 0.4)' }));
+        ctx.track(gsap.fromTo(smallCount, { scale: 1.4 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1.1, 0.4)', svgOrigin: '210 846' }));
+        const r = D.el('circle', { cx: Q.s > 0.9 ? 755 : 230, cy: Q.s > 0.9 ? 608 : 840, r: 20, 'data-bg': '', style: 'fill: none; stroke: #ffd23f; stroke-width: 5' }, svg);
+        ctx.track(gsap.fromTo(r, { attr: { r: 20 }, opacity: 0.9 }, { attr: { r: Q.s > 0.9 ? 120 : 70 }, opacity: 0, duration: 0.8, ease: 'power3.out', onComplete: () => r.remove() }));
       }
       shown = n;
     };
@@ -134,8 +157,8 @@ function makeTitle(o) {
       if (motes.has(p.id)) { const m = motes.get(p.id); if (m.label && p.name) { m.label.textContent = p.name; m.w = m.label.getComputedTextLength(); } return; }
       const c = DOT[(p.n - 1) % DOT.length];
       const g = D.g(ring);
-      D.el('circle', { r: 20, style: `fill: ${c}; opacity: .2` }, g);
-      const dot = D.el('circle', { r: 9, style: `fill: ${c}; stroke: #1a120c; stroke-width: 2.5` }, g);
+      D.el('circle', { r: 22, style: `fill: ${c}; opacity: .2` }, g);
+      const dot = marble(g, 0, 0, 11, c);
       const label = p.name ? D.text(g, 0, 0, p.name, 'mn', { 'text-anchor': 'middle', style: `font: 800 24px var(--font-display); fill: ${c}` }) : null;
       const m = { g, dot, label, w: label ? label.getComputedTextLength() : 0, n: p.n, off: 0, target: 0 };
       motes.set(p.id, m);
@@ -161,6 +184,18 @@ function makeTitle(o) {
       tl.fromTo(g.children[0], { attr: { r: 20 } }, { attr: { r: 34 }, duration: 0.2, yoyo: true, repeat: 1, ease: 'power2.out' }, land);
       tl.fromTo(flash, { attr: { r: 8 }, opacity: 1 }, { attr: { r: 60 }, opacity: 0, duration: 0.9, ease: 'power2.out', onComplete: () => flash.remove() }, land);
       if (label) tl.to(label, { opacity: 1, duration: 0.5 }, land + 0.1);
+      // lands: squashes, springs back, a few sparks in its colour; the name pops under the count
+      tl.fromTo(dot, { scale: 1.9, svgOrigin: '0 0' }, { scale: 1, svgOrigin: '0 0', duration: 0.7, ease: 'elastic.out(1.2, 0.35)' }, land);
+      tl.call(() => {
+        const at = m.g.transform.baseVal.consolidate()?.matrix;
+        if (!at || ctx.deck?.instant) return;
+        const bt = ctx.tl();
+        const b = burst(bt, svg, at.e, at.f, 0, { n: 10, coins: 0, spread: 110, colors: [c, '#fff3e3', '#ffd23f'], ring: c });
+        gsap.set(b.children[1], { opacity: 0 }); // the ring waits for its moment
+        b.firstChild.setAttribute('r', 40); // a small flash: it is one person, not the finale
+        bt.call(() => b.remove(), null, 2);
+        toast(p.name, c);
+      }, null, land);
     };
     ctx.tick(() => {
       spin += 0.0012;
@@ -201,6 +236,19 @@ function makeTitle(o) {
       gsap.set(h1, { opacity: 1 }); h1.style.visibility = 'visible';
       ctx.track(fx.rise(h1, { stagger: 0.03, duration: 1.2, y: 80, delay: 0.6 * t }));
       dimTw = ctx.track(D.drawOn(dim, { duration: 0.9, delay: 1.4 * t }));
+      if (!instant && !ctx.deck?.instant) {
+        const pay = ctx.tl();
+        const b = burst(pay, svg, 800, 420, 1.55, { n: 30, coins: 0, spread: 420, up: 0 });
+        gsap.set(b.children[1], { opacity: 0 }); // the ring waits for its moment
+        pay.call(() => D.milestone(1.2), null, 1.55);
+        pay.call(() => b.remove(), null, 4);
+        // every mote in the room flares in turn, round the ring from the bottom
+        [...motes.values()].forEach((m) => {
+          const a = ((spin + m.off) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          const d = Math.abs(a - Math.PI) / Math.PI; // 0 at the bottom, 1 at the top
+          pay.fromTo(m.g.children[0], { attr: { r: 22 } }, { attr: { r: 40 }, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out' }, 1.6 + d * 0.6);
+        });
+      }
       ctx.track(gsap.fromTo(sub, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8, delay: 1.8 * t, ease: 'power2.out' }));
     };
 

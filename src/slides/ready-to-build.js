@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, FILL } from '../engine/props.js';
 import { relayState } from '../engine/relay.js';
+import { glow, lit, burst, slam, goldText } from '../engine/juice.js';
 
 /*
   Transition from Plan to Bygg. Everything Idé and Plan produced, collected on one drawing
@@ -52,6 +53,7 @@ export default {
       <div class="pin-tl label">Bygg</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Fra plan<br>til <em>bygg</em>.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 450 });
     const tip = ctx.$('.tip');
     let P = {};
 
@@ -69,11 +71,12 @@ export default {
     const source = ([id, title, pic]) => {
       const n = (ctx.deck?.defs?.findIndex((d) => d.id === id) ?? -1) + 1;
       const g = D.g(svg, { 'data-unit': '' });
+      D.el('rect', { x: 106, y: 312, width: 400, height: 225, rx: 6, 'data-bg': '', style: 'fill: #000; opacity: .5; filter: blur(8px)' }, g);
       D.el('rect', { x: 100, y: 300, width: 400, height: 225, rx: 6, style: 'fill: #120c08; stroke: var(--deco)', 'stroke-width': 2.5 }, g);
       if (pic) D.el('image', { href: `thumbs/${id}.jpg`, x: 103, y: 303, width: 394, height: 219, preserveAspectRatio: 'xMidYMid slice' }, g);
       else {
         D.text(g, 130, 352, 'EN SEKK VED, LEVERT', 'pl', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
-        D.text(g, 130, 448, String(relayState.price || 129), 'pv', { style: 'font: 700 92px var(--font-mono); letter-spacing: -.04em; fill: var(--accent-2)' });
+        goldText(g, 130, 448, String(relayState.price || 129), 92);
         D.text(g, 130, 490, 'kr · satt av salen', 'pk', { style: 'font: 700 18px var(--font-mono); fill: var(--fg)' });
       }
       D.text(g, 100, 552, `${n ? `ARK ${String(n).padStart(2, '0')} · ` : ''}${title.toUpperCase()}`, 'sl', { style: 'font: 700 14px var(--font-mono); letter-spacing: .12em; fill: var(--muted)' });
@@ -81,14 +84,15 @@ export default {
     };
     const show = (tl, from, at, hold) => {
       const g = source(from);
-      tl.fromTo(g, { opacity: 0, scale: 0.96, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.3 }, at);
-      tl.to(g, { opacity: 0, duration: 0.25 }, at + hold);
+      // it flips in like a card turned over, and leaves the same way
+      tl.fromTo(g, { opacity: 0, scaleX: 0.1, scaleY: 0.9, svgOrigin: '300 412' }, { opacity: 1, scaleX: 1, scaleY: 1, svgOrigin: '300 412', duration: 0.45, ease: 'back.out(1.8)' }, at);
+      tl.to(g, { opacity: 0, scaleX: 0.1, svgOrigin: '300 412', duration: 0.22, ease: 'power2.in' }, at + hold);
       return g;
     };
 
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
 
-    const play = (i) => {
+    const play = (i, instant) => {
       const tl = gsap.timeline();
       if (i === 0) {
         stage.particles.morphTo(shapes.scatter(stage), { duration: 2, turbulence: 0.3 });
@@ -96,13 +100,15 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         // the plan, as a drawing sheet
         const sheet = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: SX, y: SY, width: SW, height: SH, rx: 4, style: 'fill: #fff3e3; stroke: #1a120c', 'stroke-width': 3, 'data-bg': '' }, sheet);
+        D.el('rect', { x: SX + 8, y: SY + 16, width: SW, height: SH, rx: 4, style: 'fill: #000; opacity: .5; filter: blur(10px)', 'data-bg': '' }, sheet);
+        D.el('rect', { x: SX, y: SY, width: SW, height: SH, rx: 4, style: `fill: ${lit(svg, '#fff3e3', { hi: 0.25, lo: 0.1 })}; stroke: #1a120c`, 'stroke-width': 3, 'data-bg': '' }, sheet);
         D.text(sheet, SX + 40, SY + 56, 'PRODUKTET · PLAN', 'sh', { style: 'font: 700 18px var(--font-mono); letter-spacing: .14em; fill: #8a6a4a' });
         D.p(sheet, `M${SX + 40} ${SY + 76} H${SX + SW - 40}`, '', { style: 'fill: none; stroke: #d8c8b2', 'stroke-width': 2, 'data-bg': '' });
         // sheet number, like a title block
         D.el('rect', { x: SX + SW - 200, y: SY + SH - 64, width: 180, height: 44, rx: 2, style: 'fill: none; stroke: #b9a88f', 'stroke-width': 2, 'data-bg': '' }, sheet);
         D.text(sheet, SX + SW - 110, SY + SH - 36, 'ARK P-01', 'sn', { 'text-anchor': 'middle', style: 'font: 700 15px var(--font-mono); letter-spacing: .14em; fill: #8a6a4a' });
-        tl.fromTo(sheet, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.3);
+        // the sheet is laid down on the table: it comes in tilted, lands and settles flat
+        tl.fromTo(sheet, { opacity: 0, y: -40, rotation: -3, svgOrigin: `${SX + SW / 2} ${SY + SH}` }, { opacity: 1, y: 0, rotation: 0, svgOrigin: `${SX + SW / 2} ${SY + SH}`, duration: 0.8, ease: 'back.out(1.6)' }, 0.3);
         // one row per result: a small drawing, the label, the real value, a tick
         ROWS.forEach(([label, value, icon], k) => {
           const y = SY + 92 + k * 58;
@@ -114,8 +120,11 @@ export default {
           D.el('circle', { cx: SX + SW - 70, cy: y + 26, r: 15, style: 'fill: none; stroke: #2f8a4a', 'stroke-width': 2.5 }, row);
           const tick = D.p(row, `M${SX + SW - 78} ${y + 26} l6 7 l11 -13`, '', { style: 'fill: none; stroke: #2f8a4a', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
           const at = 0.8 + k * 0.85;
-          tl.fromTo(row, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35 }, at);
+          tl.fromTo(row, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: 'back.out(2)' }, at);
           tl.add(D.drawOn(tick, { duration: 0.25 }), at + 0.4);
+          // the tick's circle pops when the tick lands
+          const ring = row.querySelector('circle:last-of-type');
+          tl.fromTo(ring, { scale: 1 }, { scale: 1.35, svgOrigin: `${SX + SW - 70} ${y + 26}`, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, at + 0.62);
           // the same slide again for the customer row: keep the picture up instead of blinking it
           if (k === 1) return;
           show(tl, FROM[k], at, k === 0 ? 1.45 : 0.6);
@@ -127,10 +136,11 @@ export default {
         ORDER.forEach(([n, c], k) => {
           const x = SX + 40 + k * (BW + GAPX), y = SY + 418;
           const b = D.g(order);
-          D.el('rect', { x, y, width: BW, height: 40, rx: 4, ...FILL(c, 2.5) }, b);
+          D.el('rect', { x, y, width: BW, height: 40, rx: 4, style: `fill: ${lit(svg, c, { hi: 0.32, lo: 0.4 })}; stroke: ${INK}`, 'stroke-width': 2.5 }, b);
+          D.el('rect', { x: x + 5, y: y + 3, width: BW - 10, height: 6, rx: 3, style: 'fill: #fff; opacity: .22', 'data-bg': '' }, b);
           D.text(b, x + BW / 2, y + 26, n, 'bn', { 'text-anchor': 'middle', style: 'font: 700 14px var(--font-display); fill: #fff3e3' });
           if (k) D.p(b, `M${x - GAPX + 4} ${y + 20} H${x - 4}`, '', { style: `fill: none; stroke: ${INK}`, 'stroke-width': 2.5, 'data-bg': '' });
-          tl.fromTo(b, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, 5.2 + k * 0.1);
+          tl.fromTo(b, { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.5, ease: 'bounce.out' }, 5.2 + k * 0.1);
         });
         P.last = show(tl, PLAN_FROM, 5.1, 1.6);
         P.sheet = sheet;
@@ -144,7 +154,10 @@ export default {
           const bb = st.querySelector('text').getBBox(), box = st.querySelector('rect');
           if (bb.width) { box.setAttribute('x', -bb.width / 2 - 22); box.setAttribute('width', bb.width + 44); }
         } catch { /* not rendered yet: keep the default box */ }
-        tl.add(D.slam(st.parentNode), 0.2);
+        // approved: the stamp comes down hard, the sheet takes the hit and a burst goes off
+        const live = !instant && !ctx.deck?.instant;
+        slam(tl, st.parentNode, SX + SW / 2 - 70, SY + 512, 0.2, { shake: svg, burst: live ? { n: 34, coins: 0, spread: 360 } : null }); // the whole table shakes, sheet and stamp together
+        if (live) gsap.set(st.parentNode.parentNode.lastElementChild.children[1], { opacity: 0 });
         P.chat = chatPhone(svg, 80, 262, 440, 520, { app: 'Claude', size: 18 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 1.0);
         P.chat.user(tl, 'Start.', 1.5);

@@ -74,9 +74,7 @@ css.textContent = `
   .lb-name { position: fixed; inset: 0; z-index: 25; display: grid; place-items: end center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
     background: rgba(12,7,4,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: lbn-in .3s ease-out both; }
   @keyframes lbn-in { from { opacity: 0; } }
-  .lb-name form { width: min(100%, 420px); display: grid; gap: 12px; padding: 20px; border-radius: 22px; background: #1d1510; border: 2px solid rgba(255,190,120,.4);
-    animation: lbn-up .35s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes lbn-up { from { transform: translateY(30px); } }
+  .lb-name form { width: min(100%, 420px); display: grid; gap: 12px; padding: 20px; border-radius: 26px; }
   .lb-name small { font: 700 11px 'Space Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: #ff7a2f; }
   .lb-name input { width: 100%; box-sizing: border-box; padding: 15px 16px; border-radius: 14px; border: 2px solid rgba(255,190,120,.35); background: #120c08; color: #fff3e3;
     font: 800 20px 'Bricolage Grotesque', sans-serif; outline: none; }
@@ -84,7 +82,6 @@ css.textContent = `
   .lb-name .row { display: flex; gap: 10px; justify-content: flex-end; }
   .lb-name .row button { min-height: 46px; border: 0; border-radius: 99px; padding: 0 20px; font: 800 16px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
   .lb-name .row .x { background: transparent; color: #a8927c; }
-  .lb-name .row [type=submit] { background: linear-gradient(180deg, #ffb25e, #ff5a1f); color: #1a0d07; }
   .lb-name p { margin: 0; min-height: 18px; font: 600 14px 'Bricolage Grotesque', sans-serif; color: #ff9cb8; }
   /* the talk has started: a dim page that says to watch the screen */
   .lobby.talk { transition: background .8s; }
@@ -110,17 +107,15 @@ css.textContent = `
   .lb-screen .dot { animation: lb-dot 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes lb-dot { 50% { opacity: .45; transform: scale(.8); } }
   .lb-ask { margin-top: 5svh; display: grid; justify-items: center; gap: 10px; }
-  .lb-ask-open { border: 1.5px solid rgba(255,190,120,.3); background: rgba(36,26,19,.7); color: #dcc4a6; border-radius: 99px; padding: 11px 20px;
-    font: 700 15px 'Bricolage Grotesque', sans-serif; cursor: pointer; touch-action: manipulation; }
+  .lb-ask-open { padding: 0 22px; font: 700 15px 'Bricolage Grotesque', sans-serif; }
   .lb-ask-form { width: min(100%, 360px); display: grid; gap: 10px; }
   .lb-ask [hidden] { display: none !important; }
   .lb-ask-form textarea { width: 100%; box-sizing: border-box; resize: none; border-radius: 14px; border: 2px solid rgba(255,190,120,.35); background: #1d1510; color: #fff3e3;
     padding: 12px 14px; font: 600 16px/1.35 'Bricolage Grotesque', sans-serif; outline: none; }
   .lb-ask-form textarea:focus { border-color: #ffd23f; }
   .lb-ask-row { display: flex; gap: 10px; justify-content: flex-end; }
-  .lb-ask-row button { border: 0; border-radius: 99px; padding: 10px 18px; font: 800 15px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
+  .lb-ask-row button { border: 0; border-radius: 99px; padding: 10px 18px; font: 800 16px 'Bricolage Grotesque', sans-serif; cursor: pointer; }
   .lb-ask-row .lb-ask-x { background: transparent; color: #a8927c; }
-  .lb-ask-row [type=submit] { background: linear-gradient(180deg, #ffb25e, #ff5a1f); color: #1a0d07; }
   /* where you follow from, changeable here if you picked wrong on joining */
   .lb-where { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; border: 1.5px solid rgba(255,190,120,.22); background: #120c08; }
   .lb-where button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: #a8927c; font: 700 14px 'Bricolage Grotesque', sans-serif; cursor: pointer; transition: background .2s, color .2s; }
@@ -141,6 +136,35 @@ css.textContent = `
   .lobby.gone .lb-mark { transform: scale(1.12); opacity: 0; transition: opacity .6s, transform .8s cubic-bezier(.4,0,.2,1); }
 `;
 document.head.append(css);
+// the premium layer: depth and light on the lobby (the kit itself is in index.html)
+const css2 = document.createElement('style');
+css2.textContent = `
+  .lobby .lb-glow { background: radial-gradient(70% 42% at 50% 56%, rgba(255,90,31,.2), transparent 70%), radial-gradient(60% 30% at 50% 108%, rgba(255,210,63,.12), transparent 70%),
+    radial-gradient(90% 30% at 50% -8%, rgba(255,160,80,.10), transparent 70%); }
+  .lb-live { background: linear-gradient(180deg, rgba(255,220,180,.10), rgba(30,20,13,.6)); box-shadow: inset 0 1px 0 rgba(255,236,214,.22); }
+  .lb-title span { padding-bottom: .14em; margin-bottom: -.08em; }
+  .lb-title span:nth-child(3) > i { padding-right: .06em; }
+  .lb-title span > i { animation: lb-rise 1s var(--spring, cubic-bezier(.3,1.45,.5,1)) both; }
+  .lb-count b { padding: 0 .05em .08em; text-shadow: none; }
+  .lb-count b.vd-gold { filter: drop-shadow(0 1px 0 rgba(255,250,230,.9)) drop-shadow(0 3px 0 #8a3208) drop-shadow(0 2px 0 #1a0d07) drop-shadow(0 0 26px rgba(255,120,40,.6)); }
+  .lobby.talk .lb-count b { background: none; -webkit-text-fill-color: #b8932f; filter: none; }
+  /* the title block: a drawn sheet, with a lit edge and a slab under it */
+  .lb-block { background: linear-gradient(180deg, rgba(255,214,170,.07), rgba(22,16,11,.82)); box-shadow: inset 0 1.5px 0 rgba(255,236,214,.14), 0 6px 0 -1px rgba(6,3,2,.7), 0 18px 30px -16px #000; }
+  .lb-block .me.can:active { transform: translateY(2px); }
+  .lb-ask-open { min-height: 46px; }
+  .lb-ask-form textarea, .lb-name input { box-shadow: inset 0 3px 8px rgba(0,0,0,.45); }
+  .lb-ask-row button[type=submit], .lb-name .row [type=submit] { min-height: 50px; padding: 0 24px; }
+  .lb-ask-msg.vd-pop, .lb-ask-msg.vd-bump { display: inline-block; }
+  .lb-name form { padding: 22px 20px 20px; border: 0; }
+  .lb-name { place-items: end center; }
+  .lb-name form { animation: lbn-up .5s var(--spring, cubic-bezier(.3,1.45,.5,1)) both; }
+  @keyframes lbn-up { from { transform: translateY(60px) scale(.96); opacity: 0; } }
+  .lb-where, .room-where { box-shadow: inset 0 2px 6px rgba(0,0,0,.45); }
+  .lb-where button { transition: background .25s, color .25s, transform .3s var(--spring, ease), box-shadow .25s; }
+  .lb-where button.on { background: linear-gradient(180deg, #fffaf2, #f1dcc2); box-shadow: inset 0 1.5px 0 #fff, 0 3px 0 #8a6a4a, 0 6px 14px -4px rgba(0,0,0,.6); transform: translateY(-1px); }
+  .lb-mark { filter: drop-shadow(0 4px 0 rgba(0,0,0,.18)); }
+`;
+document.head.append(css2);
 
 let el = null, cv, cx, W = 0, H = 0, dpr = 1, raf = 0, exiting = 0;
 let people = [];               // { id, name, n, a (angle now), r (ring), pop, me }
@@ -156,7 +180,7 @@ function mount() {
     <i class="lb-crop tl"></i><i class="lb-crop tr"></i><i class="lb-crop bl"></i><i class="lb-crop br"></i>
     <div class="lb-top"><span>10.12.2026</span><span class="lb-live"><i></i><span>Kobler til</span></span></div>
     <div class="lb-hero"><p class="lb-eye">Foredrag</p><h1 class="lb-title"><span><i>Fra idé til</i></span><span><i>lansering,</i></span><span><i>med AI</i></span></h1></div>
-    <div class="lb-orbit"><canvas></canvas><div class="lb-count"><b>0</b><span>er med</span></div></div>
+    <div class="lb-orbit"><canvas></canvas><div class="lb-count"><b class="vd-gold">0</b><span>er med</span></div></div>
     <div class="lb-now"><p class="lb-look"><svg class="lb-screen" viewBox="0 0 168 120" aria-hidden="true">
       <defs>
         <linearGradient id="lbScr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a1c"/><stop offset="1" stop-color="#241911"/></linearGradient>
@@ -177,9 +201,9 @@ function mount() {
         <rect class="sweep" x="0" y="0" width="60" height="100" fill="url(#lbSweep)" transform="translate(-150 0)" style="transform-box: view-box"/>
       </g>
     </svg><span>Følg med på skjermen</span></p>
-      <div class="lb-ask"><button type="button" class="lb-ask-open">Still et spørsmål</button>
+      <div class="lb-ask"><button type="button" class="lb-ask-open vd-btn ghost">Still et spørsmål</button>
         <form class="lb-ask-form" hidden><textarea maxlength="200" rows="3" placeholder="Spørsmålet ditt. Vises uten navn."></textarea>
-          <div class="lb-ask-row"><button type="button" class="lb-ask-x">Avbryt</button><button type="submit">Send</button></div></form>
+          <div class="lb-ask-row"><button type="button" class="lb-ask-x">Avbryt</button><button type="submit" class="vd-btn fire">Send</button></div></form>
         <p class="lb-ask-msg"></p></div></div>
     <div class="lb-foot"><p class="lb-hint">Hold siden åpen. Den skifter av seg selv.</p>
       <div class="lb-block"><div class="y"><small>Slide</small><b>00</b></div><div class="w"><small>Del</small><b>Salen</b></div><div class="me"><small>Dato</small><b>10.12.26</b></div></div></div>`;
@@ -224,8 +248,8 @@ function ask() {
 function asked(m) {
   if (!el) return;
   const msg = $('.lb-ask-msg', el);
-  if (m.type === 'question-ok') { msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt. Du kan sende flere.'; return; }
-  msg.style.color = '#ff9cb8';
+  if (m.type === 'question-ok') { msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt. Du kan sende flere.'; window.vedPop?.(msg); window.vedBurst?.($('.lb-ask-open', el), { n: 16, coins: 2, spread: .8 }); navigator.vibrate?.(20); return; }
+  msg.style.color = '#ff9cb8'; window.vedPop?.(msg, { bump: true });
   msg.textContent = m.why === 'slow' ? 'Vent et par sekunder, og send igjen.' : 'Det spørsmålet kom ikke med. Prøv å skrive det om.';
   $('.lb-ask-form textarea', el).value = ask.last || ''; $('.lb-ask-form', el).hidden = false; $('.lb-ask-open', el).hidden = true;
 }
@@ -258,9 +282,9 @@ function openName() {
   if (!myName || nameBox) return;
   nameBox = document.createElement('div');
   nameBox.className = 'lb-name';
-  nameBox.innerHTML = `<form><small>Navnet ditt på skjermen</small><input maxlength="18" autocomplete="given-name" enterkeyhint="done" aria-label="Nytt navn">
+  nameBox.innerHTML = `<form class="vd-card"><small>Navnet ditt på skjermen</small><input maxlength="18" autocomplete="given-name" enterkeyhint="done" aria-label="Nytt navn">
     <small>Du følger med</small><div class="lb-where" role="radiogroup" aria-label="Hvor følger du med fra?"><button type="button" role="radio" data-away="0">I salen</button><button type="button" role="radio" data-away="1">På nett</button></div>
-    <p role="status"></p><div class="row"><button type="button" class="x">Avbryt</button><button type="submit">Lagre</button></div></form>`;
+    <p role="status"></p><div class="row"><button type="button" class="x">Avbryt</button><button type="submit" class="vd-btn fire">Lagre</button></div></form>`;
   const input = $('input', nameBox);
   input.value = myName;
   let away = myAway;
@@ -292,6 +316,7 @@ function nameAnswer(now) {
   if (now && now.toLowerCase() === asked.toLowerCase()) {
     try { localStorage.setItem('ved-name', now); } catch {}
     navigator.vibrate?.(15);
+    if (el) { window.vedPop?.($('.lb-block .me', el), { bump: true }); window.vedBurst?.($('.lb-block .me', el), { n: 14, coins: 2, spread: .7 }); }
     closeName();
   } else if (nameBox) $('p', nameBox).textContent = 'Det navnet kunne ikke brukes. Prøv et annet.';
 }
@@ -336,7 +361,9 @@ function addPerson(q) {
   people.push({ ...q, a: null, pop: 0, me: isMe(q) });
   people.sort((a, b) => a.n - b.n);
   place();
-  if (isMe(q)) navigator.vibrate?.([30, 40, 60]);
+  // the count takes the newcomer with a bump; your own arrival lands with a burst
+  if (el && !talk) setTimeout(() => { if (el) window.vedPop?.($('.lb-count b', el), { bump: true }); }, 500);
+  if (isMe(q)) { navigator.vibrate?.([30, 40, 60]); if (el && !talk) setTimeout(() => window.vedBurst?.($('.lb-count', el), { n: 26, coins: 5 }), 650); }
 }
 
 // ---------- drawing ----------
@@ -411,6 +438,12 @@ function frame(now) {
     // the dot, with an ink outline
     cx.globalAlpha = al; cx.fillStyle = col; cx.strokeStyle = '#16100b'; cx.lineWidth = 2;
     cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke();
+    // a glossy bead: shade at the bottom, a highlight up top
+    if (r > 2) {
+      const sh = cx.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r);
+      sh.addColorStop(0, 'rgba(255,255,255,.75)'); sh.addColorStop(.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)');
+      cx.fillStyle = sh; cx.beginPath(); cx.arc(x, y, r - 1, 0, 7); cx.fill();
+    }
     if (p.me) { cx.strokeStyle = '#fff3e3'; cx.lineWidth = 2; cx.globalAlpha = al * (0.55 + 0.45 * Math.sin(t * 3)); cx.beginPath(); cx.arc(x, y, r + 5, 0, 7); cx.stroke(); }
     // the name: below the dot in front, above it behind
     if (p.name && k < 0.3 && !talk) {

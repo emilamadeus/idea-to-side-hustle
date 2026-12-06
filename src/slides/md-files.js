@@ -4,6 +4,7 @@ import { figure, PALETTE } from '../engine/characters.js';
 import { chatPhone, FILL } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
 import { nikitaScene } from './nikita.js';
+import { glow, lit as litFill, floor, burst } from '../engine/juice.js';
 
 /*
   Tip: split the instructions. The same task ("add a new district") in three setups, then what
@@ -124,6 +125,7 @@ export default {
       <div class="pin-tl label">Instruksjonsfiler</div>
       <h2 class="tip md-tip">Del opp<br><em>instruksjonsfilene</em>.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1000, cy: 470 });
     const tip = ctx.$('.md-tip');
     let P = {};
     const lit = new Set();
@@ -137,7 +139,14 @@ export default {
     const verdict = (tl, k, ok, at) => {
       const t = P.tabs[k];
       tl.to(ok ? t.bad : t.good, { opacity: 0, duration: 0.15 }, at);
-      tl.fromTo(ok ? t.good : t.bad, { opacity: 0, scale: 0.4, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(3)' }, at);
+      // it drops in large and hard, overshoots and settles; a pass bursts green, a fail shakes its row
+      tl.fromTo(ok ? t.good : t.bad, { opacity: 0, scale: 2.4, svgOrigin: `494 ${t.y - 9}` }, { opacity: 1, scale: 1, svgOrigin: `494 ${t.y - 9}`, duration: 0.3, ease: 'power4.in' }, at);
+      tl.fromTo(ok ? t.good : t.bad, { scale: 1.2 }, { scale: 1, svgOrigin: `494 ${t.y - 9}`, duration: 0.5, ease: 'elastic.out(1.3, 0.4)', immediateRender: false }, at + 0.3);
+      if (ok && !ctx.deck?.instant) {
+        const b = burst(tl, t.g, 494, t.y - 9, at + 0.3, { n: 10, coins: 0, spread: 110, colors: ['#8fe3a2', '#fff3e3', '#ffd23f'], ring: '#8fe3a2' });
+        b.firstChild.setAttribute('r', 44);
+        gsap.set(b.children[1], { opacity: 0 });
+      } else if (!ok) tl.fromTo(t.g, { x: 0 }, { x: 5, duration: 0.05, repeat: 5, yoyo: true, immediateRender: false }, at + 0.3);
     };
     // the case's tokens: bar max 50k, pink near the top
     const setTokens = (tl, k, v, at, d = 0.25) => {
@@ -145,7 +154,7 @@ export default {
       const paint = () => {
         const f = Math.min(1, t.tok.v / 50);
         t.tf.setAttribute('width', 116 * f);
-        t.tf.setAttribute('style', `fill: ${f > 0.8 ? '#ff6f9c' : '#ffd23f'}`);
+        t.tf.setAttribute('style', `fill: ${f > 0.8 ? P.tokPink : P.tokGold}`);
         t.tv.textContent = `${Math.round(t.tok.v)}k`;
       };
       tl.to(t.tok, { v, duration: d, ease: 'power1.out', onUpdate: paint, onComplete: paint }, at);
@@ -175,7 +184,7 @@ export default {
         let bar = null, fill = null;
         if (!folder) {
           bar = D.el('rect', { x: BX, y: y + 8, width: size * KPX, height: 10, rx: 3, style: 'fill: #2a1f17' }, g);
-          fill = D.el('rect', { x: BX, y: y + 8, width: 0, height: 10, rx: 3, style: 'fill: #ffd23f', 'data-bg': '' }, g);
+          fill = D.el('rect', { x: BX, y: y + 8, width: 0, height: 10, rx: 3, style: 'fill: #ffd23f; filter: drop-shadow(0 0 4px rgba(255,210,63,.6))', 'data-bg': '' }, g);
         }
         P.rows[id] = { g, hl, name, bar, fill, size, folder, y, path };
         if (id === 'claude' || id === 'nested' || DOCS.includes(id)) gsap.set(g, { opacity: 0 });
@@ -208,6 +217,8 @@ export default {
         }, null, at);
       }
       tl.to(r.hl, { opacity: 0.22, attr: { style: `fill: ${c.row}` }, duration: 0.2 }, at);
+      // the row being read flares, then settles to its lit level
+      if (kind !== 'stale') tl.fromTo(r.hl, { opacity: 0.6 }, { opacity: 0.22, duration: 0.5, ease: 'power2.out', immediateRender: false }, at + 0.2);
       tl.to(r.name, { attr: { style: `font: 700 16px var(--font-mono); fill: ${r.folder ? 'var(--fg)' : c.row}` }, duration: 0.2 }, at);
       if (r.fill) tl.to(r.fill, { attr: { width: Math.min(r.size, 8) * KPX, style: `fill: ${c.row}` }, duration: d }, at);
       if (!r.folder && !lit.has(id)) {
@@ -244,9 +255,11 @@ export default {
     const buildDesk = () => {
       const g = D.g(svg);
       D.p(g, 'M600 760 H990', 'thin');
+      floor(g, 790, 762, 200);
       const agent = figure(g, { x: 770, y: 470, s: 0.95, arms: 'table', ...AGENT });
       logo(agent);
-      D.el('rect', { x: 610, y: 600, width: 360, height: 22, rx: 4, ...FILL(WOOD) }, g);
+      D.el('rect', { x: 610, y: 600, width: 360, height: 22, rx: 4, style: `fill: ${litFill(svg, '#6a4630', { hi: 0.3, lo: 0.45 })}; stroke: #1a120c`, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+      D.el('rect', { x: 616, y: 602, width: 348, height: 5, rx: 2.5, style: 'fill: #fff; opacity: .18', 'data-bg': '' }, g); // the light on the desk's edge
       D.p(g, 'M626 622 V760 M954 622 V760', 'ln');
       // the name plate on the desk: which session this is
       const plate = D.g(svg, { 'data-unit': '' });
@@ -255,7 +268,8 @@ export default {
       // the status line over the head, as Claude Code shows it while it works
       // a pill like Claude Code's status bar, just over the head
       const st = D.g(svg, { 'data-unit': '' });
-      D.el('rect', { x: 610, y: 292, width: 340, height: 44, rx: 22, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5 }, st);
+      D.el('rect', { x: 610, y: 297, width: 340, height: 44, rx: 22, style: 'fill: #000; opacity: .45' }, st);
+      D.el('rect', { x: 610, y: 292, width: 340, height: 44, rx: 22, style: `fill: ${litFill(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: var(--deco)`, 'stroke-width': 2.5 }, st);
       const spin = D.text(st, 638, 322, '✻', 'ss', { 'text-anchor': 'middle', style: 'font: 700 22px var(--font-mono); fill: var(--accent)' });
       const label = D.text(st, 660, 320, '', 'sl', { style: 'font: 700 17px var(--font-mono); fill: var(--fg)' });
       gsap.set(st, { opacity: 0 });
@@ -306,7 +320,7 @@ export default {
     // the overflow on the phones: on while case 1 reads the big file, swept away when it is split
     let spilled = false;
     const spillOff = () => { if (!spilled) return; spilled = false; relaySend({ type: 'spill-end' }, !ctx.deck?.instant); };
-    const reset = () => { spillOff(); svg.innerHTML = ''; P = {}; lit.clear(); spent = 0; };
+    const reset = () => { spillOff(); svg.innerHTML = ''; delete svg.__k; P = {}; lit.clear(); spent = 0; };
 
     const play = (i, instant) => {
       const tl = gsap.timeline();
@@ -319,6 +333,7 @@ export default {
         tl.fromTo(chat.root, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, 0.3);
         chat.user(tl, 'Legg til en ny bydel.', 0.7);
         P.chat = chat;
+        P.tokGold = litFill(svg, '#ffd23f', { hi: 0.5 }); P.tokPink = litFill(svg, '#ff6f9c', { hi: 0.45 });
         P.tabs = CASES.map((c, k) => {
           const g = D.g(svg);
           const y = 636 + k * 64 + (k === 2 ? 8 : 0);
@@ -326,24 +341,24 @@ export default {
           const label = D.text(g, 104, y, c.label, 'tb', { style: 'font: 700 24px var(--font-mono); letter-spacing: .06em; fill: var(--muted)' });
           if (c.sub) D.text(g, 104, y + 27, c.sub, 'ts', { style: 'font: 400 15px var(--font-mono); fill: var(--muted)' });
           const bad = D.g(g, { opacity: 0 });
-          D.el('circle', { cx: 494, cy: y - 9, r: 17, style: 'fill: #c4405e; stroke: #1a120c', 'stroke-width': 2 }, bad);
+          D.el('circle', { cx: 494, cy: y - 9, r: 17, style: `fill: ${litFill(svg, '#c4405e', { hi: 0.35 })}; stroke: #1a120c`, 'stroke-width': 2 }, bad);
           D.p(bad, `M${487} ${y - 16} l14 14 M${501} ${y - 16} l-14 14`, '', { style: 'fill: none; stroke: #fff3e3', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
           const good = D.g(g, { opacity: 0 });
-          D.el('circle', { cx: 494, cy: y - 9, r: 17, style: 'fill: #1f9d63; stroke: #1a120c', 'stroke-width': 2 }, good);
+          D.el('circle', { cx: 494, cy: y - 9, r: 17, style: `fill: ${litFill(svg, '#1f9d63', { hi: 0.35 })}; stroke: #1a120c`, 'stroke-width': 2 }, good);
           D.p(good, `M${486} ${y - 9} l6 7 l12 -13`, '', { style: 'fill: none; stroke: #fff3e3', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
           const tb = D.g(g, { 'data-unit': '' });
           D.el('rect', { x: 300, y: y - 24, width: 120, height: 16, rx: 5, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2 }, tb);
           const tf = D.el('rect', { x: 302, y: y - 22, width: 0, height: 12, rx: 3, style: 'fill: #ffd23f', 'data-bg': '' }, tb);
           const tv = D.text(tb, 466, y - 10, '', 'tv', { 'text-anchor': 'end', style: 'font: 800 20px var(--font-display); fill: var(--fg)' });
-          tl.fromTo(g, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.5 + k * 0.12);
-          return { g, bar, label, bad, good, tf, tv, tok: { v: 0 } };
+          tl.fromTo(g, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.55, ease: 'back.out(2)' }, 0.5 + k * 0.12);
+          return { g, bar, label, bad, good, tf, tv, y, tok: { v: 0 } };
         });
         P.tokHead = D.text(svg, 300, 600, 'TOKENS', 'th', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
         tl.fromTo(P.tokHead, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.6);
         P.desk = buildDesk();
         P.tree = buildTree();
-        tl.fromTo([P.desk.g, P.desk.plate], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.6);
-        tl.fromTo(P.tree, { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.8);
+        tl.fromTo([P.desk.g, P.desk.plate], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.6);
+        tl.fromTo(P.tree, { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.7, ease: 'back.out(1.6)' }, 0.8);
         activate(tl, 0, 0.6);
         P.case = 0;
       }

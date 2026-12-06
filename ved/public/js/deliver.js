@@ -16,8 +16,12 @@ css.textContent = `
   .dl { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: center; gap: 22px;
     padding: 36px 22px calc(30px + env(safe-area-inset-bottom)); color: #fff3e3; font-family: 'Bricolage Grotesque', system-ui, sans-serif;
     background-color: #17100b;
-    background-image: linear-gradient(rgba(255,190,120,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(255,190,120,.07) 2px, transparent 2px);
-    background-size: 40px 40px; animation: dl-in .35s ease-out both; }
+    background-image: radial-gradient(90% 45% at 50% 72%, rgba(255,120,40,.24), transparent 70%), radial-gradient(120% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.5)),
+      linear-gradient(rgba(255,190,120,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(255,190,120,.07) 2px, transparent 2px);
+    background-size: auto, auto, 40px 40px, 40px 40px; animation: dl-in .45s ease-out both; }
+  .dl > div:first-child { animation: dl-rise .7s .1s cubic-bezier(.3,1.45,.5,1) both; }
+  @keyframes dl-rise { from { opacity: 0; transform: translateY(20px); } }
+  .dl h2 { padding-bottom: .06em; }
   .dl.out { transition: opacity .45s; opacity: 0; }
   @keyframes dl-in { from { opacity: 0; } }
   .dl small { display: block; font: 700 13px 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; color: #ffd23f; }
@@ -25,6 +29,8 @@ css.textContent = `
   .dl p { margin: 0; font: 700 15px 'Space Mono', monospace; color: #d9c6b0; }
   .dl svg { width: 100%; height: auto; max-height: 52vh; overflow: visible; }
   .dl .tap { text-align: center; font: 700 12px 'Space Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: #8a7663; }
+  .dl.shake svg { animation: dl-shake .32s cubic-bezier(.3,0,.3,1); }
+  @keyframes dl-shake { 20% { transform: translate(-5px, 3px); } 45% { transform: translate(4px, -2px); } 70% { transform: translate(-2px, 1px); } }
 `;
 document.head.append(css);
 
@@ -65,6 +71,13 @@ function parcel(parent, x, y) {
 }
 
 function scene(svg, n, navn, isParcel = false) {
+  // light: the lit window throws a warm pool, the ground catches it
+  const defs = el('defs', {}, svg);
+  const rg = el('radialGradient', { id: 'dlGlow' }, defs);
+  el('stop', { offset: 0, 'stop-color': '#ffb347', 'stop-opacity': 0.55 }, rg); el('stop', { offset: 1, 'stop-color': '#ff7a2f', 'stop-opacity': 0 }, rg);
+  const sg = el('radialGradient', { id: 'dlShadow' }, defs);
+  el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0.55 }, sg); el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 }, sg);
+  el('ellipse', { cx: 320, cy: 200, rx: 150, ry: 120, fill: 'url(#dlGlow)' }, svg);
   // ground
   el('path', { d: 'M-40 250 H440', stroke: '#6b5a48', 'stroke-width': 3, 'stroke-linecap': 'round' }, svg);
   // the house: lit window, yellow door, the name on the door plate
@@ -82,6 +95,7 @@ function scene(svg, n, navn, isParcel = false) {
   }
   // the truck, facing right: flatbed with the sacks, orange cab, two wheels
   const truck = el('g', {}, svg);
+  el('ellipse', { cx: 92, cy: 244, rx: 96, ry: 9, fill: 'url(#dlShadow)' }, truck);
   el('rect', { x: 10, y: 198, width: 112, height: 16, rx: 2, fill: '#8a5a3a', stroke: INK, 'stroke-width': 3 }, truck);
   const load = el('g', {}, truck);
   const onBed = isParcel ? [parcel(load, PARCEL_BED[0], PARCEL_BED[1])] : BED.slice(0, n).map(([x, y]) => sack(load, x, y));
@@ -98,7 +112,10 @@ function scene(svg, n, navn, isParcel = false) {
   // the stamp, up in the sky between the truck and the house
   const stampAt = el('g', { transform: 'translate(130 70) rotate(-8)' }, svg);
   const stamp = el('g', { opacity: 0 }, stampAt);
-  el('rect', { x: -78, y: -26, width: 156, height: 52, rx: 6, fill: 'none', stroke: '#ff5a1f', 'stroke-width': 4.5 }, stamp);
+  el('rect', { x: -78, y: -22, width: 156, height: 52, rx: 6, fill: 'none', stroke: '#7a2406', 'stroke-width': 4.5 }, stamp);
+  const ds = el('text', { x: 0, y: 17, 'text-anchor': 'middle', style: "font: 800 36px 'Bricolage Grotesque', sans-serif; letter-spacing: .06em; fill: #7a2406" }, stamp);
+  ds.textContent = 'LEVERT';
+  el('rect', { x: -78, y: -26, width: 156, height: 52, rx: 6, fill: 'rgba(255,90,31,.12)', stroke: '#ff5a1f', 'stroke-width': 4.5 }, stamp);
   const st = el('text', { x: 0, y: 13, 'text-anchor': 'middle', style: "font: 800 36px 'Bricolage Grotesque', sans-serif; letter-spacing: .06em; fill: #ff5a1f" }, stamp);
   st.textContent = 'LEVERT';
   return { svg, truck, onBed, wheels, stamp };
@@ -143,10 +160,13 @@ function play(d) {
         const x = bx + (dx - bx) * e, y = by + (dy - by) * t - 120 * 4 * t * (1 - t);
         g.setAttribute('transform', `translate(${x} ${y})`);
       },
+      onComplete: () => window.vedBurst?.(g, { n: 8, coins: 0, spread: .35, ring: false, colors: ['#c89a5b', '#8a6a4a', '#e9c98f'] }),
     }, r ? '>-0.15' : '>0.15');
   });
   // LEVERT, with a buzz
-  tl.fromTo(s.stamp, { opacity: 0, scale: 1.6, svgOrigin: '0 0' }, { opacity: 1, scale: 1, duration: 0.28, ease: 'back.out(2)', onStart: () => { try { navigator.vibrate?.([200]); } catch {} } }, '>0.2');
+  // LEVERT slams down: in from above, overshoots, the scene shakes, and it bursts
+  tl.fromTo(s.stamp, { opacity: 0, scale: 2.4, rotation: 10, svgOrigin: '0 0' }, { opacity: 1, scale: 1, rotation: 0, duration: 0.3, ease: 'back.out(2.6)', onStart: () => { try { navigator.vibrate?.([200]); } catch {} } }, '>0.2');
+  tl.call(() => { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); window.vedBurst?.(s.stamp, { n: 30, coins: 6, spread: 1.2 }); }, null, '<0.16');
   tl.call(() => { hideT = setTimeout(() => close(tl), d.parcel ? 1600 : 4200); });
 }
 

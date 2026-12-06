@@ -12,7 +12,7 @@ const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { retur
 
 const css = document.createElement('style');
 css.textContent = `
-  .gp { position: fixed; inset: 0; z-index: 36; background: #16100b; animation: gp-in .5s cubic-bezier(.2,.8,.2,1) both; touch-action: none; overscroll-behavior: none; }
+  .gp { position: fixed; inset: 0; z-index: 36; background: #16100b; animation: gp-in .6s var(--spring, cubic-bezier(.2,.8,.2,1)) both; touch-action: none; overscroll-behavior: none; }
   @keyframes gp-in { from { opacity: 0; transform: translateY(18px); } }
   .gp iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .gp-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 2; min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: 99px;
@@ -21,8 +21,17 @@ css.textContent = `
   .gp-pill { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 12; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px;
     border-radius: 99px; border: 2px solid #ff5a1f; background: #1a120c; color: #fff3e3; font: 700 12px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase;
     animation: gp-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
-  .gp-pill i { width: 18px; height: 14px; border-radius: 3px; background: #c89a5b; box-shadow: inset 0 0 0 2px #1a120c, inset 0 5px 0 -3px #1a120c; }
+  .gp-pill i { width: 18px; height: 14px; border-radius: 3px; background: linear-gradient(180deg, #e9c98f, #c89a5b); box-shadow: inset 0 0 0 2px #1a120c, inset 0 5px 0 -3px #1a120c; }
   @keyframes gp-pop { from { transform: scale(.6); opacity: 0; } }
+  /* glossy pills on a base, glass close buttons (the kit is in index.html) */
+  .gp-x { border: 0; background: linear-gradient(180deg, rgba(255,220,180,.16), rgba(20,12,8,.9) 60%);
+    box-shadow: inset 0 1.5px 0 rgba(255,236,214,.35), 0 0 0 1.5px rgba(255,190,120,.45), 0 4px 0 #070302, 0 12px 24px -8px #000; transition: transform .12s var(--spring, ease), box-shadow .12s; }
+  .gp-x:active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 rgba(255,236,214,.35), 0 0 0 1.5px rgba(255,190,120,.45), 0 1px 0 #070302; }
+  /* below the page's top row (the lobby's live pill), not on it */
+  .gp-pill { top: calc(56px + env(safe-area-inset-top)); border: 0; color: #1a0d07; background: linear-gradient(180deg, #ffc27a, #ff6a24 50%, #e2470f); text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.2), 0 5px 0 #8a2a06, 0 7px 0 rgba(0,0,0,.35), 0 12px 24px -6px rgba(255,106,36,.7);
+    animation: vd-pop .55s var(--spring, ease) both; transition: transform .12s var(--spring, ease), box-shadow .12s; }
+  .gp-pill:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 #8a2a06, 0 2px 0 rgba(0,0,0,.35); }
 `;
 document.head.append(css);
 

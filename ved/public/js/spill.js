@@ -1,17 +1,20 @@
 // The big CLAUDE.md does not fit (11 md-files, case 1): its lines push off the TV and pour down
 // every phone as paper strips that pile up from the bottom until the screen is full. When the
 // talk splits the file up (the next case), they are swept off the top and the phone is clean.
+// Each strip is a lit paper slip on a thin slab; it lands with a squash and a small rebound.
 //   relay → { type: 'spill', lines } · { type: 'spill-end' }
 const css = document.createElement('style');
 css.textContent = `
   .spill { position: fixed; inset: 0; z-index: 34; overflow: hidden; pointer-events: none; background: rgba(16,10,6,.55); transition: background .6s; }
   .spill.full { background: rgba(16,10,6,.8); }
   .spill i { position: absolute; left: 0; top: 0; display: block; padding: 5px 10px; border-radius: 3px; white-space: nowrap; will-change: transform;
-    background: #fff3e3; border: 2px solid #1a120c; color: #7a5a3a; font: 700 13px 'Space Mono', monospace; box-shadow: 0 6px 14px -6px rgba(0,0,0,.6); }
+    background: linear-gradient(180deg, #fffaf2 0%, #fff3e3 55%, #f1dcc2 100%); border: 2px solid #1a120c; color: #7a5a3a; font: 700 13px 'Space Mono', monospace;
+    box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b89a78, 0 4px 0 #1a120c, 0 10px 16px -6px rgba(0,0,0,.7); }
   .spill i.h { color: #c4562a; }
   .spill .tag { position: absolute; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 2; padding: 6px 12px; border-radius: 99px;
-    background: #1a120c; border: 2px solid #ff5a1f; color: #fff3e3; font: 700 11px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; opacity: 0; transition: opacity .4s; }
-  .spill.full .tag { opacity: 1; }
+    background: linear-gradient(180deg, #3a2a1d, #1a120c); border: 2px solid #ff5a1f; color: #fff3e3; font: 700 11px 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 0 #7a2604, 0 0 22px -4px rgba(255,90,31,.6); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3,1.8,.5,1); transform: translateX(-50%) scale(.6); }
+  .spill.full .tag { opacity: 1; transform: translateX(-50%) scale(1); }
 `;
 document.head.append(css);
 
@@ -39,10 +42,11 @@ function spill(lines) {
     const y = H - (row + 1) * ROW - 4;
     const rot = ((k * 37) % 9) - 4;
     el.animate([
-      { transform: `translate(${x}px, -40px) rotate(${rot * 3}deg)` },
-      { transform: `translate(${x}px, ${y}px) rotate(${rot}deg)`, offset: 0.85 },
+      { transform: `translate(${x}px, -40px) rotate(${rot * 3}deg)`, easing: 'cubic-bezier(.5,0,.9,.4)' },
+      { transform: `translate(${x}px, ${y}px) rotate(${rot}deg) scale(1.06, .82)`, offset: 0.78, easing: 'ease-out' },
+      { transform: `translate(${x}px, ${y - 9}px) rotate(${rot}deg) scale(.98, 1.04)`, offset: 0.9, easing: 'ease-in' },
       { transform: `translate(${x}px, ${y - 4}px) rotate(${rot}deg)` },
-    ], { duration: 520 + (row % 3) * 60, easing: 'cubic-bezier(.4,0,.9,.5)', fill: 'forwards' });
+    ], { duration: 620 + (row % 3) * 60, fill: 'forwards' });
     if (k % 6 === 0) { try { navigator.vibrate?.(8); } catch {} }
     k++;
     timer = setTimeout(drop, Math.max(30, 110 - k * 2));

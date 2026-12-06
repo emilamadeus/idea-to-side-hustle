@@ -53,14 +53,21 @@ canvas.stage { position: absolute; inset: 0; width: 100%; height: 100%; display:
 .slide .interactive, .slide [data-interactive] { pointer-events: auto; }
 
 .hud-progress {
-  position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
-  background: rgba(255,255,255,.04);
+  position: absolute; left: 0; bottom: 0; height: 4px; width: 100%;
+  background: linear-gradient(rgba(0,0,0,.5), rgba(255,190,120,.06));
   transition: opacity .6s;
 }
+/* the talk's progress: a lit bar with a hot head that glides forward and settles with a give */
 .hud-progress i {
-  display: block; height: 100%; width: 0;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
-  transition: width .9s cubic-bezier(.2,.8,.2,1);
+  position: relative; display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, #c23a0c, var(--accent) 55%, var(--accent-2));
+  box-shadow: 0 0 10px rgba(255,122,47,.55), inset 0 1px 0 rgba(255,240,200,.5);
+  border-radius: 0 2px 2px 0;
+  transition: width 1.1s cubic-bezier(.3,1.35,.4,1);
+}
+.hud-progress i::after {
+  content: ''; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 0 25%, rgba(255,210,63,.65) 45%, rgba(255,160,60,0) 72%);
 }
 body.hud-off .hud-progress { opacity: 0; }
 
@@ -135,9 +142,9 @@ body.overview-open .overview { opacity: 1; pointer-events: auto; }
 /* preview iframes (inside presenter console) */
 body.role-preview .hud-progress { display: none; }
 
-/* pencil note in the margin */
+/* pencil note in the margin (graphite catches a little light) */
 .note {
-  font-family: var(--font-note); color: var(--note);
+  font-family: var(--font-note); color: var(--note); text-shadow: 0 0 .5em rgba(255,111,156,.22);
   font-size: calc(var(--u) * 2.1); font-weight: 600;
   transform: rotate(var(--note-rotate, 0deg));
   transform-origin: left center;
@@ -193,7 +200,10 @@ body.role-preview .hud-progress { display: none; }
   border: 2px solid var(--deco);
   font: 400 calc(var(--u) * .78) var(--font-mono); color: var(--muted);
   text-transform: uppercase; letter-spacing: .08em;
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  /* a printed plate: lit from above, a fine highlight on its top edge, a soft shadow under it */
+  background: linear-gradient(180deg, rgba(58,40,26,.82), rgba(22,16,11,.86));
+  box-shadow: inset 0 1px 0 rgba(255,226,190,.16), 0 calc(var(--u) * .4) calc(var(--u) * 1.2) rgba(0,0,0,.45);
+  border-radius: 3px;
   opacity: .6;
 }
 .title-block > div { padding: calc(var(--u) * .45) calc(var(--u) * .8); border-left: 2px solid var(--deco); }
@@ -206,7 +216,8 @@ body.role-preview .hud-progress { display: none; }
 .title-block .tb-room + div { border-left: 0; }
 body.room-on .title-block .tb-room + div { border-left: 2px solid var(--deco); }
 body.room-on .title-block { opacity: 1; }
-body.room-on .title-block .tb-room { display: flex; align-items: center; gap: calc(var(--u) * .7); background: #ffd23f; color: #1a120c;
+body.room-on .title-block .tb-room { display: flex; align-items: center; gap: calc(var(--u) * .7); background: linear-gradient(180deg, #fff1a8, #ffd23f 45%, #e8a417); color: #1a120c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 calc(var(--u) * 1.2) rgba(255,210,63,.45);
   font-weight: 700; animation: tb-room-in .6s cubic-bezier(.2,.8,.2,1) both; }
 body.room-on .title-block .tb-room b { color: #1a120c; font-size: calc(var(--u) * 1.05); }
 .tb-room i { position: relative; width: calc(var(--u) * 1.15); height: calc(var(--u) * 1.9); border: 2.5px solid #1a120c; border-radius: calc(var(--u) * .3); flex: none; }
@@ -221,16 +232,29 @@ body.room-on .title-block .tb-room b { color: #1a120c; font-size: calc(var(--u) 
   --p: 0;
   width: calc(var(--u) * 1.25); height: calc(var(--u) * 1.25); border-radius: 50%;
   box-shadow: inset 0 0 0 2px var(--muted);
+  background: radial-gradient(circle at 50% 120%, rgba(0,0,0,.45), transparent 70%);
 }
-.tb-dots i.past { background: #8fe3a2; box-shadow: none; }
+/* glossy beads: a highlight top left, the colour, a dark rim at the bottom */
+.tb-dots i.past {
+  background: radial-gradient(circle at 34% 28%, #f2fff4 0 14%, transparent 34%), radial-gradient(circle at 50% 40%, #8fe3a2 40%, #3f9a5a 100%);
+  box-shadow: 0 0 6px rgba(143,227,162,.45);
+}
+/* the current dot fills in as a lit orange pie while its step plays */
 .tb-dots i.cur {
-  background: conic-gradient(var(--accent) calc(var(--p) * 360deg), transparent 0);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: radial-gradient(circle at 34% 28%, rgba(255,250,235,.85) 0 13%, transparent 32%),
+    conic-gradient(var(--accent) calc(var(--p) * 360deg), transparent 0);
+  box-shadow: inset 0 0 0 2px var(--accent), 0 0 8px rgba(255,90,31,.5);
+  animation: tb-cur-in .45s cubic-bezier(.3,1.6,.5,1) both;
 }
-.tb-dots i.cur.ready { background: var(--accent-2); box-shadow: none; animation: tb-ready 1.4s ease-in-out infinite; }
+@keyframes tb-cur-in { from { transform: scale(.4); } }
+.tb-dots i.cur.ready {
+  background: radial-gradient(circle at 34% 28%, #fffbe6 0 15%, transparent 36%), radial-gradient(circle at 50% 40%, #ffe27a 30%, #e29a12 100%);
+  box-shadow: none; animation: tb-pop .5s cubic-bezier(.3,1.8,.5,1), tb-ready 1.4s ease-in-out .5s infinite;
+}
+@keyframes tb-pop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 @keyframes tb-ready {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-2) 75%, transparent); }
-  50% { box-shadow: 0 0 0 calc(var(--u) * .5) color-mix(in srgb, var(--accent-2) 0%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-2) 75%, transparent), 0 0 8px rgba(255,210,63,.6); }
+  50% { box-shadow: 0 0 0 calc(var(--u) * .5) color-mix(in srgb, var(--accent-2) 0%, transparent), 0 0 14px rgba(255,210,63,.8); }
 }
 
 /* zoom-out view: the slide layer steps aside; the panels live in the 3D stage */

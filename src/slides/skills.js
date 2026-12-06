@@ -1,6 +1,11 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, attempt, FILL } from '../engine/props.js';
+import { glow, lit, floor, burst, card3d } from '../engine/juice.js';
+
+// juice's burst ring is a fromTo that renders at once: hide it until its moment
+const hush = (g) => { const r = g?.children?.[1]; if (r) gsap.set(r, { opacity: 0 }); return g; };
+const boom = (tl, parent, x, y, at, o) => hush(burst(tl, parent, x, y, at, o));
 
 /*
   Tip: turn what you repeat into a skill. The real one from the 3D asset pipeline: Claude needs
@@ -89,9 +94,15 @@ export default {
       <div class="pin-tl label">Arbeidsflyt</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Gjør det du gjentar<br>til en <em>skill</em>.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 420 });
     const tip = ctx.$('.tip');
     let P = {};
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
+    // a ring that spreads from a tick and fades
+    const ping = (tl, x, y, at, c = '#1f9d63') => {
+      const r = D.el('circle', { cx: x, cy: y, r: 10, style: `fill: none; stroke: ${c}`, 'stroke-width': 3.5, opacity: 0, 'data-bg': '' }, svg);
+      tl.fromTo(r, { opacity: 1, attr: { r: 8 } }, { opacity: 0, attr: { r: 40 }, duration: 0.6, ease: 'power2.out', immediateRender: false }, at);
+    };
     const mono = (size, fill) => `font: 700 ${size}px var(--font-mono); fill: ${fill}`;
 
     const play = (i) => {
@@ -113,17 +124,23 @@ export default {
         DRIFT.forEach((st, k) => {
           const x = 620 + k * 216;
           const g = D.g(P.sheets, { 'data-unit': '' });
+          floor(D.g(g, { 'data-bg': '' }), x + 95, 462, 90);
+          D.el('rect', { x: x + 3, y: 218, width: 190, height: 240, rx: 10, style: 'fill: #000; opacity: .4', 'data-bg': '' }, g);
           chair(g, x, 210, 190, 240, st);
+          D.el('rect', { x: x + 6, y: 214, width: 178, height: 60, rx: 8, style: 'fill: #fff; opacity: .08', 'data-bg': '' }, g);
           D.text(g, x + 95, 486, names[k], 'fn', { 'text-anchor': 'middle', style: mono(15, 'var(--muted)') });
-          tl.fromTo(g, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, t + 0.3 + k * 0.45);
+          // each sheet is tossed onto the table: it spins in from above and settles with a bounce
+          const o = `${x + 95} 330`;
+          tl.fromTo(g, { opacity: 0, y: -70, rotation: [-9, 7, -5, 8][k], svgOrigin: o }, { opacity: 1, y: 0, rotation: 0, svgOrigin: o, duration: 0.7, ease: 'back.out(1.8)' }, t + 0.3 + k * 0.45);
         });
       }
 
       if (i === 1) {
         // Claude writes the recipe once
         tl.to(P.sheets, { opacity: 0, duration: 0.4 }, 0);
-        const c = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: 760, y: 196, width: 560, height: 410, rx: 16, style: 'fill: #1d1510; stroke: var(--accent)', 'stroke-width': 2.5 }, c);
+        const c = card3d(svg, 760, 196, 560, 410, { color: '#ff5a1f', rx: 16, depth: 12, glow: 0.35, stroke: 2.5 });
+        floor(D.g(c, { 'data-bg': '' }), 1040, 630, 280);
+        c.insertBefore(c.lastChild, c.firstChild);
         D.text(c, 790, 240, 'concept-image-skill', 'sk', { style: 'font: 800 28px var(--font-mono); fill: var(--accent)' });
         D.text(c, 790, 270, 'SKREVET AV CLAUDE', 'sb', { style: 'font: 700 13px var(--font-mono); letter-spacing: .16em; fill: var(--muted)' });
         D.p(c, 'M790 290 H1290', '', { style: 'fill: none; stroke: var(--deco)', 'stroke-width': 2 });
@@ -140,9 +157,10 @@ export default {
           const r = D.g(c);
           D.text(r, 790, y, k, 'rk', { style: mono(15, 'var(--muted)') });
           D.text(r, 900, y, v, 'rv', { style: 'font: 600 19px var(--font-display); fill: var(--fg)' });
-          tl.fromTo(r, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.3 }, 0.9 + j * 0.25);
+          tl.fromTo(r, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, ease: 'back.out(2)' }, 1.0 + j * 0.22);
         });
-        tl.fromTo(c, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
+        // the recipe card lands: up from below with weight, a little overshoot, settled
+        tl.fromTo(c, { opacity: 0, y: 60, scale: 0.94, svgOrigin: '1040 606' }, { opacity: 1, y: 0, scale: 1, svgOrigin: '1040 606', duration: 0.8, ease: 'back.out(1.7)' }, 0.5);
         P.card = c;
         // focus: this step is Claude's recipe; the ChatGPT chat from before steps back
         ctx.focus(tl, [c, P.att.g], 0.4);
@@ -164,12 +182,19 @@ export default {
           piece(g, 624 + q * 84, 200 + r * 66, 76, 58, r * 10 + q * 3 + r, HOUSE);
           tiles.push(g);
         }
-        tl.fromTo(tiles, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.25, stagger: 0.03, ease: 'back.out(2)' }, t + 0.3);
+        // fifty sheets in a wave from the top left: each pops in and settles
+        tiles.forEach((g, n) => {
+          const r = Math.floor(n / 10), q = n % 10, o = `${624 + q * 84 + 38} ${200 + r * 66 + 29}`;
+          tl.fromTo(g, { opacity: 0, scale: 0.3, svgOrigin: o }, { opacity: 1, scale: 1, svgOrigin: o, duration: 0.5, ease: 'back.out(2.6)' }, t + 0.3 + (q + r) * 0.07);
+        });
+        boom(tl, svg, 1040, 360, t + 1.4, { n: 30, spread: 380, coins: 0 });
+        tl.call(() => D.milestone(1), null, t + 1.4);
         const f = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: 624, y: 560, width: 832, height: 80, rx: 12, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2 }, f);
+        D.el('rect', { x: 626, y: 568, width: 828, height: 80, rx: 12, style: 'fill: #050302', 'data-bg': '' }, f);
+        D.el('rect', { x: 624, y: 560, width: 832, height: 80, rx: 12, style: `fill: ${lit(svg, '#1d140e', { hi: 0.1, lo: 0.3 })}; stroke: #b98a5e`, 'stroke-width': 2 }, f);
         D.text(f, 648, 592, 'medieval/castle/furniture/', 'fp', { style: mono(18, 'var(--accent)') });
         D.text(f, 648, 622, 'furniture_01.png   furniture_02.png   …   furniture_50.png', 'ff', { style: mono(16, 'var(--fg)') });
-        tl.fromTo(f, { opacity: 0 }, { opacity: 1, duration: 0.4 }, t + 1.9);
+        tl.fromTo(f, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'back.out(2)' }, t + 1.9);
         P.folder = f;
       }
 
@@ -177,7 +202,9 @@ export default {
         // nobody types it: ChatGPT reads the order in the shared file
         tl.to([P.grid, P.folder], { opacity: 0, duration: 0.4 }, 0);
         const q = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: 700, y: 220, width: 680, height: 250, rx: 14, style: 'fill: #fff3e3' }, q);
+        floor(D.g(q, { 'data-bg': '' }), 1040, 490, 330);
+        D.el('rect', { x: 704, y: 230, width: 672, height: 250, rx: 14, style: 'fill: #000; opacity: .35', 'data-bg': '' }, q);
+        D.el('rect', { x: 700, y: 220, width: 680, height: 250, rx: 14, style: `fill: ${lit(svg, '#fff3e3', { hi: 0.4, lo: 0.1 })}` }, q);
         D.text(q, 726, 256, 'asset-queue.md', 'qf', { style: mono(16, '#7a5a3a') });
         D.text(q, 726, 300, 'Bestilt av Claude:', 'qh', { style: 'font: 700 18px var(--font-display); fill: #1a120c' });
         const lines = ['medieval castle furniture 50', 'medieval castle kitchen 30', 'medieval village tools 40'];
@@ -188,14 +215,19 @@ export default {
           D.text(q, 776, y, `concept-image-skill ${l}`, 'ql', { style: 'font: 700 18px var(--font-mono); fill: #1a120c' });
           return m;
         });
-        tl.fromTo(q, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.5);
+        tl.fromTo(q, { opacity: 0, y: 40, rotation: 2, svgOrigin: '1040 470' }, { opacity: 1, y: 0, rotation: 0, svgOrigin: '1040 470', duration: 0.75, ease: 'back.out(1.8)' }, 0.5);
         // no prompt from anyone: ChatGPT checks the file on its own
         let t = P.chat.think(tl, 1.2, 1.4, { label: 'Leser asset-queue.md' });
         P.chat.reply(tl, 'medieval castle kitchen 30: ferdig.', t);
         tl.call(() => { marks[1].textContent = '[x]'; marks[1].setAttribute('style', mono(18, '#1f9d63')); }, null, t + 0.1);
+        tl.fromTo(marks[1], { scale: 1.8, svgOrigin: '744 380' }, { scale: 1, svgOrigin: '744 380', duration: 0.5, ease: 'elastic.out(1, 0.4)', immediateRender: false }, t + 0.1);
+        ping(tl, 744, 380, t + 0.1);
         t = P.chat.think(tl, t + 0.8, 1.2, { label: 'Leser asset-queue.md' });
         P.chat.reply(tl, 'medieval village tools 40: ferdig.', t);
         tl.call(() => { marks[2].textContent = '[x]'; marks[2].setAttribute('style', mono(18, '#1f9d63')); }, null, t + 0.1);
+        tl.fromTo(marks[2], { scale: 1.8, svgOrigin: '744 420' }, { scale: 1, svgOrigin: '744 420', duration: 0.5, ease: 'elastic.out(1, 0.4)', immediateRender: false }, t + 0.1);
+        ping(tl, 744, 420, t + 0.1);
+        boom(tl, svg, 1040, 345, t + 0.3, { n: 22, spread: 280, coins: 2, ring: '#8fe3a2' });
       }
       return tl;
     };

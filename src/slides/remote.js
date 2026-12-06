@@ -3,6 +3,13 @@ import * as D from '../engine/draw.js';
 import { attempt, rr, wrap } from '../engine/props.js';
 import { codeApp } from '../engine/console.js';
 import { onRelay, relaySend, relayControl } from '../engine/relay.js';
+import { glow, lit, floor, burst, slam, card3d, goldText } from '../engine/juice.js';
+import { relayState } from '../engine/relay.js';
+
+// juice's burst ring is a fromTo that renders at once: hide it until its moment
+const hush = (g) => { const r = g?.children?.[1]; if (r) gsap.set(r, { opacity: 0 }); return g; };
+const boom = (tl, parent, x, y, at, o) => hush(burst(tl, parent, x, y, at, o));
+const land = (tl, node, x, y, at, o = {}) => { const h = slam(tl, node, x, y, at, o); if (o.burst !== false) hush(node.parentNode.lastElementChild); return h; };
 
 /*
   Tip: let it notify you, and reach it from anywhere. Shown in the Claude Code app on the
@@ -57,39 +64,77 @@ export default {
       <div class="pin-tl label">Fjernstyring</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*2.8)">${TIP0}</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 900, cy: 470 });
     const tip = ctx.$('.tip');
     let P = {};
     let loops = [];
 
-    const reset = () => { loops.forEach((l) => l.kill()); loops = []; svg.innerHTML = ''; P = {}; tip.innerHTML = TIP0; gsap.set(tip, { opacity: 1 }); };
+    const reset = () => { loops.forEach((l) => l.kill()); loops = []; clearTimeout(spin.t); spin.on = false; svg.innerHTML = ''; delete svg.__k; P = {}; tip.innerHTML = TIP0; gsap.set(tip, { opacity: 1 }); };
     // step 3: one phone in the room holds the next button
     let holding = false;
     const endClicker = () => { if (holding) { holding = false; relaySend({ type: 'clicker-end' }); } };
     const offRelay = onRelay((m) => {
       if (!P.rc) return;
       if (m.type === 'clicker-holder') {
-        if (m.p) {
-          P.rc.name.textContent = m.p.name;
-          P.rc.name.setAttribute('style', `font: 800 96px var(--font-display); letter-spacing: -.04em; fill: ${DOT[((m.p.n || 1) - 1) % DOT.length]}`);
-          P.rc.line.textContent = 'har neste klikk.';
-          gsap.fromTo(P.rc.name, { opacity: 0, scale: 0.7, svgOrigin: '1020 400' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(2)' });
-        } else {
-          P.rc.name.textContent = 'Ingen telefoner';
-          P.rc.line.textContent = 'er koblet til.';
-        }
+        spin.target = m.p || null;
+        if (!spin.on) reveal();
       }
       if (m.type === 'clicker-next' && holding && relayControl) {
         holding = false;
         P.rc.status.textContent = `${m.p?.name || 'Salen'} klikket.`;
-        gsap.fromTo(P.rc.status, { opacity: 0 }, { opacity: 1, duration: 0.25 });
+        const tl = ctx.track(gsap.timeline());
+        tl.fromTo(P.rc.status, { opacity: 0, scale: 1.6, svgOrigin: '1020 553' }, { opacity: 1, scale: 1, svgOrigin: '1020 553', duration: 0.5, ease: 'back.out(3)' });
+        boom(tl, svg, 1020, 420, 0.05, { n: 34, spread: 380, coins: 6 });
+        tl.call(() => D.milestone(1.2), null, 0.05);
         setTimeout(() => { if (P.rc) ctx.deck?.next?.(); }, 900);
       }
     });
     const mono = (wt, sz, c) => ({ style: `font: ${wt} ${sz}px var(--font-mono); fill: ${c}` });
+    // who gets the remote: the room's names flick past, slowing down, and the chosen one lands
+    const spin = { on: false, t: 0, target: undefined };
+    const NAME = (c) => `font: 800 96px var(--font-display); letter-spacing: -.04em; fill: ${c}`;
+    function roulette() {
+      const names = (relayState.people || []).map((q) => q).filter((q) => q?.name);
+      if (names.length < 2 || !P.rc) return;
+      spin.on = true;
+      let k = 0, wait = 55;
+      const t0 = Date.now();
+      const tick = () => {
+        if (!P.rc) { spin.on = false; return; }
+        const q = names[k++ % names.length];
+        P.rc.name.textContent = q.name;
+        P.rc.name.setAttribute('style', `${NAME(DOT[((q.n || 1) - 1) % DOT.length])}; opacity: .75`);
+        gsap.fromTo(P.rc.name, { y: -18 }, { y: 0, duration: Math.min(0.2, wait / 1000), ease: 'power2.out' });
+        wait *= 1.13;
+        if (Date.now() - t0 > 1700 && spin.target !== undefined) { spin.on = false; reveal(); return; }
+        spin.t = setTimeout(tick, wait);
+      };
+      tick();
+    }
+    function reveal() {
+      if (!P.rc) return;
+      const p = spin.target;
+      if (p) {
+        P.rc.name.textContent = p.name;
+        P.rc.name.setAttribute('style', NAME(DOT[((p.n || 1) - 1) % DOT.length]));
+        P.rc.line.textContent = 'har neste klikk.';
+        const tl = ctx.track(gsap.timeline());
+        gsap.set(P.rc.name, { y: 0 });
+        land(tl, P.rc.name, 1020, 390, 0, { from: 1.9, shake: P.rc.g, burst: { n: 30, spread: 340, coins: 5 }, milestone: 1 });
+        tl.fromTo(P.rc.line, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, 0.5);
+      } else {
+        P.rc.name.textContent = 'Ingen telefoner';
+        P.rc.name.setAttribute('style', NAME('#ffd23f'));
+        P.rc.line.textContent = 'er koblet til.';
+      }
+    }
 
     // your phone: lock screen, notifications, and the session opened remotely
     function phone() {
       const g = D.g(svg, { 'data-unit': '' });
+      const base = D.g(g, { 'data-bg': '' });
+      floor(base, PX + PW / 2, PY + PH + 26, PW * 0.6);
+      D.el('rect', { x: PX + 4, y: PY + 12, width: PW - 8, height: PH, rx: 40, style: 'fill: #050302; stroke: rgba(255,190,120,.18)', 'stroke-width': 2 }, base);
       // side buttons, behind the body
       [[PX - 4, PY + 104, 30], [PX - 4, PY + 146, 46], [PX - 4, PY + 200, 46]].forEach(([x, y, h]) => D.el('rect', { x, y, width: 6, height: h, rx: 2, style: 'fill: #4b4f57' }, g));
       D.el('rect', { x: PX + PW - 2, y: PY + 160, width: 6, height: 74, rx: 2, style: 'fill: #4b4f57' }, g);
@@ -131,6 +176,8 @@ export default {
       D.text(app, PX + 36, PY + PH - 67, 'Svar til Claude …', 'pc', mono(400, 14, MUTED));
       // home indicator
       D.el('rect', { x: PX + PW / 2 - 52, y: PY + PH - 20, width: 104, height: 5, rx: 2.5, style: 'fill: #f3e9da' }, g);
+      // the glass: a soft diagonal sheen
+      D.p(g, `M${PX + 10} ${PY + 60} Q${PX + 10} ${PY + 10} ${PX + 60} ${PY + 10} H${PX + PW * 0.66} L${PX + 10} ${PY + PH * 0.48} Z`, '', { style: 'fill: #fff; opacity: .045; pointer-events: none', 'data-bg': '' });
       return { g, lock, time, app, appBg, sbTime };
     }
     // a notification banner with the app icon
@@ -195,14 +242,16 @@ export default {
         tl.call(() => { P.ph.time.textContent = '14:05'; }, null, 0.2);
         P.L = laptop(tl, 0.5);
         const n = notif(P.ph.g, PY + 214, 'Kamera-API venter på deg', 'Kjøre migreringen mot prod?');
-        tl.fromTo(n, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.35, ease: 'back.out(2)' }, 2.3);
+        tl.fromTo(n, { opacity: 0, y: -60, scale: 0.92, svgOrigin: `${PX + PW / 2} ${PY + 214}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${PX + PW / 2} ${PY + 214}`, duration: 0.6, ease: 'back.out(2.2)' }, 2.3);
         tl.to(P.ph.g, { x: 4, duration: 0.05, repeat: 7, yoyo: true }, 2.4);
         // the phone is a remote control: a line to the very session on the laptop
         const LY = PY + 216;
         const link = D.g(svg, { 'data-bg': '' });
         D.p(link, `M${PX + PW + 8} ${LY} H${AX - 6}`, '', { style: 'fill: none; stroke: var(--accent-2)', 'stroke-width': 3, 'stroke-dasharray': '7 6' });
         D.text(link, (PX + PW + AX) / 2, LY - 14, 'SAMME SESSION', 'lk', { 'text-anchor': 'middle', style: 'font: 700 11px var(--font-mono); letter-spacing: .12em; fill: var(--accent-2)' });
-        tl.fromTo(link, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 2.4);
+        tl.set(link, { opacity: 1 }, 2.4);
+        tl.add(D.drawOn(link.firstChild, { duration: 0.45, ease: 'power2.out' }), 2.4);
+        tl.fromTo(link.lastChild, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.7);
         P.link = link;
         // tap the notification: it presses in, then the app opens on the same session
         tap(tl, PX + PW / 2, PY + 273, 2.85);
@@ -225,11 +274,13 @@ export default {
         tl.to(no, { opacity: 0.3, duration: 0.3 }, 4.2);
         // the answer travels the line to the laptop
         const pk = D.g(svg, { 'data-bg': '', opacity: 0 });
-        D.p(pk, rr(-22, -13, 44, 26, [13, 13, 13, 13]), '', { style: 'fill: var(--accent)' });
+        D.p(pk, rr(-22, -13, 44, 26, [13, 13, 13, 13]), '', { style: `fill: ${lit(svg, '#ff5a1f', { hi: 0.4, lo: 0.25 })}; filter: drop-shadow(0 0 10px rgba(255,90,31,.8))` });
         D.text(pk, 0, 5, 'Ja', 'pk', { 'text-anchor': 'middle', style: 'font: 800 14px var(--font-display); fill: #1a120c' });
         tl.fromTo(pk, { x: PX + PW + 30, y: LY, opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, 4.25);
-        tl.to(pk, { x: AX - 30, duration: 0.45, ease: 'power1.inOut' }, 4.25);
-        tl.to(pk, { opacity: 0, duration: 0.12 }, 4.7);
+        tl.to(pk, { x: AX - 30, duration: 0.45, ease: 'power2.in' }, 4.25);
+        tl.to(pk, { opacity: 0, scale: 1.8, duration: 0.18 }, 4.7);
+        const hit = D.el('circle', { cx: AX + 4, cy: LY, r: 10, style: 'fill: none; stroke: #ff7a2f', 'stroke-width': 4, opacity: 0, 'data-bg': '' }, svg);
+        tl.fromTo(hit, { opacity: 1, attr: { r: 8 } }, { opacity: 0, attr: { r: 60 }, duration: 0.6, ease: 'power2.out', immediateRender: false }, 4.7);
         const you = D.g(a);
         D.p(you, rr(PX + PW - 18 - 64, PY + 262, 64, 34, [16, 16, 4, 16]), '', { style: 'fill: #3a2d22' });
         D.text(you, PX + PW - 50, PY + 285, 'Ja', 'pu', { 'text-anchor': 'middle', style: 'font: 400 16px var(--font-display); fill: #f3e9da' });
@@ -319,11 +370,15 @@ export default {
         tl.to(aUp, { opacity: 0.25, duration: 0.4 }, 2.6);
         // the cloud
         const sky = D.g(svg, { 'data-bg': '' });
-        D.p(sky, 'M560 640 C480 640 470 540 540 520 C510 420 600 350 690 382 C700 270 860 240 900 320 C950 240 1080 270 1070 370 C1110 380 1110 470 1080 510 C1110 560 1100 650 1040 640 Z', '', { style: 'fill: #121a20; stroke: #6fa8c8', 'stroke-width': 3 });
-        tl.fromTo(sky, { opacity: 0, scale: 0.9, transformOrigin: '50% 60%' }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, 1.6);
+        const CLOUD = 'M560 640 C480 640 470 540 540 520 C510 420 600 350 690 382 C700 270 860 240 900 320 C950 240 1080 270 1070 370 C1110 380 1110 470 1080 510 C1110 560 1100 650 1040 640 Z';
+        floor(sky, 790, 668, 300);
+        D.p(sky, CLOUD, '', { style: `fill: ${lit(svg, '#16222b', { hi: 0.12, lo: 0.3 })}; stroke: #6fa8c8; filter: drop-shadow(0 0 18px rgba(111,168,200,.35))`, 'stroke-width': 3 });
+        D.p(sky, 'M600 420 C640 370 700 372 720 392 M880 300 C920 268 990 280 1010 320', '', { style: 'fill: none; stroke: #e6f2fa; opacity: .3; stroke-linecap: round', 'stroke-width': 5 });
+        tl.fromTo(sky, { opacity: 0, scale: 0.8, y: 30, transformOrigin: '50% 60%' }, { opacity: 1, scale: 1, y: 0, duration: 0.8, ease: 'back.out(1.8)' }, 1.6);
         // GitHub, waiting with the last commit
         const gh = D.g(svg, { 'data-unit': '' });
-        D.p(gh, rr(1206, 330, 274, 270, [12, 12, 12, 12]), '', { style: 'fill: #0d1117; stroke: var(--deco)', 'stroke-width': 2.5 });
+        D.p(gh, rr(1208, 340, 270, 270, [12, 12, 12, 12]), '', { style: 'fill: #000', 'data-bg': '' });
+        D.p(gh, rr(1206, 330, 274, 270, [12, 12, 12, 12]), '', { style: `fill: ${lit(svg, '#161b22', { hi: 0.1, lo: 0.3 })}; stroke: #b98a5e`, 'stroke-width': 2.5 });
         D.text(gh, 1224, 366, 'GitHub', 'gh', { style: 'font: 800 22px var(--font-display); fill: #f3e9da' });
         D.text(gh, 1224, 390, 'kamera-api · main', 'gr', mono(400, 15, MUTED));
         D.p(gh, 'M1218 406 H1468', '', { style: 'fill: none; stroke: #30363d', 'stroke-width': 2 });
@@ -384,7 +439,9 @@ export default {
         packet('commit', 1104, 1166, 440, ST(3) + 0.3, 1.0);
         tl.to(aGo, { opacity: 0.35, duration: 0.2 }, ST(3) + 1.3);
         tl.to(oldC, { opacity: 0.35, duration: 0.3 }, ST(3) + 1.3);
-        tl.fromTo(newC, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4 }, ST(3) + 1.3);
+        tl.fromTo(newC, { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'bounce.out' }, ST(3) + 1.3);
+        const cr = D.el('circle', { cx: 1272, cy: 499, r: 10, style: 'fill: none; stroke: #8fe3a2', 'stroke-width': 4, opacity: 0, 'data-bg': '' }, svg);
+        tl.fromTo(cr, { opacity: 1, attr: { r: 10 } }, { opacity: 0, attr: { r: 70 }, duration: 0.7, ease: 'power2.out', immediateRender: false }, ST(3) + 1.7);
         // notify: ping to the phone, which wakes up
         const aDown = arrow(486, PX + PW + 14, 612);
         tl.fromTo(aDown, { opacity: 0 }, { opacity: 1, duration: 0.3 }, ST(4) + 0.2);
@@ -394,7 +451,8 @@ export default {
         tl.set(P.ph.lock, { opacity: 1 }, WAKE - 0.1);
         tl.to(off, { opacity: 0, duration: 0.3 }, WAKE - 0.1);
         const nb = notif(P.ph.g, PY + 214, 'Varsel-feil er fikset', 'Committet a3f9c12 til main.');
-        tl.fromTo(nb, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'back.out(2)' }, WAKE + 0.1);
+        tl.fromTo(nb, { opacity: 0, y: -60, scale: 0.92, svgOrigin: `${PX + PW / 2} ${PY + 214}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${PX + PW / 2} ${PY + 214}`, duration: 0.6, ease: 'back.out(2.2)' }, WAKE + 0.1);
+        boom(tl, svg, PX + PW / 2, PY + 270, WAKE + 0.4, { n: 18, spread: 200, coins: 2 });
         tl.to(P.ph.g, { x: 2, duration: 0.04, repeat: 9, yoyo: true }, WAKE + 0.15);
         tl.set(P.ph.g, { x: 0 }, WAKE + 0.6);
         // done: the cloud idles, still alive, waiting for the next task
@@ -418,18 +476,23 @@ export default {
         tl.to(tip, { opacity: 1, duration: 0.35 }, 0.3);
         tl.to([...svg.children], { opacity: 0, duration: 0.4 }, 0);
         const g = D.g(svg, { 'data-unit': '' });
+        const panel = card3d(g, 600, 230, 840, 390, { color: '#ffd23f', rx: 22, depth: 14, glow: 0.35, stroke: 3, unit: false });
+        floor(D.g(g, { 'data-bg': '' }), 1020, 650, 380);
+        g.insertBefore(g.lastChild, g.firstChild);
         D.text(g, 1020, 300, 'FJERNKONTROLLEN', 'rl', { 'text-anchor': 'middle', style: 'font: 700 18px var(--font-mono); letter-spacing: .22em; fill: #9a8a78' });
         const name = D.text(g, 1020, 420, live ? 'Velger …' : 'Salen', 'rn', { 'text-anchor': 'middle', style: 'font: 800 96px var(--font-display); letter-spacing: -.04em; fill: #ffd23f' });
         const line = D.text(g, 1020, 480, live ? '' : 'har neste klikk.', 'rk', { 'text-anchor': 'middle', style: 'font: 700 30px var(--font-display); fill: #f3e9da' });
         const status = D.text(g, 1020, 560, '', 'rs', { 'text-anchor': 'middle', style: `font: 700 20px var(--font-mono); fill: ${OK}` });
-        P.rc = { g, name, line, status };
-        tl.fromTo(g, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 0.4);
-        if (live) { holding = true; tl.call(() => relaySend({ type: 'clicker-start' }), null, 0.6); }
+        P.rc = { g, name, line, status, panel };
+        tl.fromTo(g, { opacity: 0, y: 50, scale: 0.94, svgOrigin: '1020 620' }, { opacity: 1, y: 0, scale: 1, svgOrigin: '1020 620', duration: 0.8, ease: 'back.out(1.7)' }, 0.4);
+        // while it waits for a click: the panel's rim breathes
+        loops.push(gsap.to(panel.face, { filter: 'drop-shadow(0 0 34px rgba(255,210,63,.6))', duration: 0.9, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.2 }));
+        if (live) { holding = true; tl.call(() => { spin.target = undefined; relaySend({ type: 'clicker-start' }); roulette(); }, null, 0.6); }
       }
       return tl;
     };
 
     const st = D.stepper(ctx, { reset, play });
-    return { ...st, dispose() { loops.forEach((l) => l.kill()); offRelay(); endClicker(); } };
+    return { ...st, dispose() { loops.forEach((l) => l.kill()); clearTimeout(spin.t); offRelay(); endClicker(); } };
   },
 };

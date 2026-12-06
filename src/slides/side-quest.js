@@ -1,6 +1,11 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { miniDev } from '../engine/minidev.js';
+import { glow, lit, slam, burst as rawBurst } from '../engine/juice.js';
+
+// juice.burst's ring renders at full opacity from the moment it is built; hide it until it goes off
+const burst = (tl, parent, x, y, at, o) => { const g = rawBurst(tl, parent, x, y, at, o); gsap.set(g.children[1], { opacity: 0 }); return g; };
+const HEX = { 'var(--accent)': '#ff5a1f', 'var(--accent-2)': '#ffd23f' };
 
 /*
   Tip: side quests multiply. A Gantt chart, built and broken by the developer himself: a small
@@ -82,6 +87,7 @@ export default {
       <div class="zone zone-asset"><div class="counter">0</div><div class="counter-label">assets laget · trengte 50</div></div>
 `;
     const svg = D.stage(el);
+    glow(svg, { cx: 960, cy: 470 });
     const tip = ctx.$('.sq-tip');
     const zTex = ctx.$('.zone-tex'), zAsset = ctx.$('.zone-asset');
 
@@ -100,11 +106,12 @@ export default {
     // A pipeline bar: outline track + done fill + % label inside the fill.
     function pipeline(p, y, color, name) {
       const grp = D.g(svg, { 'data-unit': '' });
-      const track = D.el('rect', { x: p.x, y: y - BH / 2, width: p.w, height: BH, rx: 6, fill: 'none', style: 'stroke: var(--deco)', 'stroke-width': 3 }, grp);
-      const fill = D.el('rect', { x: p.x, y: y - BH / 2, width: 0, height: BH, rx: 6, style: `fill: ${color}` }, grp);
+      const fillOf = lit(svg, HEX[color] || color, { hi: 0.45, lo: 0.35 });
+      const track = D.el('rect', { x: p.x, y: y - BH / 2, width: p.w, height: BH, rx: 6, style: 'fill: rgba(0,0,0,.28); stroke: var(--deco)', 'stroke-width': 3 }, grp);
+      const fill = D.el('rect', { x: p.x, y: y - BH / 2, width: 0, height: BH, rx: 6, style: `fill: ${fillOf}; filter: drop-shadow(0 4px 0 rgba(0,0,0,.45))` }, grp);
       const pct = D.text(grp, p.x + 10, y + 7, '', 'bar-pct', { style: 'font: 700 18px var(--font-mono); fill: #1a0d05' });
       const lbl = D.text(svg, 120, y + 11, name, 'head');
-      return { grp, track, fill, pct, lbl, p, y, color };
+      return { grp, track, fill, pct, lbl, p, y, color: fillOf };
     }
     const setPct = (bar, v) => {
       bar.pct.textContent = `${Math.round(v * 100)} %`;
@@ -126,7 +133,7 @@ export default {
       const w = bar.p.w * (1 - frac);
       const hatch = D.el('rect', { x: bx, y: y - BH / 2, width: w, height: BH, rx: 6, fill: 'url(#sq-hatch)' }, rem);
       D.el('rect', { x: bx, y: y - BH / 2, width: w, height: BH, rx: 6, fill: 'none', style: 'stroke: var(--fg)', 'stroke-width': 2.5, 'stroke-dasharray': '8 7' }, rem);
-      const rfill = D.el('rect', { x: bx, y: y - BH / 2, width: 0, height: BH, rx: 6, style: `fill: ${bar.color}` }, rem);
+      const rfill = D.el('rect', { x: bx, y: y - BH / 2, width: 0, height: BH, rx: 6, style: `fill: ${bar.color}; filter: drop-shadow(0 4px 0 rgba(0,0,0,.45))` }, rem);
       gsap.set([zig, rem], { opacity: 0 });
       return { zig, rem, hatch, rfill, x: bx, w, cut: () => bar.track.setAttribute('width', bar.p.w * frac) };
     }
@@ -149,6 +156,15 @@ export default {
       tl.call(() => fx.scramble(P.dl.txt, `LANSERING: ${monthAt(DEADLINE[k]).toUpperCase()}`, { duration: 0.7 }), null, at + 0.4);
       tl.call(() => { P.dl.txt.textContent = `LANSERING: ${monthAt(DEADLINE[k]).toUpperCase()}`; P.dl.mult.textContent = `×${k + 1}`; }, null, at + 1.15);
       tl.fromTo(P.dl.mult, { opacity: 0 }, { opacity: 1, duration: 0.4 }, at + 1.15);
+    };
+
+    // the pencil multiplier lands hard next to the moved deadline (it lives in the moving group,
+    // so the slam is a scale about its own box)
+    const multSlam = (tl, at) => {
+      tl.fromTo(P.dl.mult, { opacity: 0, scale: 2.4, transformOrigin: '30% 60%' }, { opacity: 1, scale: 1, transformOrigin: '30% 60%', duration: 0.4, ease: 'power4.in', immediateRender: false }, at);
+      tl.to(P.dl.mult, { scale: 1.12, transformOrigin: '30% 60%', duration: 0.08, yoyo: true, repeat: 1 }, at + 0.4);
+      tl.fromTo(P.dl.txt, { x: 0 }, { x: 3, duration: 0.045, yoyo: true, repeat: 5, immediateRender: false }, at + 0.4);
+      tl.call(() => D.milestone(0.6), null, at + 0.4);
     };
 
     // ---------- motivation: a close-up of the same developer, and his coffee ----------
@@ -295,6 +311,9 @@ export default {
       const s = { v: 0 };
       tl.fromTo(zone, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4 }, at);
       tl.to(s, { v: to, duration: dur, ease, onUpdate: () => { c.textContent = Math.round(s.v).toLocaleString('nb-NO') + (s.v >= to ? suffix : ''); } }, at + 0.2);
+      // it lands: a pop, and the number goes gold
+      tl.fromTo(c, { scale: 1.35, transformOrigin: '0% 70%' }, { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.45)', immediateRender: false }, at + 0.2 + dur);
+      tl.call(() => { c.style.color = 'var(--accent-2)'; c.style.textShadow = '0 .06em 0 #8a3c06, 0 0 .4em rgba(255,170,60,.45)'; }, null, at + 0.2 + dur);
     };
 
     // ---------- steps ----------
@@ -302,8 +321,9 @@ export default {
       loops.forEach((l) => l.kill()); loops = [];
       loops2.forEach((l) => l.kill()); loops2 = [];
       typer?.kill(); typer = null;
-      svg.innerHTML = '';
+      svg.innerHTML = ''; delete svg.__k;
       gsap.set([zTex, zAsset], { opacity: 0, x: 0, y: 0 });
+      [zTex, zAsset].forEach((z) => { const c = z.querySelector('.counter'); c.style.color = ''; c.style.textShadow = ''; });
       zoomer?.kill(); zoomer = null;
       gsap.set(tip, { opacity: 1 });
       P = {};
@@ -325,6 +345,8 @@ export default {
         P[key] = block(bar, frac);
         tl.add(showBlock(P[key]), at + 0.95);
         tl.fromTo(bar.grp, { x: 0 }, { x: 2, duration: 0.05, yoyo: true, repeat: 3, immediateRender: false }, at + 0.97);
+        burst(tl, svg, bx, bar.y, at + 0.95, { n: 10, spread: 90, coins: 0, colors: ['#fff3e3', '#ffd23f', '#ff6f9c'] });
+        tl.call(() => D.milestone(0.5), null, at + 0.95);
         d.pose(tl, 'idle', at + 1.15, 0.35);
         let t = d.walk(tl, bx + 2, bx - 12, at + 1.4, { speed: 60 });
         d.pose(tl, 'push', t, 0.45, 'power2.out');                     // brace
@@ -394,7 +416,7 @@ export default {
         const { t, end } = splitPush(P.game, GAME.block, 'gameBlock', AFTER1.gameRest, 0.3, { speed: 85 });
         tl.to(P.dl.grp, { x: DEADLINE[1], duration: end - t, ease: 'none' }, t);
         tl.call(() => { P.dl.txt.textContent = `LANSERING: ${monthAt(DEADLINE[1]).toUpperCase()}`; P.dl.mult.textContent = '×2'; }, null, end);
-        tl.fromTo(P.dl.mult, { opacity: 0 }, { opacity: 1, duration: 0.4 }, end);
+        multSlam(tl, end);
         // he straightens up and wipes his brow
         d.pose(tl, 'wipe', end + 0.1, 0.35);
         d.pose(tl, 'idle', end + 0.6, 0.35);
@@ -426,6 +448,7 @@ export default {
         tl.to(P.gameBlock.rem, { x: AFTER3.gameRest - P.gameBlock.x, duration: end - t, ease: 'none' }, t + 0.15);
         tl.to(P.dl.grp, { x: DEADLINE[2], duration: end - t, ease: 'none' }, t + 0.15);
         tl.call(() => { P.dl.txt.textContent = `LANSERING: ${monthAt(DEADLINE[2]).toUpperCase()}`; P.dl.mult.textContent = '×3'; }, null, end + 0.15);
+        multSlam(tl, end + 0.15);
         // he looks up at it, and sighs
         d.pose(tl, 'idle', end + 0.1, 0.4);
         d.pose(tl, 'lookL', end + 0.5, 0.35);
@@ -472,9 +495,11 @@ export default {
         need(tl, ASSET.x + 2, ROW.asset, 'trengte 50', 0.4);
         P.subA = D.text(svg, 120, ROW.asset + 40, '20 000+ assets', 'mono', { style: 'font: 400 18px var(--font-mono); fill: var(--accent-2)' });
         tl.add(D.fadeIn(P.subA), 2.8);
-        P.stamp = D.stamp(svg, (ASSET.x + ASSET.w * ASSET.block + AFTER3.assetRest) / 2, ROW.asset, 'PUBLISERT', { size: 24, rotate: -6 });
-        P.stamp.setAttribute('data-unit', '');
-        tl.add(D.slam(P.stamp), 3.3);
+        const sx = (ASSET.x + ASSET.w * ASSET.block + AFTER3.assetRest) / 2;
+        P.stamp = D.g(svg, { 'data-unit': '' });
+        D.stamp(P.stamp, sx, ROW.asset, 'PUBLISERT', { size: 24, rotate: -6 });
+        slam(tl, P.stamp, sx, ROW.asset, 3.0, { from: 2.6, shake: P.asset.grp, burst: null, milestone: 1 });
+        burst(tl, svg, sx, ROW.asset, 3.42, { n: 26, spread: 260, coins: 3 });
         d.pose(tl, 'fist', 3.45, 0.25, 'back.out(3)');
         d.face(tl, 'smile', 3.45);
         tl.to(d.g, { y: `-=6`, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.5);

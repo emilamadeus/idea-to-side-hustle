@@ -3,6 +3,7 @@ import * as D from '../engine/draw.js';
 import { miniBars } from '../engine/projectbars.js';
 import { paperCard } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
+import { glow, lit, floor } from '../engine/juice.js';
 
 /*
   The speaker's own projects, live, one at a time. The browser window holds the real site
@@ -46,6 +47,7 @@ export default {
       <a class="pj-big" target="_blank" rel="noopener" style="position:absolute;left:${u(IX + IW / 2 - 200)};top:${u(IY + IH / 2 - 40)};width:${u(400)};height:${u(80)};display:flex;align-items:center;justify-content:center;border-radius:${u(40)};background:var(--accent);font:700 ${u(24)} var(--font-mono);color:#1a120c;text-decoration:none;opacity:0;pointer-events:none">Åpne app.atladeus.com ↗</a>
       <a class="pj-link" target="_blank" rel="noopener" style="position:absolute;left:${u(80)};top:${u(560)};font:700 ${u(20)} var(--font-mono);color:var(--accent-2);text-decoration:none;opacity:0">Åpne i ny fane ↗</a>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 420 });
     const tip = ctx.$('.tip');
     const frame = ctx.$('.pj-site');
     const link = ctx.$('.pj-link');
@@ -54,7 +56,7 @@ export default {
     [frame, link, big].forEach((n) => el.appendChild(n));
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; P = {}; gsap.set([frame, link, big], { opacity: 0, pointerEvents: 'none' }); gsap.set([frame, link], { pointerEvents: 'auto' }); };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; gsap.set([frame, link, big], { opacity: 0, pointerEvents: 'none' }); gsap.set([frame, link], { pointerEvents: 'auto' }); };
 
     const play = (i, instant) => {
       const tl = gsap.timeline();
@@ -64,14 +66,16 @@ export default {
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         const win = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: 'fill: #2a1f17; stroke: var(--deco)', 'stroke-width': 2.5, 'data-bg': '' }, win);
-        [0, 1, 2].forEach((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, win));
+        floor(win, WX + WW / 2, WY + WH + 24, WW * 0.46);
+        D.el('rect', { x: WX, y: WY + 10, width: WW, height: WH, rx: 12, style: 'fill: #0c0806', 'data-bg': '' }, win);
+        D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: var(--deco); filter: drop-shadow(0 0 22px rgba(255,140,60,.18))`, 'stroke-width': 2.5, 'data-bg': '' }, win);
+        [0, 1, 2].forEach((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${lit(svg, ['#ff6f9c', '#ffd23f', '#8fe3a2'][k], { hi: 0.5, lo: 0.3 })}; stroke: #1a120c; stroke-width: 1.5` }, win));
         D.el('rect', { x: WX + 110, y: WY + 7, width: 420, height: 26, rx: 13, style: 'fill: #16100b', 'data-bg': '' }, win);
         P.url = D.text(win, WX + 128, WY + 26, '', 'url', { style: 'font: 400 15px var(--font-mono); fill: var(--muted)' });
-        tl.fromTo(win, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, 0.3);
+        tl.fromTo(win, { opacity: 0, y: 40, scale: 0.97, transformOrigin: '50% 50%' }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'back.out(1.5)' }, 0.3);
       }
       // swap to this site
-      if (P.card) tl.to(P.card, { opacity: 0, x: -20, duration: 0.3 }, 0);
+      if (P.card) { const old = P.card; tl.to(old, { scaleX: 0, transformOrigin: '50% 50%', duration: 0.25, ease: 'power2.in' }, 0); tl.set(old, { opacity: 0 }, 0.25); }
       tl.to(frame, { opacity: 0, duration: 0.25 }, 0);
       tl.call(() => {
         P.url.textContent = site.url;
@@ -81,15 +85,18 @@ export default {
         big.setAttribute('href', `https://${site.url}`);
       }, null, 0.3);
       tl.to(frame, { opacity: site.noFrame ? 0 : 1, duration: 0.5 }, 0.6);
+      if (!site.noFrame) tl.fromTo(frame, { clipPath: 'inset(0 0 100% 0 round 8px)' }, { clipPath: 'inset(0 0 0% 0 round 8px)', duration: 0.7, ease: 'power3.out', clearProps: 'clipPath' }, 0.6);
       tl.to(big, { opacity: site.noFrame ? 1 : 0, pointerEvents: site.noFrame ? 'auto' : 'none', duration: 0.3 }, 0.6);
+      if (site.noFrame) tl.fromTo(big, { scale: 0.6 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)', immediateRender: false }, 0.6);
       tl.to(link, { opacity: 1, duration: 0.3 }, 0.6);
       const card = paperCard(svg, 80, 300, 460, site.url.toUpperCase(), site.rows, { size: 22, lineGap: 14 });
-      tl.fromTo(card, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4 }, 0.4);
+      if (P.card) tl.fromTo(card, { opacity: 1, scaleX: 0, transformOrigin: '50% 50%' }, { scaleX: 1, duration: 0.55, ease: 'back.out(2.2)' }, 0.25);
+      else tl.fromTo(card, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.6, ease: 'back.out(1.7)' }, 0.4);
       P.card = card;
       // the opening's chart, small: this one is among the fourteen that almost made it
       if (P.bars) tl.to(P.bars, { opacity: 0, duration: 0.25 }, 0);
       const bars = miniBars(svg, 260, 646, 270, { lit: site.bar, labelX: 248 });
-      tl.fromTo(bars, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
+      tl.fromTo(bars, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, 0.6);
       P.bars = bars;
       return tl;
     };

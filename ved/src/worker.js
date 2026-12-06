@@ -552,7 +552,7 @@ export class Room {
       else if (name) { p.name = name; p.made = false; }
       // where they follow from: the phone says so on join; the presenter's setting wins (awayLock)
       if (!p.awayLock && typeof m.away === 'boolean') p.away = m.away;
-      else if (!known?.name) { // a name the filter refused keeps the one they have
+      if (!name && !p.name) { // no name (skipped, or refused by the filter with none from before)
         // a made-up name, unique in the room (a reconnecting phone keeps the one it got)
         const taken = new Set(Object.entries(this.people).filter(([v]) => v !== a.voter).map(([, q]) => String(q.name || '').toLowerCase()));
         p.name = madeName(taken); p.made = true;

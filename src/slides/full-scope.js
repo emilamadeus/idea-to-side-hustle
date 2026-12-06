@@ -2,7 +2,8 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { lineModel } from '../engine/lines3d.js';
 import { chatPhone, attempt, tokenMeter, reactions } from '../engine/props.js';
-import { relaySend, onRelay } from '../engine/relay.js';
+import { relaySend, onRelay, relayState } from '../engine/relay.js';
+import { glow, lit, burst } from '../engine/juice.js';
 
 /*
   Tip: give the full scope before starting.
@@ -72,7 +73,16 @@ export default {
       <h2 class="tip fs-tip">Definer hele scopet<br><em>før</em> du starter.</h2>
       <div class="revs fs-revs"></div>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1060, cy: 560 });
     const revs = ctx.$('.fs-revs');
+    // dust where something heavy lands on the ground (background, never a collision)
+    const dust = (tl, x, at, n = 10) => {
+      if (ctx.deck?.instant) return;
+      const b = burst(tl, svg, x, 758, at, { n, coins: 0, spread: 120, colors: ['#8a7660', '#c9ad92', '#6b5a48'], ring: '#c9ad92' });
+      b.firstChild.setAttribute('r', 50);
+      gsap.set(b.children[1], { opacity: 0 });
+      tl.call(() => b.remove(), null, at + 2);
+    };
     const tip = ctx.$('.fs-tip');
     let parts = {};
     let wobble = null;
@@ -204,6 +214,7 @@ export default {
       wobble?.kill(); wobble = null;
       dropModel();
       svg.innerHTML = '';
+      delete svg.__k;
       revs.innerHTML = '';
       gsap.set(svg, { opacity: 1 });
       parts = {};
@@ -226,12 +237,18 @@ export default {
         tl.add(D.fadeIn(r, { y: 10 }), 0);
         parts.garage = draw.garage();
         tl.add(D.drawOn(parts.garage, { duration: 1 }), 0.2);
+        // bolted on: it drops the last bit onto the ground with a thud
+        tl.fromTo(parts.garage, { y: -26 }, { y: 0, duration: 0.3, ease: 'power3.in' }, 1.1);
+        tl.to(svg, { y: 3, duration: 0.05, yoyo: true, repeat: 3 }, 1.4);
+        dust(tl, 1090, 1.4, 8);
       }
       if (i === 2) {
         const r = addRev('REV C', 'Og en andre etasje.');
         tl.add(D.fadeIn(r, { y: 10 }), 0);
         parts.floor2 = draw.floor2();
         tl.add(D.drawOn(parts.floor2.box, { duration: 1 }), 0.2);
+        // lowered onto the ridge from above, it lands a little hard
+        tl.fromTo(parts.floor2.box, { y: -90 }, { y: 0, duration: 0.7, ease: 'bounce.out' }, 0.2);
         tl.add(D.drawOn(parts.floor2.grp.querySelectorAll(':scope > path'), { duration: 0.5, stagger: 0.12 }), 1.0);
         gsap.set(parts.floor2.box, { rotation: -1.4, transformOrigin: '30% 100%' });
         wobble = ctx.track(gsap.to(parts.floor2.box, { rotation: 1.4, duration: 1.3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
@@ -257,6 +274,7 @@ export default {
             duration: 0.8, ease: 'power2.in',
           }, 0.7 + k * 0.1);
         });
+        dust(tl, 880, 1.25, 14); dust(tl, 1120, 1.4, 12); dust(tl, 1300, 1.5, 10);
         tl.to(rows, { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, duration: 0.4, stagger: 0.05 }, 1.6);
         tl.call(() => { rows.forEach((r) => r.remove()); falling.forEach((f) => f.remove()); }, null, 2.2);
         parts.r0 = addRev('REV 0', 'Hus med garasje, to etasjer og takterrasse med basseng.');
@@ -265,6 +283,13 @@ export default {
         tl.add(D.fadeIn(parts.r0, { y: 10 }), 2.3);
         tl.add(D.drawOn(parts.clean.main, { duration: 1.6, stagger: 0.03 }), 2.4);
         tl.add(D.drawOn(parts.clean.dim, { duration: 0.6 }), 3.8);
+        // one prompt, one house: it lands with a glow and a burst on the dimension line
+        tl.fromTo(parts.clean.main, { filter: 'drop-shadow(0 0 0px rgba(255,210,63,0))' }, { filter: 'drop-shadow(0 0 14px rgba(255,210,63,.7))', duration: 0.3, yoyo: true, repeat: 1, immediateRender: false }, 4.0);
+        if (!instant && !ctx.deck?.instant) {
+          const b = burst(tl, svg, 1010, 410, 4.3, { n: 22, coins: 0, spread: 260 });
+          gsap.set(b.children[1], { opacity: 0 });
+          tl.call(() => D.milestone(1), null, 4.3);
+        }
         tl.add(D.fadeIn(parts.clean.note), 4.2);
       }
       if (i === 5) {
@@ -301,6 +326,7 @@ export default {
         tl.to(right.group.position, { x: 0.35, y: -0.05, duration: 0.5, ease: 'back.out(3)' }, 1.0);
         tl.to(right.group.rotation, { z: -0.05, duration: 0.5, ease: 'back.out(3)' }, 1.0);
         tl.to(pool.group.position, { y: -3.4, duration: 1.1, ease: 'power3.in' }, 1.5);
+        tl.call(() => D.milestone(0.8), null, 1.0);
         tl.to(pool.group.rotation, { z: 0.25, duration: 1.1, ease: 'power2.in' }, 1.5);
       }
       return tl;
@@ -351,7 +377,12 @@ export default {
         label.setAttribute('x', 80); label.setAttribute('y', 300); label.textContent = 'SALEN';
         label.setAttribute('style', 'font: 700 14px var(--font-mono); letter-spacing: .16em; fill: var(--muted)');
         parts.reacts = reactions(svg, 160, 276, [{ k: 'up', label: '👍' }, { k: 'hm', label: '🤨' }], { size: 22 });
-        const both = [label, parts.reacts.g];
+        const tick = D.g(svg, { 'data-unit': '' });
+        parts.who = D.text(tick, 340, 296, '', 'rw', { style: 'font: 800 18px var(--font-display); fill: #ffd23f' });
+        D.el('rect', { x: 340, y: 304, width: 180, height: 8, rx: 4, 'data-bg': '', style: 'fill: #0f0a07; stroke: var(--deco); stroke-width: 1.5' }, tick);
+        parts.rbar = D.el('rect', { x: 340, y: 304, width: 0, height: 8, rx: 4, 'data-bg': '', style: `fill: ${lit(svg, '#ffd23f', { hi: 0.5 })}` }, tick);
+        parts.seen = new Set();
+        const both = [label, parts.reacts.g, tick];
         gsap.set(both, { opacity: 0 });
         parts.reactsShow = () => gsap.to(both, { opacity: 1, duration: 0.3 });
         parts.reactsLabel = label;
@@ -367,6 +398,14 @@ export default {
       if (m.type !== 'react-vote' || m.id !== 'fs-works' || !parts.reacts) return;
       parts.reactsShow?.();
       parts.reacts.vote(m.b, m.prev);
+      // who just answered, and how much of the room has
+      if (m.p?.id) parts.seen.add(m.p.id);
+      const total = Math.max(parts.seen.size, relayState.people.length);
+      gsap.to(parts.rbar, { attr: { width: total ? 180 * (parts.seen.size / total) : 0 }, duration: 0.7, ease: 'elastic.out(1, 0.5)', overwrite: true });
+      if (m.p?.name) {
+        parts.who.textContent = `${m.p.name} ${m.b === 'up' ? '👍' : '🤨'}`;
+        gsap.fromTo(parts.who, { opacity: 0, x: -12, scale: 0.7, svgOrigin: '340 290' }, { opacity: 1, x: 0, scale: 1, svgOrigin: '340 290', duration: 0.45, ease: 'back.out(2.6)', overwrite: true });
+      }
     });
     return { ...s, leave() { wobble?.kill(); }, dispose() { dropModel(); offRelay(); relaySend({ type: 'react-end' }); } };
   },

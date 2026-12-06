@@ -4,6 +4,8 @@ import { FILL } from '../engine/props.js';
 import { relaySend } from '../engine/relay.js';
 import goalSrc from './goal.js?raw'; // the code that scrolls past (step 2), bundled so the phones' copy has it too
 import { discoBall, discoBeams, discoSpots, djTable } from '../engine/disco.js';
+import { relayState } from '../engine/relay.js';
+import { glow, lit, floor, card3d } from '../engine/juice.js';
 
 /*
   Meta: this presentation is a web page, built with Claude Code.
@@ -53,6 +55,7 @@ export default {
       <iframe class="hd-self" style="position:absolute;left:${u(IX)};top:${u(IY)};width:${u(IW)};height:${u(IH)};border:0;opacity:0;pointer-events:none;background:#16100b"></iframe>
       <pre class="hd-code" style="position:absolute;left:${u(96)};top:${u(316)};width:${u(430)};height:${u(430)};margin:0;overflow:hidden;font:400 ${u(15)}/1.5 var(--font-mono);color:#cfc3b2;opacity:0;white-space:pre"></pre>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 420 });
     const tip = ctx.$('.tip');
     const frame = ctx.$('.hd-self');
     const code = ctx.$('.hd-code');
@@ -70,7 +73,8 @@ export default {
     const reset = () => {
       phonesOff();
       party = null;
-      svg.innerHTML = ''; P = {};
+      P.wave?.kill();
+      svg.innerHTML = ''; delete svg.__k; P = {};
       gsap.killTweensOf(code);
       gsap.set([frame, code], { opacity: 0 });
       code.textContent = ''; code.scrollTop = 0;
@@ -79,6 +83,8 @@ export default {
     function ppt(g) {
       const s = D.g(g);
       const bg = D.g(s, { 'data-bg': '' });
+      floor(bg, IX + IW / 2, IY + IH + 26, IW * 0.46);
+      D.el('rect', { x: IX + 8, y: IY + 10, width: IW, height: IH, style: 'fill: #000; opacity: .35' }, bg);
       D.el('rect', { x: IX, y: IY, width: IW, height: IH, style: 'fill: #ffffff; stroke: #b9b9b9', 'stroke-width': 2 }, bg);
       D.el('rect', { x: IX, y: IY, width: IW, height: 10, style: 'fill: #2b579a' }, bg);
       D.text(s, IX + 50, IY + 80, 'Agenda', 'pt', { style: 'font: 700 46px Calibri, Arial, sans-serif; fill: #1f1f1f' });
@@ -103,6 +109,30 @@ export default {
       return { s, pic, plug, bar };
     }
 
+    // the room on the TV too: one small phone per person who joined, in join order, in their colour;
+    // they light up in a wave, like the real ones in the room (x 600–1140, y 700–746)
+    const DOT = ['#ff7a2f', '#ffd23f', '#8fe3a2', '#7fd0ff', '#ff6f9c', '#c9a6ff', '#ffb25e', '#9be7b0'];
+    function roomRow(tl, instant) {
+      const people = (relayState.people || []).slice().sort((a, b) => a.n - b.n).slice(0, 18);
+      if (!people.length) return;
+      const row = D.g(svg, { 'data-bg': '' });
+      const lights = people.map((p, k) => {
+        const x = 600 + k * 30, y = 702, c = DOT[(p.n - 1) % DOT.length];
+        D.el('rect', { x, y: y + 3, width: 22, height: 40, rx: 6, style: 'fill: #000; opacity: .5' }, row);
+        D.el('rect', { x, y, width: 22, height: 40, rx: 6, style: 'fill: #0f0a07; stroke: var(--deco); stroke-width: 2' }, row);
+        const scr = D.el('rect', { x: x + 3, y: y + 4, width: 16, height: 32, rx: 3, style: `fill: ${c}`, opacity: 0.25 }, row);
+        return scr;
+      });
+      P.row = row;
+      tl.fromTo(row, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(2)' }, 1.4);
+      if (instant || ctx.deck?.instant) return;
+      const w = gsap.timeline({ repeat: -1, delay: 2.4 });
+      w.to(lights, { opacity: 1, duration: 0.18, stagger: 0.09, ease: 'power2.out' }, 0);
+      w.to(lights, { opacity: 0.25, duration: 0.5, stagger: 0.09, ease: 'power1.in' }, 0.3);
+      w.set({}, {}, lights.length * 0.09 + 1.2);
+      P.wave = ctx.track(w) || w;
+    }
+
     const play = (i, instant) => {
       const tl = gsap.timeline();
       if (i === 0) {
@@ -110,29 +140,39 @@ export default {
         stage.fly({ pos: [0, 0, 14], look: [0, 0, 0], duration: 2 });
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         P.ppt = ppt(svg);
-        tl.fromTo(P.ppt.s, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
-        // the picture tries to turn: it is a picture
-        tl.to(P.ppt.pic, { scaleX: 0.15, transformOrigin: '50% 50%', duration: 0.5, ease: 'power2.in', yoyo: true, repeat: 1 }, 1.2);
-        tl.to(P.ppt.plug, { x: 4, duration: 0.05, yoyo: true, repeat: 7 }, 2.6);
-        tl.to(P.ppt.bar, { x: 6, duration: 0.06, yoyo: true, repeat: 5 }, 3.4);
+        tl.fromTo(P.ppt.s, { opacity: 0, y: 24, scale: 0.96, transformOrigin: '50% 50%' }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.6)' }, 0.3);
+        // the picture tries to turn: it is a picture. It winds up, turns flat, and falls back
+        tl.to(P.ppt.pic, { scaleX: 1.06, transformOrigin: '50% 50%', duration: 0.25, ease: 'power2.out' }, 1.1);
+        tl.to(P.ppt.pic, { scaleX: 0.08, transformOrigin: '50% 50%', duration: 0.4, ease: 'power3.in' }, 1.35);
+        tl.to(P.ppt.pic, { scaleX: 1, transformOrigin: '50% 50%', duration: 0.9, ease: 'elastic.out(1, 0.35)' }, 1.75);
+        // the plugin: a knock, a knock, nothing
+        tl.to(P.ppt.plug, { x: 5, duration: 0.05, yoyo: true, repeat: 7, ease: 'sine.inOut' }, 2.8);
+        tl.to(P.ppt.plug, { rotation: -2, transformOrigin: '50% 100%', duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.25);
+        // the bar strains for 81 %, and snaps back
+        tl.to(P.ppt.bar, { scaleX: 1.018, transformOrigin: '0% 50%', duration: 0.6, ease: 'power1.in' }, 3.7);
+        tl.to(P.ppt.bar, { scaleX: 1, transformOrigin: '0% 50%', duration: 0.5, ease: 'elastic.out(1.2, 0.3)' }, 4.3);
       }
 
       if (i === 1) {
         // pull back: the deck itself, in a browser
         const win = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: 'fill: #2a1f17; stroke: var(--deco)', 'stroke-width': 2.5, 'data-bg': '' }, win);
-        [0, 1, 2].forEach((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, win));
+        floor(win, WX + WW / 2, WY + WH + 24, WW * 0.46);
+        D.el('rect', { x: WX, y: WY + 10, width: WW, height: WH, rx: 12, style: 'fill: #0c0806', 'data-bg': '' }, win);
+        D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: var(--deco); filter: drop-shadow(0 0 22px rgba(255,140,60,.18))`, 'stroke-width': 2.5, 'data-bg': '' }, win);
+        [0, 1, 2].forEach((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${lit(svg, ['#ff6f9c', '#ffd23f', '#8fe3a2'][k], { hi: 0.5, lo: 0.3 })}; stroke: #1a120c; stroke-width: 1.5` }, win));
         D.el('rect', { x: WX + 110, y: WY + 7, width: 420, height: 26, rx: 13, style: 'fill: #16100b', 'data-bg': '' }, win);
         D.text(win, WX + 128, WY + 26, 'localhost:5180', 'url', { style: 'font: 400 15px var(--font-mono); fill: var(--muted)' });
         svg.insertBefore(win, svg.firstChild);
-        tl.to(P.ppt.s, { scale: 0.2, transformOrigin: '50% 50%', opacity: 0, duration: 0.6, ease: 'power2.in' }, 0);
-        tl.fromTo(win, { opacity: 0, scale: 1.15, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'power2.out' }, 0.65); // after the old slide has gone
+        tl.to(P.ppt.s, { scale: 1.04, transformOrigin: '50% 50%', duration: 0.18, ease: 'power2.out' }, 0);
+        tl.to(P.ppt.s, { scale: 0.2, transformOrigin: '50% 50%', opacity: 0, duration: 0.45, ease: 'power3.in' }, 0.18);
+        tl.fromTo(win, { opacity: 0, scale: 1.18, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.8, ease: 'back.out(1.4)' }, 0.65); // after the old slide has gone
         tl.call(() => { if (!frame.getAttribute('src')) frame.setAttribute('src', './?view=preview#/full-scope/5'); }, null, 0.3);
         tl.to(frame, { opacity: 1, duration: 0.6 }, 1.1);
         // so is every phone in the room: they light up together (live only, never on replays)
         const live = !instant && !ctx.deck?.instant;
         tl.call(() => relaySend({ type: 'light', mode: 'wave', delay: 1200, dur: 600000 }, live), null, 1.2);
         P.win = win;
+        roomRow(tl, instant);
         // the party in the free column: the ball pops in on its string, the table rises, the light starts
         const disco = D.g(svg);
         const beams = discoBeams(disco, 310, 400, { x: 80, y: 262, w: 460, h: 310 });
@@ -150,13 +190,15 @@ export default {
         relaySend({ type: 'light-off' }, !instant && !ctx.deck?.instant);
         // the party makes room for the code
         if (P.disco) { const d = P.disco; tl.to(d, { opacity: 0, duration: 0.4, onComplete: () => { d.remove(); party = null; } }, 0); }
+        if (P.row) { const r = P.row; tl.to(r, { opacity: 0, duration: 0.4, onComplete: () => { P.wave?.kill(); r.remove(); } }, 0); }
         // it is text
         tl.call(() => { src.then((t) => { code.textContent = t; code.scrollTop = 0; }); }, null, 0);
         const box = D.g(svg, { 'data-bg': '' });
-        D.el('rect', { x: 80, y: 300, width: 460, height: 460, rx: 10, style: 'fill: #0f0a07; stroke: var(--deco)', 'stroke-width': 2.5 }, box);
+        D.el('rect', { x: 80, y: 310, width: 460, height: 460, rx: 10, style: 'fill: #000; opacity: .45' }, box);
+        D.el('rect', { x: 80, y: 300, width: 460, height: 460, rx: 10, style: 'fill: #0f0a07; stroke: var(--deco); filter: drop-shadow(0 0 18px rgba(255,140,60,.16))', 'stroke-width': 2.5 }, box);
         D.text(box, 100, 292, 'src/slides/goal.js', 'cf', { style: 'font: 700 15px var(--font-mono); fill: var(--accent-2)' });
-        tl.fromTo(box, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
-        tl.to(code, { opacity: 1, duration: 0.4 }, 0.2);
+        tl.fromTo(box, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: 'back.out(1.6)' }, 0.2);
+        tl.to(code, { opacity: 1, duration: 0.4 }, 0.5);
         if (!instant) tl.to(code, { scrollTop: 2400, duration: 6, ease: 'none' }, 0.6);
         P.codeBox = box;
       }

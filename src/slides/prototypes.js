@@ -4,6 +4,7 @@ import { chatPhone } from '../engine/props.js';
 import QRCode from 'qrcode';
 import { LANDINGS } from '../engine/landings.js';
 import { relaySend, onRelay, relayState } from '../engine/relay.js';
+import { glow, lit, burst, slam } from '../engine/juice.js';
 
 const SITE = import.meta.env.VITE_VED_SITE || 'https://ved.atladeus.com';
 const KEYS = ['skog', 'nordisk', 'rask', 'peis'];
@@ -62,18 +63,22 @@ export default {
       <div class="pin-tl label">Prototyper</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Se flere forslag<br>før du <em>velger</em> retning.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 420 });
     const tip = ctx.$('.tip');
     let P = {};
 
-    const reset = () => { clearTimeout(P.await); clearInterval(P.sdTimer); svg.innerHTML = ''; P = {}; };
+    const reset = () => { clearTimeout(P.await); clearInterval(P.sdTimer); svg.innerHTML = ''; delete svg.__k; P = {}; };
 
     // a mini title slide drawn in each direction's own style (0,0 → CW×CH)
     function card(g, d) {
       const c = D.g(g, { 'data-unit': '' });
+      D.el('rect', { x: 10, y: 26, width: CW, height: CH, rx: 14, style: 'fill: #000; opacity: .5; filter: blur(14px)', 'data-bg': '' }, c); // it floats over the table
+      D.el('rect', { x: 0, y: 12, width: CW, height: CH, rx: 14, style: 'fill: #2a1d14', 'data-bg': '' }, c); // its edge
       D.el('rect', { x: 0, y: 0, width: CW, height: CH, rx: 14, style: `fill: ${d.bg}; stroke: #6b5a48`, 'stroke-width': 3, 'data-bg': '' }, c);
       // every direction drawn as a finished site (src/engine/landings.js), so the choice is real
       LANDINGS.find((l) => l.name === d.name).draw(c, 0, 0, CW, CH);
       D.el('rect', { x: 0, y: 0, width: CW, height: CH, rx: 14, style: 'fill: none; stroke: #6b5a48', 'stroke-width': 3, 'data-bg': '' }, c);
+      D.el('path', { d: `M14 4 H${CW - 14} Q${CW - 4} 4 ${CW - 4} 14 V${CH * 0.32} L14 ${CH * 0.18} Z`, style: 'fill: #fff; opacity: .06; pointer-events: none', 'data-bg': '' }, c); // a sheen across the glass
       // the direction's name, under the card
       D.text(c, 0, CH + 42, d.name.toUpperCase(), 'cn', { style: 'font: 700 22px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
       return c;
@@ -87,8 +92,14 @@ export default {
       const count = D.text(g, cx, COUNT_Y, '0', 'pc', { 'text-anchor': 'middle', style: 'font: 700 26px var(--font-mono); fill: var(--fg)' });
       const unit = D.text(g, cx, COUNT_Y + 24, 'STEMMER', 'pu', { 'text-anchor': 'middle', style: 'font: 700 12px var(--font-mono); letter-spacing: .18em; fill: var(--muted)' });
       const chops = D.text(g, cx, COUNT_Y + 56, '', 'ph', { 'text-anchor': 'middle', style: `font: 800 22px var(--font-display); fill: ${ACC[key]}` });
-      const glow = D.el('rect', { x: ROWX(k) - 8, y: ROWY - 8, width: 840 * S + 16, height: 472 * S + 16, rx: 10, style: `fill: none; stroke: ${ACC[key]}; stroke-width: 4`, opacity: 0, 'data-bg': '' }, g); // a halo around the card
-      return { g, key, k, cx, count, unit, chops, glow, logs: [], n: 0 };
+      const glow = D.el('rect', { x: ROWX(k) - 8, y: ROWY - 8, width: 840 * S + 16, height: 472 * S + 16, rx: 10, style: `fill: none; stroke: ${ACC[key]}; stroke-width: 4; filter: drop-shadow(0 0 12px ${ACC[key]})`, opacity: 0, 'data-bg': '' }, g); // a halo around the card
+      // its place in the race: a small medal on the card's top left corner, from the first vote
+      const rank = D.g(g, { opacity: 0, 'data-picture': '' }); // a sticker on the card's corner, by design
+      const rx = ROWX(k) + 4, ry = ROWY + 4;
+      D.el('circle', { cx: rx + 18, cy: ry + 20, r: 18, style: 'fill: #000; opacity: .45' }, rank);
+      const medal = D.el('circle', { cx: rx + 18, cy: ry + 18, r: 18, style: 'fill: #6b5a48; stroke: #1a120c; stroke-width: 2.5' }, rank);
+      const place = D.text(rank, rx + 18, ry + 25, '', 'rk', { 'text-anchor': 'middle', style: 'font: 800 20px var(--font-display); fill: #1a120c' });
+      return { g, key, k, cx, count, unit, chops, glow, rank, medal, place, logs: [], n: 0 };
     }
     // logs fill each row from the middle out, so even two votes look like a little pile
     const slot = (i) => {
@@ -103,7 +114,7 @@ export default {
       const { dx, dy } = slot(p.n++);
       const x = p.cx + dx, y = PILE_Y + dy;
       const l = D.g(p.g);
-      D.el('circle', { cx: 0, cy: 0, r: 9, style: `fill: #c9935a; stroke: #1a120c; stroke-width: 2.4` }, l);
+      D.el('circle', { cx: 0, cy: 0, r: 9, style: `fill: ${P.logFill}; stroke: #1a120c; stroke-width: 2.4` }, l);
       D.el('circle', { cx: 0, cy: 0, r: 3.4, style: 'fill: none; stroke: #8a5a34; stroke-width: 2' }, l);
       p.logs.push(l);
       if (!animate) { p.count.textContent = p.n; gsap.set(l, { x, y }); return; }
@@ -146,6 +157,27 @@ export default {
     function leader(animate = true) {
       if (!P.piles || P.sd) return; // in the sudden death the contenders hold their places
       const max = Math.max(...P.piles.map((p) => p.n));
+      // places: 1, 2, 3 … (ties share one); a medal changes with a flip and a pop
+      const MEDAL = ['#ffd23f', '#e6d8c6', '#d2874a'];
+      P.piles.forEach((p) => {
+        const r = p.n ? 1 + P.piles.filter((q) => q.n > p.n).length : 0;
+        if (r === p.r) return;
+        const was = p.r; p.r = r;
+        if (!r) { gsap.to(p.rank, { opacity: 0, duration: 0.3 }); return; }
+        const c = lit(svg, MEDAL[r - 1] || '#8a7660', { hi: 0.5 });
+        const o = `${ROWX(p.k) + 22} ${ROWY + 22}`;
+        if (!animate || ctx.deck?.instant) { p.medal.setAttribute('style', `fill: ${c}; stroke: #1a120c; stroke-width: 2.5`); p.place.textContent = r; gsap.set(p.rank, { opacity: 1 }); return; }
+        gsap.timeline()
+          .to(p.rank, { opacity: 1, scaleX: 0, svgOrigin: o, duration: was ? 0.12 : 0, ease: 'power2.in' })
+          .call(() => { p.medal.setAttribute('style', `fill: ${c}; stroke: #1a120c; stroke-width: 2.5`); p.place.textContent = r; })
+          .fromTo(p.rank, { scaleX: 0, scaleY: 1.3 }, { scaleX: 1, scaleY: 1, svgOrigin: o, duration: 0.5, ease: 'elastic.out(1.2, 0.45)' });
+      });
+      // turnout: how much of the room has voted
+      if (P.turn) {
+        const n = P.piles.reduce((a, p) => a + p.n, 0), total = Math.max(n, relayState.people.length);
+        P.turn.text.textContent = `${n} AV ${total} HAR STEMT`;
+        gsap.to(P.turn.bar, { attr: { width: total ? 300 * (n / total) : 0 }, duration: animate ? 0.7 : 0, ease: 'elastic.out(1, 0.5)', overwrite: true });
+      }
       P.piles.forEach((p) => {
         const lead = max > 0 && p.n === max;
         gsap.to(p.glow, { opacity: lead ? 1 : 0, duration: animate ? 0.4 : 0 });
@@ -227,7 +259,7 @@ export default {
         p.chops.textContent = 'HOGG 0';
         if (v.only) gsap.to([p.count, p.unit], { opacity: 0, duration: 0.3 }); // no votes in a sudden-death-only round
       });
-      gsap.to(P.qr, { opacity: 0, duration: 0.4 });
+      gsap.to([P.qr, P.turn?.g].filter(Boolean), { opacity: 0, duration: 0.4 });
       P.sd = g;
     }
     // the chops so far, from the relay's running count
@@ -246,7 +278,7 @@ export default {
     function finale(pick, instantly = false) {
       const tl = gsap.timeline();
       if (P.sd) tl.to(P.sd, { opacity: 0, duration: 0.3 }, 0);
-      tl.to([...(P.piles || []).map((p) => p.g), P.qr].filter(Boolean), { opacity: 0, duration: 0.4 }, 0);
+      tl.to([...(P.piles || []).map((p) => p.g), P.qr, P.turn?.g].filter(Boolean), { opacity: 0, duration: 0.4 }, 0);
       const bin = D.g(svg, { 'data-bg': '' });
       D.p(bin, 'M1370 620 L1385 760 H1455 L1470 620 Z', 'ln');
       D.p(bin, 'M1360 612 H1480 M1400 612 V600 H1440 V612', 'ln');
@@ -264,9 +296,13 @@ export default {
         tl.to(ball, { opacity: 0, duration: 0.1 }, at + 0.7);
       });
       tl.to(bin, { opacity: 0, duration: 0.3 }, 2.0);
-      tl.to(P.cards[pick], { x: 620, y: 160, scale: 1, opacity: 1, duration: 1.0, ease: 'power2.inOut' }, 2.3);
+      // the winner comes forward: it winds back a little, then grows into place with an overshoot
+      tl.to(P.cards[pick], { scale: '-=0.03', duration: 0.2, ease: 'power2.in' }, 2.2);
+      tl.to(P.cards[pick], { x: 620, y: 160, scale: 1, opacity: 1, duration: 1.0, ease: 'back.out(1.3)' }, 2.4);
       const st = D.stamp(D.g(svg, { 'data-unit': '', 'data-overlap-ok': '' }), 1340, 694, 'VALGT', { size: 40, rotate: -6 });
-      tl.add(D.slam(st), 3.4);
+      const live = !instantly && !ctx.deck?.instant;
+      slam(tl, st, 1340, 694, 3.4, { from: 3, shake: svg, burst: live ? { n: 44, coins: 0, spread: 480, up: 0 } : null, milestone: 1.4 });
+      if (live) gsap.set(st.parentNode.lastElementChild.children[1], { opacity: 0 }); // the burst sits beside the stamp
       if (instantly) tl.progress(1);
       return tl;
     }
@@ -319,8 +355,8 @@ export default {
         // one at a time
         P.cards.forEach((c, k) => {
           const at = k * 1.3;
-          tl.fromTo(c, { opacity: 0, x: 700, rotation: 3, transformOrigin: '50% 50%' }, { opacity: 1, x: 620, rotation: 0, duration: 0.45, ease: 'power2.out' }, at);
-          if (k < P.cards.length - 1) tl.to(c, { opacity: 0, x: 560, duration: 0.3, ease: 'power2.in' }, at + 0.85); // gone before the next arrives
+          tl.fromTo(c, { opacity: 0, x: 780, y: 190, rotation: 5, transformOrigin: '50% 50%' }, { opacity: 1, x: 620, y: 160, rotation: 0, duration: 0.6, ease: 'back.out(1.6)' }, at);
+          if (k < P.cards.length - 1) tl.to(c, { opacity: 0, x: 520, y: 180, rotation: -4, duration: 0.3, ease: 'power2.in' }, at + 0.9); // gone before the next arrives
         });
       }
 
@@ -332,10 +368,16 @@ export default {
           else { tl.set(c, { x: ROWX(k), y: ROWY, scale: S, rotation: 0, opacity: 0 }, 0); tl.to(c, { opacity: 1, duration: 0.3 }, 0.6 + k * 0.1); }
         });
         tl.to(P.chat.root, { opacity: 0, x: -20, duration: 0.4 }, 0); // the chat steps out: the room has the floor
+        P.logFill = lit(svg, '#c9935a', { hi: 0.4 });
         P.piles = KEYS.map((key, k) => pile(key, k));
+        // the turnout, above the row on the left
+        P.turn = { g: D.g(svg, { 'data-unit': '' }) };
+        P.turn.text = D.text(P.turn.g, ROW0, 232, '0 AV 0 HAR STEMT', 'tn', { style: 'font: 700 15px var(--font-mono); letter-spacing: .12em; fill: var(--accent-2)' });
+        D.el('rect', { x: ROW0, y: 242, width: 300, height: 10, rx: 5, 'data-bg': '', style: 'fill: #0f0a07; stroke: var(--deco); stroke-width: 1.5' }, P.turn.g);
+        P.turn.bar = D.el('rect', { x: ROW0, y: 242, width: 0, height: 10, rx: 5, 'data-bg': '', style: `fill: ${lit(svg, '#ffd23f', { hi: 0.5 })}` }, P.turn.g);
         P.lookG = D.g(svg, { 'data-bg': '' });
         P.qr = joinCode();
-        tl.fromTo([...P.piles.map((p) => p.g), P.qr], { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.05 }, 0.8);
+        tl.fromTo([...P.piles.map((p) => p.g), P.qr, P.turn.g], { opacity: 0 }, { opacity: 1, duration: 0.5, stagger: 0.05 }, 0.8);
         tl.call(() => relaySend({ type: 'vote-open' }, !instant && !ctx.deck?.instant), null, 0.6);
         // votes already in (coming back to the slide): stack them without animation
         const v = relayState.vote;

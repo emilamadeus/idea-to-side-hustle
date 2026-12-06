@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { codeApp } from '../engine/console.js';
+import { glow, lit } from '../engine/juice.js';
 
 /*
   Tip: the lead (the agent in a session) does the work itself; helpers (subagents) for
@@ -38,24 +39,35 @@ export default {
       <div class="pin-tl label">Sessions</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.6)">Bruk hjelpere<br>til <em>research</em>,<br>ikke til jobben.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 900, cy: 470 });
     const tip = ctx.$('.tip');
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
 
     // a context card: what the agent carries with it
     const CH = 34, CG = 6, LX = 80, LW = 220, HX = 330, HW = 210, CY = 354;
-    function card(x, y, w, label, { tone = 'var(--fg)', fill = '#1d1510', stroke = 'var(--deco)' } = {}) {
+    function card(x, y, w, label, { tone = 'var(--fg)', fill = '#261b13', stroke = '#b98a5e' } = {}) {
       const g = D.g(svg, { 'data-unit': '' });
-      D.el('rect', { x, y, width: w, height: CH, rx: 6, style: `fill: ${fill}; stroke: ${stroke}`, 'stroke-width': 2 }, g);
+      D.el('rect', { x, y: y + 4, width: w, height: CH, rx: 6, style: 'fill: #070403', 'data-bg': '' }, g);
+      D.el('rect', { x, y, width: w, height: CH, rx: 6, style: `fill: ${lit(svg, fill, { hi: 0.12, lo: 0.25 })}; stroke: ${stroke}`, 'stroke-width': 2 }, g);
+      D.el('rect', { x: x + 4, y: y + 3, width: w - 8, height: 9, rx: 4, style: 'fill: #fff; opacity: .06', 'data-bg': '' }, g);
       D.text(g, x + 12, y + 22, label, 'cc', { style: `font: 700 13px var(--font-mono); fill: ${tone}` });
       return g;
     }
-    const leadCard = (tl, label, at, opts) => {
-      const n = P.lead.length, c = card(LX, CY + n * (CH + CG), LW, label, opts);
+    // a card lands on the lead's pile: it drops in from above and bounces once; the count pops.
+    // from: a card that travels from the helper's column (down it first, then across the empty row)
+    const leadCard = (tl, label, at, opts, from) => {
+      const n = P.lead.length, y = CY + n * (CH + CG), c = card(LX, y, LW, label, opts);
       P.lead.push(c);
-      tl.fromTo(c, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, at);
+      if (from) {
+        tl.fromTo(c, { opacity: 0, x: HX - LX, y: from - y }, { opacity: 1, duration: 0.15 }, at);
+        tl.to(c, { y: 0, duration: 0.4, ease: 'power2.inOut' }, at);
+        tl.to(c, { x: 0, duration: 0.5, ease: 'back.out(1.4)' }, at + 0.4);
+        at += 0.85;
+      } else tl.fromTo(c, { opacity: 0, y: -26 }, { opacity: 1, y: 0, duration: 0.5, ease: 'bounce.out' }, at);
       tl.call(() => { P.count.textContent = `${P.lead.length} KORT`; }, null, at);
+      tl.fromTo(P.count, { scale: 1.4, svgOrigin: `${LX + LW} 326` }, { scale: 1, svgOrigin: `${LX + LW} 326`, duration: 0.5, ease: 'elastic.out(1, 0.4)', immediateRender: false }, at);
       return c;
     };
 
@@ -83,7 +95,7 @@ export default {
         P.count = D.text(heads, LX + LW, 330, '', 'lc', { 'text-anchor': 'end', style: 'font: 700 13px var(--font-mono); fill: var(--muted)' });
         D.text(heads, HX, 330, 'HJELPEREN', 'hh', { style: 'font: 700 14px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
         tl.fromTo(heads, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.3);
-        ['CLAUDE.md', 'spec.html', 'Planen', 'Forrige oppgave'].forEach((l, k) => leadCard(tl, l, 0.35 + k * 0.08, { tone: 'var(--muted)' }));
+        ['CLAUDE.md', 'spec.html', 'Planen', 'Forrige oppgave'].forEach((l, k) => leadCard(tl, l, 0.35 + k * 0.1, { tone: 'var(--muted)' }));
         [['Lag rapportsiden', 0.6], ['Read rapport.ts', 1.1], ['Edit rapport.ts', 1.8], ['Bash npm test', 2.5]].forEach(([l, at]) => leadCard(tl, l, at));
       }
 
@@ -100,11 +112,12 @@ export default {
         t.ctx(tl, 210, 2.6, 0.6);
         // the helper's whole context: one slip. Its answer joins the lead's pile.
         const slip = card(HX, CY, HW, 'Finn DVR-innlogging', { fill: '#1f2420', stroke: '#3f5a48' });
-        tl.fromTo(slip, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.3 }, 0.3);
+        tl.fromTo(slip, { opacity: 0, y: -26, rotation: -4, svgOrigin: `${HX + HW / 2} ${CY}` }, { opacity: 1, y: 0, rotation: 0, svgOrigin: `${HX + HW / 2} ${CY}`, duration: 0.55, ease: 'back.out(2)' }, 0.3);
         const ans = card(HX, CY + CH + CG, HW, '✓ Token i header', { tone: '#8fe3a2', fill: '#1f2420', stroke: '#3f5a48' });
-        tl.fromTo(ans, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.7);
-        leadCard(tl, 'Svar: token i header', 1.9, { tone: '#8fe3a2' });
-        leadCard(tl, 'Edit dvr.ts', 2.6);
+        tl.fromTo(ans, { opacity: 0, scale: 1.3, svgOrigin: `${HX + HW / 2} ${CY + CH + CG + CH / 2}` }, { opacity: 1, scale: 1, svgOrigin: `${HX + HW / 2} ${CY + CH + CG + CH / 2}`, duration: 0.45, ease: 'back.out(3)' }, 1.7);
+        // the answer goes over to the lead's pile: one more card there, not a whole pile
+        leadCard(tl, 'Svar: token i header', 1.9, { tone: '#8fe3a2' }, CY + CH + CG);
+        leadCard(tl, 'Edit dvr.ts', 3.0);
       }
 
       return tl;

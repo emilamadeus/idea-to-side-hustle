@@ -3,6 +3,7 @@ import * as D from '../engine/draw.js';
 import { chatPhone, attempt } from '../engine/props.js';
 import { LANDINGS } from '../engine/landings.js';
 import { relayState } from '../engine/relay.js';
+import { glow, lit, burst } from '../engine/juice.js';
 
 /*
   Tip: a picture beats a description ("Et bilde slår en beskrivelse."). The firewood subscription's front page, in the
@@ -79,13 +80,15 @@ export default {
       <div class="pin-tl label">Visuelle referanser</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*2.7)">Lag et <em>referansebilde</em><br>før du bygger.</h2>`;
     const svg = D.stage(el);
+    glow(svg, { cx: 1040, cy: 460 });
     const tip = ctx.$('.tip');
     let P = {};
 
     // a browser window around the page
     function frame(g) {
+      D.el('rect', { x: PX + 6, y: PY + 14, width: PW, height: PH, rx: 10, style: 'fill: #000; opacity: .5; filter: blur(10px)', 'data-bg': '' }, g); // it floats off the wall
       D.el('rect', { x: PX, y: PY, width: PW, height: PH, rx: 10, style: 'fill: #1d1510; stroke: var(--deco)', 'stroke-width': 2.5, 'data-bg': '' }, g);
-      D.el('rect', { x: PX, y: PY, width: PW, height: 34, rx: 10, style: 'fill: #2a1f17', 'data-bg': '' }, g);
+      D.el('rect', { x: PX, y: PY, width: PW, height: 34, rx: 10, style: `fill: ${lit(svg, '#3a2b20', { hi: 0.14 })}`, 'data-bg': '' }, g);
       [0, 1, 2].forEach((k) => D.el('circle', { cx: PX + 20 + k * 18, cy: PY + 17, r: 6, style: `fill: ${['#ff6f9c', '#ffd23f', '#8fe3a2'][k]}` }, g));
       D.el('rect', { x: PX + 90, y: PY + 8, width: 280, height: 18, rx: 9, style: 'fill: #16100b', 'data-bg': '' }, g);
       D.text(g, PX + 104, PY + 22, 'ved-pa-dora.no', 'url', { style: 'font: 400 13px var(--font-mono); fill: var(--muted)' });
@@ -143,7 +146,7 @@ export default {
       return g;
     }
 
-    const reset = () => { svg.innerHTML = ''; P = {}; };
+    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; };
 
     const play = (i) => {
       const tl = gsap.timeline();
@@ -160,15 +163,22 @@ export default {
         P.att.show(tl, 'FORSØK 1', 0.5);
         // what you actually have in mind: the Varm peis page
         const cloud = D.g(svg, { 'data-unit': '' });
-        D.p(cloud, 'M1236 400 C1196 400 1192 344 1230 336 C1214 296 1254 262 1290 276 C1300 232 1370 226 1392 266 C1430 244 1478 272 1466 314 C1494 330 1490 392 1450 400 Z', '', { style: 'fill: #241a13; stroke: var(--deco)', 'stroke-width': 2.6 });
+        const CL = 'M1236 400 C1196 400 1192 344 1230 336 C1214 296 1254 262 1290 276 C1300 232 1370 226 1392 266 C1430 244 1478 272 1466 314 C1494 330 1490 392 1450 400 Z';
+        D.p(cloud, CL, '', { 'data-bg': '', transform: 'translate(0 10)', style: 'fill: #000; opacity: .4' }); // its slab
+        D.p(cloud, CL, '', { style: `fill: ${lit(svg, '#3a2a1e', { hi: 0.12, lo: 0.45 })}; stroke: var(--deco)`, 'stroke-width': 2.6 });
         targetPage(cloud, 1262, 286, 168, 112);
         // the dots lead back to you (your prompt in the phone); background, so they don't make
         // the cloud's box reach over the page
         const dots = D.g(svg, { 'data-bg': '' });
-        [[1206, 270, 11], [1080, 256, 9], [930, 250, 7], [780, 256, 6], [640, 272, 5], [530, 296, 4]].forEach(([cx, cy, r]) => D.el('circle', { cx, cy, r, style: 'fill: #241a13; stroke: var(--deco)', 'stroke-width': 2 }, dots));
+        [[1206, 270, 11], [1080, 256, 9], [930, 250, 7], [780, 256, 6], [640, 272, 5], [530, 296, 4]].forEach(([cx, cy, r]) => D.el('circle', { cx, cy, r, style: `fill: ${lit(svg, '#3a2a1e', { hi: 0.15 })}; stroke: var(--deco)`, 'stroke-width': 2 }, dots));
         D.text(cloud, 1346, 432, 'DET DU SER FOR DEG', 'cl', { 'text-anchor': 'middle', style: 'font: 700 14px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
-        tl.fromTo(cloud, { opacity: 0, scale: 0.7, transformOrigin: '0% 100%' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.8)' }, 1.4);
-        tl.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.4);
+        // the thought travels out from the prompt: the dots pop one after another, then the cloud swells
+        [...dots.children].reverse().forEach((d, k) => {
+          const o = `${d.getAttribute('cx')} ${d.getAttribute('cy')}`;
+          tl.fromTo(d, { scale: 0, svgOrigin: o }, { scale: 1, svgOrigin: o, duration: 0.35, ease: 'back.out(3)' }, 1.2 + k * 0.07);
+        });
+        tl.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 1.2);
+        tl.fromTo(cloud, { opacity: 0, scale: 0.4, svgOrigin: '1230 400' }, { opacity: 1, scale: 1, svgOrigin: '1230 400', duration: 0.8, ease: 'elastic.out(1, 0.55)' }, 1.6);
         P.cloud = cloud; P.dots = dots;
       }
 
@@ -179,20 +189,21 @@ export default {
         const tick = (k, at) => tl.to(list.ticks[k], { opacity: 1, duration: 0.2 }, at);
         const at = (k) => t0 + 0.4 + k * 1.3;
         const H = cheapPage();
-        tl.fromTo(H.g, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5 }, t0);
+        tl.fromTo(H.g, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: 'back.out(1.6)' }, t0);
         // the background, literally: a flat colour
         tl.to(H.bg, { attr: { style: `fill: ${P.t.bg}` }, duration: 0.5 }, at(0));
         tl.to(H.ph, { opacity: 0, duration: 0.3 }, at(0));
         tick(0, at(0) + 0.4);
         // the picture, literally: clip-art
         const art = clipArt(D.g(H.g), themeKey, PX + 350, PY + 120);
-        tl.fromTo(art, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, at(1));
+        tl.fromTo(art, { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.in' }, at(1));
+        tl.fromTo(art, { scaleY: 0.8, scaleX: 1.1, svgOrigin: `${PX + 445} ${PY + 320}` }, { scaleY: 1, scaleX: 1, svgOrigin: `${PX + 445} ${PY + 320}`, duration: 0.6, ease: 'elastic.out(1.3, 0.35)', immediateRender: false }, at(1) + 0.4);
         tick(1, at(1) + 0.4);
         // the headline, literally: big, in the default serif
         const head = D.g(H.g);
         D.text(head, PX + 30, PY + 110, P.t.head[0], 'ch', { style: `font: 700 ${P.t.head[0].length > 14 ? 30 : 40}px Georgia, serif; fill: ${P.t.headFill}` });
         D.text(head, PX + 30, PY + 140, P.t.head[1], 'cs', { style: `font: italic 400 18px Georgia, serif; fill: ${P.t.headFill}` });
-        tl.fromTo(head, { opacity: 0 }, { opacity: 1, duration: 0.4 }, at(2));
+        tl.fromTo(head, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5, ease: 'back.out(2)' }, at(2));
         tick(2, at(2) + 0.4);
         // the button, literally: glossy and loud
         const btn = D.g(H.g);
@@ -200,7 +211,7 @@ export default {
         D.el('rect', { x: PX + 30, y: PY + 236, width: 240, height: 64, rx: 32, style: `fill: ${b.fill}; stroke: ${b.edge}`, 'stroke-width': 5 }, btn);
         D.el('rect', { x: PX + 44, y: PY + 242, width: 212, height: 22, rx: 11, style: 'fill: #ffffff', opacity: 0.35 }, btn);
         D.text(btn, PX + 150, PY + 278, b.text, 'bt', { 'text-anchor': 'middle', style: `font: 900 ${b.text.length > 8 ? 24 : 28}px Impact, var(--font-display); fill: ${b.ink}` });
-        tl.fromTo(btn, { opacity: 0, scale: 0.7, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.5)' }, at(3));
+        tl.fromTo(btn, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.7, ease: 'elastic.out(1.2, 0.4)' }, at(3));
         tick(3, at(3) + 0.4);
         P.chat.reply(tl, 'Alle krav oppfylt.', at(3) + 1.2);
         P.literal = [H.g];
@@ -213,14 +224,16 @@ export default {
         tl.to(P.literal, { opacity: 0, y: 20, duration: 0.5, ease: 'power2.in' }, 0);
         P.chat.clear(tl, 0.1);
         const pol = D.g(svg, { 'data-unit': '' });
-        D.el('rect', { x: 1200, y: 160, width: 270, height: 250, rx: 4, style: 'fill: #fff3e3' }, pol);
+        D.el('rect', { x: 1206, y: 172, width: 270, height: 250, rx: 4, style: 'fill: #000; opacity: .5; filter: blur(8px)', 'data-bg': '' }, pol);
+        D.el('rect', { x: 1200, y: 160, width: 270, height: 250, rx: 4, style: `fill: ${lit(svg, '#fff3e3', { hi: 0.3, lo: 0.12 })}` }, pol);
         targetPage(pol, 1214, 174, 242, 180);
         D.text(pol, 1335, 388, 'REFERANSE · CHATGPT', 'ref', { 'text-anchor': 'middle', style: 'font: 700 13px var(--font-mono); letter-spacing: .1em; fill: #7a5a3a' });
         D.el('rect', { x: 1306, y: 150, width: 60, height: 22, rx: 2, fill: '#c9ad92', opacity: 0.85, transform: 'rotate(-4 1336 161)' }, pol);
         gsap.set(pol, { opacity: 0 });
         tl.to(P.cloud, { opacity: 0, scale: 0.9, transformOrigin: '50% 50%', duration: 0.4 }, 0.4);
         tl.to(P.dots, { opacity: 0, duration: 0.4 }, 0.4);
-        tl.fromTo(pol, { opacity: 0, scale: 0.85, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.6)' }, 0.6);
+        // the photo is pinned up: it comes in large and tilted, lands and swings level on its tape
+        tl.fromTo(pol, { opacity: 0, scale: 1.25, rotation: -8, svgOrigin: '1336 161' }, { opacity: 1, scale: 1, rotation: 0, svgOrigin: '1336 161', duration: 0.9, ease: 'elastic.out(1, 0.5)' }, 0.6);
         // the same request, now with the picture attached
         const msg = P.chat.user(tl, 'Lag forsiden. Bruk bildet som referanse.', 1.0, { attach: miniPage });
         const c = msg.chip;
@@ -230,7 +243,19 @@ export default {
         const good = D.g(svg, { 'data-unit': '' });
         frame(good);
         targetPage(good, PX + 2, PY + 34, PW - 4, PH - 36, { plain: true, bar: false });
-        tl.fromTo(good, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, t1);
+        tl.fromTo(good, { opacity: 0, y: 60, scale: 0.94, svgOrigin: `${PX + PW / 2} ${PY + PH}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${PX + PW / 2} ${PY + PH}`, duration: 0.9, ease: 'back.out(1.5)' }, t1);
+        // a sheen sweeps across it as it lands, and a burst: this is the one
+        const clip = D.el('clipPath', { id: 'vr-page' }, svg);
+        D.el('rect', { x: PX + 2, y: PY + 34, width: PW - 4, height: PH - 36 }, clip);
+        const swg = D.g(good, { 'clip-path': 'url(#vr-page)', 'data-bg': '' });
+        const sw = D.el('rect', { x: PX - 140, y: PY + 34, width: 120, height: PH - 36, 'data-bg': '', style: 'fill: #fff; opacity: 0; pointer-events: none', transform: 'skewX(-18)' }, swg);
+        tl.fromTo(sw, { opacity: 0.22, x: 0 }, { opacity: 0.22, x: PW + 260, duration: 0.8, ease: 'power2.inOut', immediateRender: false }, t1 + 0.6);
+        tl.call(() => swg.remove(), null, t1 + 1.4); // gone, so the page keeps its own size
+        if (!ctx.deck?.instant) {
+          const b = burst(tl, svg, PX + PW - 40, PY + 40, t1 + 0.7, { n: 22, coins: 0, spread: 260 });
+          gsap.set(b.children[1], { opacity: 0 });
+          tl.call(() => D.milestone(1), null, t1 + 0.7);
+        }
         P.chat.reply(tl, 'Bygget etter referansen.', t1 + 0.6);
         ctx.focus(tl, [good, pol, zoom, P.chat.root, P.att.g], 0.4);
       }
