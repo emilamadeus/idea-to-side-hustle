@@ -36,7 +36,8 @@
     background-image: linear-gradient(rgba(255, 228, 200, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 228, 200, .035) 1px, transparent 1px);
     background-size: 28px 28px; }
 
-  .app { position: relative; height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  /* sized to the smallest visible height (svh): Safari's toolbar coming and going never moves anything */
+  .app { position: relative; height: 100%; height: 100svh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
     padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 12px); gap: 12px; }
 
   /* ---- the bar ---- */
@@ -59,13 +60,13 @@
 
   /* ---- the slide now ---- */
   .now { display: grid; gap: 8px; }
-  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
+  .shot { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc(25svh * 16 / 9)); justify-self: center; border-radius: 16px; overflow: hidden; background: var(--card); border: 2px solid var(--deco);
     box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .8); }
   .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s var(--ease); }
   .shot img.on { opacity: 1; }
   /* the title sits under the picture, never on it (the picture has its own text) */
   .meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .meta b { font: 800 22px/1.1 var(--font-display); letter-spacing: -.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta b { font: 800 clamp(19px, 2.7svh, 22px)/1.1 var(--font-display); letter-spacing: -.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta em { flex: none; font: 700 10px var(--font-mono); letter-spacing: .16em; font-style: normal; color: var(--accent-2); padding: 4px 8px; border-radius: 7px; border: 2px solid currentColor; }
   .shot .black { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: var(--muted); font: 700 12px var(--font-mono); letter-spacing: .3em;
     opacity: 0; transition: opacity .3s; pointer-events: none; }
@@ -88,7 +89,7 @@
     mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 30px), transparent); }
   .notes p { margin: 0 0 12px; font: 500 17px/1.45 var(--font-display); color: var(--muted); transition: color .3s, font-size .3s; padding-left: 14px; border-left: 3px solid transparent; }
   .notes p.past { color: #6d5d4d; }
-  .notes p.on { color: var(--fg); font-size: 21px; font-weight: 600; line-height: 1.38; border-left-color: var(--accent); }
+  .notes p.on { color: var(--fg); font-size: clamp(18px, 2.5svh, 21px); font-weight: 600; line-height: 1.38; border-left-color: var(--accent); }
   .notes p .k { display: block; font: 700 10px var(--font-mono); letter-spacing: .2em; color: var(--muted); margin-bottom: 4px; }
   .notes p.on .k { color: var(--accent); }
   .notes .empty { color: #6d5d4d; font-style: italic; }
@@ -114,7 +115,7 @@
 
   /* ---- the drive ---- */
   .drive { display: grid; grid-template-columns: 1fr 2.4fr; gap: 10px; }
-  .drive button { position: relative; overflow: hidden; border-radius: 22px; min-height: 96px; display: grid; place-items: center; transition: transform .12s var(--ease), box-shadow .2s; }
+  .drive button { position: relative; overflow: hidden; border-radius: 22px; min-height: clamp(68px, 11.5svh, 96px); display: grid; place-items: center; transition: transform .12s var(--ease), box-shadow .2s; }
   .drive button:active { transform: scale(.97); }
   .back { background: var(--bg-2); border: 2px solid var(--line); color: var(--soft); }
   .back svg, .go svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -189,20 +190,8 @@
     .drive { grid-column: 1; grid-row: 4; }
     .drive button { min-height: 72px; }
     .now { grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
-    .shot { aspect-ratio: auto; min-height: 0; }
+    .shot { aspect-ratio: auto; min-height: 0; width: 100%; }
     .meta b { font-size: 18px; }
-  }
-  /* small phones: a tighter fit */
-  @media (max-height: 700px) and (orientation: portrait) {
-    .app { gap: 9px; }
-    .drive button { min-height: 72px; }
-    .next { grid-template-columns: 64px minmax(0, 1fr); padding: 6px; }
-    .next span { display: none; }
-    .tool { padding: 7px 2px 6px; }
-    .tool span { display: none; }
-    .shot { width: 82%; justify-self: center; }
-    .meta b { font-size: 19px; }
-    .notes p.on { font-size: 19px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
