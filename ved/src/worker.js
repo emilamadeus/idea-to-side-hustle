@@ -197,6 +197,10 @@ export class Room {
     this.ctx = ctx;
     this.env = env;
     this.recent = new Map(); // ip → last order time (in memory; good enough against double taps)
+    // the heartbeat: the TV and the phones send "ping" every few seconds and reconnect when no "pong"
+    // comes back (a connection that looks open but is dead); answered here without waking the object
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.deckSeen = new Map(); // deck page (b) → the last message number (q) it sent that arrived
     ctx.blockConcurrencyWhile(async () => {
       this.open = (await ctx.storage.get('open')) ?? false;
       this.orders = (await ctx.storage.get('orders')) ?? [];
@@ -350,6 +354,12 @@ export class Room {
     try { m = JSON.parse(raw); } catch { return; }
     if (this.ctx.getTags(ws).includes('remote')) { await this.fromRemote(ws, m); return; }
     if (!this.ctx.getTags(ws).includes('deck')) return this.fromPhone(ws, m); // phones: vote and chop only
+    // after a dropped connection the TV sends again what was never confirmed: skip what already arrived
+    if (m.b && Number.isInteger(m.q)) {
+      if (m.q <= (this.deckSeen.get(m.b) ?? 0)) return;
+      this.deckSeen.set(m.b, m.q);
+      if (this.deckSeen.size > 20) this.deckSeen.delete(this.deckSeen.keys().next().value);
+    }
     // every activity remembers which sheet opened it ("update phones" keeps only the current one's)
     const g0 = this.g;
     await this.fromDeck(m, raw);

@@ -770,7 +770,7 @@
   };
 
   // live connection to the shop
-  let ws, wsTimer;
+  let ws, wsTimer, pingAt = 0;
   const live = (on) => { window.vedLiveNow = on; window.vedLive?.(on); $('#liveDot').classList.toggle('off', !on); $('#liveText').textContent = on ? (open ? 'Åpen nå' : 'Snart åpen') : 'Kobler til'; };
   // a stable id for this phone's vote (never shown anywhere)
   const voter = store.get('ved-voter', null) || (() => { const v = Math.random().toString(36).slice(2, 12); store.set('ved-voter', v); return v; })();
@@ -778,9 +778,11 @@
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/api/ws?role=customer&voter=${voter}&id=${orders.map((o) => o.id).join(',')}`);
-    ws.onopen = () => { live(true); tellVis(); };
+    ws.onopen = () => { pingAt = 0; live(true); tellVis(); };
     ws.onmessage = (e) => {
-      const m = JSON.parse(e.data);
+      if (e.data === 'pong') { pingAt = 0; return; }
+      let m;
+      try { m = JSON.parse(e.data); } catch { return; }
       if (Array.isArray(m.room)) window.vedRoomNow = m.room;
       if ((m.type === 'state' || m.type === 'me') && m.me) window.vedMeNow = m.me; // who this phone is (js/lobby.js may load later)
       if (m.type === 'state' && m.recap) window.vedRecapNow = m.recap; // "Din kveld" (js/recap.js may load later)
@@ -812,7 +814,19 @@
   // the presenter's room panel shows who has the page in front (awake) and who doesn't
   const tellVis = () => window.vedSend({ type: 'vis', on: document.visibilityState === 'visible' });
   document.addEventListener('visibilitychange', tellVis);
-  function reconnect() { if (ws) { ws.onclose = null; ws.close(); } connect(); }
+  function reconnect() { clearTimeout(wsTimer); if (ws) { ws.onclose = ws.onmessage = null; try { ws.close(); } catch {} } live(false); connect(); }
+  // the heartbeat: a locked phone often comes back with a connection that looks open but is dead.
+  // "ping" every 20 s, and right away when the page comes back to the front; no "pong" within a few
+  // seconds and it reconnects (the relay then sends the whole state again)
+  const check = (wait) => {
+    if (!ws || ws.readyState > 1) { reconnect(); return; }
+    if (ws.readyState !== 1 || pingAt) return;
+    pingAt = Date.now(); ws.send('ping');
+    setTimeout(() => { if (pingAt && Date.now() - pingAt >= wait - 50) reconnect(); }, wait);
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') check(6000); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(3000); });
+  addEventListener('online', () => check(3000));
   fetch('/api/state').then((r) => r.json()).then((s) => { open = s.open; if (s.price) { PRICE = s.price; update(); } show(); window.vedHook?.({ theme: s.theme }); }).catch(() => show());
   // keep the screen awake while the page is open, so the phone is still here when the talk needs it
   const awake = async () => { try { if (document.visibilityState === 'visible') await navigator.wakeLock?.request('screen'); } catch {} };

@@ -20,7 +20,15 @@ const VIEW = typeof location !== 'undefined' ? new URLSearchParams(location.sear
 const control = typeof location !== 'undefined' && VIEW !== 'preview' && VIEW !== 'phone';
 
 let ws = null, timer = null;
-let queue = [];
+// The heartbeat: a dropped Wi-Fi can leave a connection that looks open while nothing gets through,
+// and the browser may take minutes to notice. Every 5 s this window sends "ping"; no "pong" within
+// 4 s and it reconnects. Every message stays in `unacked` until a pong confirms it arrived; a new
+// connection sends those again (the relay skips any it already had, by page b and number q), then
+// the current sheet, so the relay closes or keeps the slide's activity as usual.
+const BOOT = Math.random().toString(36).slice(2, 10);
+const STREAM = /^(arena-state|tio-state|tio-tok|remote-)/; // snapshots the next one replaces: never sent again
+let seq = 0, unacked = [], pingAt = 0, pingMark = 0, lastSheet = null, everOpen = false, beat = null;
+const stamp = (msg) => { const q = ++seq; return { q, m: JSON.stringify({ ...msg, b: BOOT, q }) }; };
 const subs = new Set();
 // ?theme=skog forces a design (the picture script uses it to draw each version); the relay's
 // theme is then ignored in this window
@@ -32,8 +40,15 @@ function connect() {
   if (!KEY || VIEW === 'phone') return null;
   if (ws && ws.readyState <= 1) return ws;
   try { ws = new WebSocket(`${WS}/api/ws?role=deck&key=${encodeURIComponent(KEY)}`); } catch { return null; }
-  ws.onopen = () => { relayState.connected = true; queue.forEach((m) => ws.send(m)); queue = []; };
+  ws.onopen = () => {
+    relayState.connected = true; pingAt = 0;
+    unacked.forEach((u) => ws.send(u.m)); // what never got confirmed (on the first open: what waited)
+    // a new connection after a drop: the slide the talk is on now, again (a fresh number, so it counts)
+    if (everOpen && lastSheet) send(lastSheet);
+    everOpen = true;
+  };
   ws.onmessage = (e) => {
+    if (e.data === 'pong') { unacked = unacked.filter((u) => u.q > pingMark); pingAt = 0; return; }
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
     if (m.theme && !forcedTheme) relayState.theme = m.theme;
@@ -58,7 +73,19 @@ function connect() {
     subs.forEach((fn) => { try { fn(m); } catch (err) { console.error(err); } });
   };
   ws.onclose = () => { relayState.connected = false; ws = null; clearTimeout(timer); timer = setTimeout(connect, 2000); };
+  if (!beat) beat = setInterval(heartbeat, 5000);
   return ws;
+}
+function heartbeat() {
+  if (!ws || ws.readyState !== 1) return;
+  if (pingAt && performance.now() - pingAt > 4000) { // no answer: this connection is dead, start a new one now
+    const dead = ws; dead.onclose = dead.onmessage = null; try { dead.close(); } catch {}
+    ws = null; relayState.connected = false; clearTimeout(timer); connect();
+    return;
+  }
+  if (pingAt) return;
+  pingAt = performance.now(); pingMark = seq;
+  ws.send('ping');
 }
 connect();
 
@@ -74,9 +101,14 @@ export function relaySend(msg, live = true) {
   if (!live || !control || !KEY) return;
   if (CUE_ON.includes(msg.type)) roomCue(true);
   if (CUE_OFF.includes(msg.type)) roomCue(false);
-  const m = JSON.stringify(msg);
+  if (msg.type === 'sheet') lastSheet = msg;
+  send(msg);
+}
+function send(msg) {
+  const u = stamp(msg);
+  if (!STREAM.test(msg.type)) { unacked.push(u); if (unacked.length > 400) unacked.shift(); }
   const s = connect();
-  if (s?.readyState === 1) s.send(m); else queue.push(m);
+  if (s?.readyState === 1) s.send(u.m); // not open: it waits in unacked (a stream snapshot is just dropped)
 }
 export function phones({ app = 'claude', title = 'Claude Code', text = '' }, live = true) {
   relaySend({ type: 'broadcast', app, title, text }, live);
