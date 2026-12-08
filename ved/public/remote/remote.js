@@ -11,7 +11,21 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   };
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
+  // Android vibrates; iOS Safari has no vibrate, but toggling a native switch (iOS 18+) gives a system tap
+  const tick = (() => {
+    const l = document.createElement('label');
+    l.setAttribute('aria-hidden', 'true');
+    l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+    l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+    document.body.append(l);
+    return l;
+  })();
+  const buzz = (p) => {
+    try { if (navigator.vibrate) { navigator.vibrate(p); return; } } catch {}
+    const n = Array.isArray(p) ? Math.ceil(p.length / 2) : 1;  // a pattern taps once per pulse
+    tick.click();  // inside the tap itself, so iOS lets it through
+    for (let i = 1; i < n; i++) setTimeout(() => tick.click(), i * 90);
+  };
   const thumb = (id) => `/deck/thumbs/${encodeURIComponent(id)}.jpg`;
 
   // ---- the token: from the QR code's #, then kept (the address bar loses the #, so a screenshot shows nothing) ----
