@@ -11,18 +11,44 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   };
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  // Android vibrates; iOS Safari has no vibrate, but toggling a native switch (iOS 18+) gives a system tap
-  const tick = { click() {
-    const l = document.createElement('label'), i = document.createElement('input');
-    l.ariaHidden = 'true'; l.style.display = 'none';
-    i.type = 'checkbox'; i.setAttribute('switch', '');
-    l.append(i); document.head.append(l); l.click(); l.remove();
-  } };
+  // haptics, as in arcade (room/public/play.html): navigator.vibrate on Android. iPhones have none, and since
+  // iOS 26.5 the only tick a page can get is a real finger tap on a <label> wired to a switch (a scripted click
+  // no longer ticks). So on an iPhone every button carries an invisible label with a hidden switch over it: the
+  // tap clicks the label, the click bubbles on to the button as usual, and then, if the button's handler asked
+  // for a buzz, the switch flips and ticks; otherwise the label's click is cancelled. One tick per tap, on the lift.
+  const canVib = typeof navigator.vibrate === 'function';
+  let want = 0, touchAt = 0;
+  if (!canVib) {
+    const st = document.createElement('style');
+    st.textContent = '.vh-tap{position:absolute;inset:0;z-index:5;border-radius:inherit;background:transparent;-webkit-tap-highlight-color:transparent;margin:0;padding:0}.vh-tap input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0}';
+    document.head.append(st);
+    const arm = (el) => {
+      if (el.querySelector(':scope > .vh-tap')) return;
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      const lab = document.createElement('label');
+      lab.className = 'vh-tap'; lab.setAttribute('aria-hidden', 'true');
+      lab.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+      // the switch's own click stays here; it took the focus when it flipped, so give it back (a clicker's keys, the lock)
+      lab.addEventListener('click', (e) => { if (e.target !== lab) { e.stopPropagation(); setTimeout(() => e.target.blur(), 0); } });
+      el.append(lab);
+    };
+    const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches('button')) arm(n); n.querySelectorAll('button').forEach(arm); };
+    new MutationObserver((ms) => ms.forEach((m) => {
+      m.addedNodes.forEach(scan);
+      const host = m.target.nodeType === 1 && m.target.closest?.('button'); // its content was replaced: put the label back
+      if (host) arm(host);
+    })).observe(document.documentElement, { childList: true, subtree: true });
+    scan(document.body);
+    addEventListener('touchstart', () => { touchAt = performance.now(); }, { capture: true, passive: true });
+    // last in the click's way (after the button's own handlers), before the switch flips
+    addEventListener('click', (e) => {
+      if (!e.target.classList?.contains('vh-tap')) return;
+      if (want && (want >= touchAt || performance.now() - want < 400)) want = 0; else e.preventDefault();
+    });
+  }
   const buzz = (p) => {
-    try { if (navigator.vibrate) { navigator.vibrate(p); return; } } catch {}
-    const n = Array.isArray(p) ? Math.ceil(p.length / 2) : 1;  // a pattern taps once per pulse
-    tick.click();  // inside the tap itself, so iOS lets it through
-    for (let i = 1; i < n; i++) setTimeout(() => tick.click(), i * 90);
+    if (canVib) { try { navigator.vibrate(p); } catch {} return; }
+    want = performance.now();
   };
   const thumb = (id) => `/deck/thumbs/${encodeURIComponent(id)}.jpg`;
 
