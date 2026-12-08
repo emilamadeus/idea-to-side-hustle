@@ -53,7 +53,7 @@ Point: models check off text bullet points instead of reaching the actual target
   2. Result satisfies every bullet and is clearly wrong: one wall is entirely window, open plan includes the bathroom, a fireplace in every room. Every box ticked.
   3. A concept image slides in from the side. The build reshapes to match it. Same AI, different target.
 
-## Commit after every step [agreed] — built (src/slides/commits.js): the firewood subscription. "Commit etter hvert ferdige steg." turns Bydeler, Kunder, Abonnement into save points on a line with HEAD; tests green. "Lag pause-funksjonen." is committed but turns Abonnement and Leveringsdager red. "Gå tilbake ett steg." drops the bad commit, HEAD back on Abonnement, all green; then pause again without touching the delivery days, committed green.
+## Commit after every step [agreed] — built (src/slides/commits.js): the firewood subscription. "Commit etter hvert ferdig steg." turns Bydeler, Kunder, Abonnement into save points on a line with HEAD; tests green. "Lag pause-funksjonen." is committed but turns Abonnement and Leveringsdager red. "Gå tilbake ett steg." drops the bad commit, HEAD back on Abonnement, all green; then pause again without touching the delivery days, committed green.
 
 ## Give the full scope before starting [given]
 Point: scope changes the core implementation. Step-by-step on a big task means each step patches the last.
@@ -140,7 +140,7 @@ Point: a big win. The AI always sends a notification when it is done or needs a 
 - Storyboard [agreed]: the Claude Code app on the laptop, and your phone (lock screen, notification banner, the session opened remotely).
   1. Attempt 1, no notifications: Kamera-API stops on "Kjøre migreringen mot prod?". The phone stays dark; the clock runs 14:05 → 16:45, "Venter på svar … 2t 40m".
   2. Attempt 2, new session, notifications: the same question; a Claude banner lights up the phone. You open the session there and tap "Ja"; the laptop session gets "Ja (fra telefonen)", migrates, runs the tests.
-  3. Title "Cloud sessions når maskinen ikke kjører." The phone sends the task ("Fiks varsel-feilen og commit.") to the cloud, then you lock it. The cloud (no window: Claude's spinner and a status line) works through five slow stages: klon (ping to GitHub, pong back), rett, test, commit (ping to GitHub; commit a3f9c12 lands on main), varsle (ping to the phone, which wakes to the lock screen with the banner and a short vibration). Then the cloud idles, "Ferdig · venter på neste oppgave", spinner still turning.
+  3. Title "Cloud sessions når maskinen ikke kjører." The phone sends the task ("Fiks varselfeilen og commit.") to the cloud, then you lock it. The cloud (no window: Claude's spinner and a status line) works through five slow stages: klon (ping to GitHub, pong back), rett, test, commit (ping to GitHub; commit a3f9c12 lands on main), varsle (ping to the phone, which wakes to the lock screen with the banner and a short vibration). Then the cloud idles, "Ferdig · venter på neste oppgave", spinner still turning.
 - Titles: step 0–1 "Remote sessions med notifikasjoner.", step 2 "Cloud sessions når maskinen ikke kjører."
 
 ## Always working (humor) [given]

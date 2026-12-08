@@ -21,7 +21,7 @@ export const HELP = {
     'Flere filer: den går rett til det oppgaven trenger.',
     'Ny session husker ingenting. Filene er hukommelsen.',
     'Utdatert STATUS sender sessionen tilbake til ferdig arbeid.',
-    'Derfor er oppdatering av filene en del av oppgaven.',
+    'Derfor hører det med til oppgaven å oppdatere filene.',
   ],
   spec: [
     'En HTML-spec som AI-en oppdaterer selv mens den jobber.',
@@ -47,23 +47,23 @@ export const HELP = {
     'Så bygges alt i riktig rekkefølge, én gang.',
   ],
   goal: [
-    'Du dikterer hver tekniske beslutning.',
+    'Du dikterer hver teknisk beslutning.',
     'AI-en gjør som du sier, også når veien er dårlig.',
-    'Beskriv målet, så finner AI-en veier du ikke kjente.',
+    'Beskriv målet, så finner AI-en veier du ikke kjente til.',
   ],
   'visual-ref': [
-    'Selv en god beskrivelse tar ikke med bildet i hodet ditt.',
+    'Selv en god beskrivelse får ikke med bildet du har i hodet.',
     'Alle krav er krysset av, men det er ikke det du så for deg.',
     'Med et bilde treffer den nesten det du så for deg.',
   ],
   commits: [
-    'Hvert ferdige steg blir et lagringspunkt.',
+    'Hvert ferdig steg blir et lagringspunkt.',
     'En feil sving ødelegger det som virket.',
     'Ett steg tilbake, i stedet for å rydde opp.',
   ],
   'game-ref': [
     'Ekte referanser: hele huset, og detaljene hver for seg.',
-    'Resultatet i spillet ligger tett på referansen.',
+    'Resultatet i spillet ligger tett opp til referansen.',
   ],
   show: [
     'Ord blir tolket. Den fikser noe, bare ikke det du mente.',
@@ -88,7 +88,7 @@ export const HELP = {
     'Sjekk hvert 10. minutt holder sessionene i gang over natta.',
     'Låst: to sessions venter på hverandre.',
     'Inaktiv: en session har stoppet uten å si fra.',
-    'RAM-lås: testene venter, ferdige sessions holder minnet.',
+    'RAM-lås: testene venter, ferdige sessions holder på minnet.',
     'Auto-compact ved 400k i stedet for en ny session.',
     'Hjelperen er ferdig, men har ikke meldt fra.',
     'Ingen jobb står stille mer enn ti minutter.',
@@ -172,7 +172,7 @@ export const HELP = {
   'html-deck': [
     'Et vanlig lysbilde kan vise bilder av ting.',
     'En nettside kan styre alt, også telefonene deres.',
-    'Alt er tekst: AI-en skriver alt. Men alt må bygges selv.',
+    'Alt er tekst: AI-en skriver alt. Men du må bygge alt selv.',
     'Hele foredraget, og alle dere som var med.',
   ],
   awards: [
@@ -186,7 +186,7 @@ export const HELP = {
     'Hver bit er en bestilling fra dere.',
   ],
   arena: [
-    'Telefonen er kontrollen. TV-en viser hele banen.',
+    'Telefonen er håndkontrollen. TV-en viser hele banen.',
     'Tre liv hver. Ringen krymper, så runden får en slutt.',
   ],
   price: [
@@ -218,7 +218,7 @@ export const HELP = {
   ],
   launch: [
     'Ferdig er ikke solgt. Butikksiden må lages.',
-    'Teksten skrives fra det som faktisk er i pakken.',
+    'Teksten skrives ut fra det som faktisk er i pakken.',
     'Bildene selger pakken før noen har åpnet den.',
     'Prisen settes etter hva lignende pakker koster.',
     'Publisert, og den selger.',

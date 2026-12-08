@@ -305,7 +305,7 @@
       const st = q.vis ? 'awake' : q.on ? 'sleep' : 'off';
       const nm = editing === q.id
         ? `<input class="rs-in" maxlength="18" value="${esc(q.name)}" enterkeyhint="done">`
-        : `<span class="nm">${esc(q.name || 'Gjest')}${q.away ? '<em>PÅ NETT</em>' : ''}${q.made ? '<em>LAGET NAVN</em>' : ''}</span>`;
+        : `<span class="nm">${esc(q.name || 'Gjest')}${q.away ? '<em>PÅ NETT</em>' : ''}${q.made ? '<em>TILFELDIG NAVN</em>' : ''}</span>`;
       const acts = editing === q.id
         ? '<button data-a="save">Lagre</button><button data-a="cancel">Avbryt</button>'
         : `<button data-a="away" title="${q.away ? 'Følger på nett: ingen premier' : 'I salen'}">${q.away ? 'På nett' : 'I salen'}</button><button data-a="spot" ${q.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === q.id ? 'arm' : ''}">${arming === q.id ? 'Sikker?' : 'Fjern'}</button>`;

@@ -149,7 +149,7 @@ export default {
         P.tok.set(tl, 5, t);
         c.user(tl, 'Gjør det til abonnement, hver 14. dag.', t + 0.6);
         t = c.think(tl, t + 1.0, 0.8);
-        c.reply(tl, 'Bestillingen må skrives om: den kan bare én levering.', t);
+        c.reply(tl, 'Bestillingen må skrives om: den støtter bare én levering.', t);
         scatter(tl, [b.Bestilling], t + 0.3);
         P.tok.set(tl, 14, t + 0.3, 1.2);
         drop(tl, b.Abonnement, 0, t + 1.0);

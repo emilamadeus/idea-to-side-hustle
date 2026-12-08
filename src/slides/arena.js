@@ -109,7 +109,7 @@ export default {
   title: 'Arenaen',
   steps: 2,
   notes: [
-    'Telefonene er kontrollere nå. Styr med venstre tommel, skyt med høyre. Øv dere litt.',
+    'Nå er telefonene håndkontrollere. Styr med venstre tommel, skyt med høyre. Øv dere litt.',
     'Klikk for start. Tre liv hver. Ringen krymper etter 8 sekunder. Klikk videre når dere vil.',
   ],
 

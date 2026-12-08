@@ -26,7 +26,7 @@ function shot(key, crop = false) {
 // ---------- the site's look ----------
 const COPY = {
   peis: { eye: 'Vedlevering · Hele Norge', h1: 'Ved på døra,<br><em>hele vinteren.</em>', lead: 'Tørr bjørkeved, stablet ved døra di hver 14. dag. <span class="serif">Pause når du vil.</span>' },
-  skog: { eye: 'Vedlevering · Hele Norge', h1: 'Fra skogen,<br><em>til døra di.</em>', lead: 'Bjørk hogd, kløyvd og tørket lokalt. <span class="serif">Levert hver 14. dag.</span>' },
+  skog: { eye: 'Vedlevering · Hele Norge', h1: 'Fra skogen<br><em>til døra di.</em>', lead: 'Bjørk hogd, kløyvd og tørket lokalt. <span class="serif">Levert hver 14. dag.</span>' },
   nordisk: { eye: 'Ved · Abonnement', h1: 'Ved.<br><em>Enkelt.</em>', lead: 'Tørr bjørk, stablet ved døra di. <span class="serif">Pause når du vil.</span>' },
   rask: { eye: 'Levering i morgen · Hele Norge', h1: 'Ved på døra<br><em>i morgen.</em>', lead: 'Bestill før 22:00. <span class="serif">Vi kjører i natt.</span>' },
 };

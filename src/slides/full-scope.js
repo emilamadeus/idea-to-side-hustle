@@ -70,7 +70,7 @@ export default {
     el.innerHTML = `
       <style>${CSS}</style>
       <div class="pin-tl label">Omfang</div>
-      <h2 class="tip fs-tip">Definer hele scopet<br><em>før</em> du starter.</h2>
+      <h2 class="tip fs-tip">Beskriv hele omfanget<br><em>før</em> du starter.</h2>
       <div class="revs fs-revs"></div>`;
     const svg = D.stage(el);
     glow(svg, { cx: 1060, cy: 560 });

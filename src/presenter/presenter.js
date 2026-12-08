@@ -11,7 +11,7 @@ export function start(defs) {
   const app = document.getElementById('app');
   app.innerHTML = `
     <header>
-      <div class="pos"><b class="cur">–</b><span>/ ${defs.length}</span><em class="stp"></em><span class="sprog" title="How far the current step has played"><i></i></span><span class="sready"></span></div>
+      <div class="pos"><b class="cur">–</b><span>/ ${defs.length}</span><em class="stp"></em><span class="sprog" title="Hvor langt steget har kommet"><i></i></span><span class="sready"></span></div>
       <div class="title"></div>
       <div class="status"></div>
       <span class="zoom-btns"><button data-z="overview" title="Zoom ut: hele foredraget (Z / O)">Zoom ut</button></span>
@@ -23,7 +23,7 @@ export function start(defs) {
       <button class="pause-btn phone-btn" title="Styr foredraget fra telefonen: skann koden"><i class="ph-dot"></i>Telefon</button>
  <button class="pause-btn room-btn" title="Salen: alle som er med, hvem som er våkne, gi nytt navn, fjern, spotlight">Salen <b class="room-count">0</b></button>
       <button class="pause-btn sync-btn" title="Oppdater telefonene (U): de lastes på nytt og viser det dette steget skal vise">Oppdater telefoner</button>
-      <button class="timer" title="Click to start/pause, double-click to reset">00:00</button>
+      <button class="timer" title="Klikk for å starte eller stoppe, dobbeltklikk for å nullstille">00:00</button>
       <div class="clock"></div>
     </header>
     <main>
@@ -116,7 +116,7 @@ export function start(defs) {
       const st = p.vis ? 'awake' : p.on ? 'sleep' : 'off';
       const name = editing === p.id
         ? `<span class="rp-who"><input class="rp-in" maxlength="18" value="${escH(p.name)}"><button data-a="save">Lagre</button><button data-a="cancel">Avbryt</button></span>`
-        : `<span class="rp-who"><span class="rp-name">${escH(p.name || 'Gjest')}</span>${p.made ? '<em>laget navn</em>' : ''}${p.lock ? '<em>endret</em>' : ''}${p.away ? '<em class="rp-away">på nett</em>' : ''}</span>`;
+        : `<span class="rp-who"><span class="rp-name">${escH(p.name || 'Gjest')}</span>${p.made ? '<em>tilfeldig navn</em>' : ''}${p.lock ? '<em>endret</em>' : ''}${p.away ? '<em class="rp-away">på nett</em>' : ''}</span>`;
       return `<div class="rp-row" data-id="${p.id}"><i class="rp-dot ${st}" title="${{ awake: 'Våken', sleep: 'Tilkoblet, i bakgrunnen', off: 'Ikke tilkoblet' }[st]}"></i><span class="rp-n">${p.n}</span>${name}
         <span class="rp-acts">${editing === p.id ? '' : `<button data-a="away" title="${p.away ? 'Følger på nett: ingen premier, ikke valgt til fjernkontrollen eller SMS-en' : 'I salen'}">${p.away ? 'På nett' : 'I salen'}</button><button data-a="spot" ${p.on ? '' : 'disabled'}>Spotlight</button><button data-a="rename">Nytt navn</button><button data-a="remove" class="${arming === p.id ? 'arm' : ''}">${arming === p.id ? 'Sikker?' : 'Fjern'}</button>`}</span></div>`;
     }).join('') : '<p class="rp-empty">Ingen har blitt med ennå. Telefonene dukker opp her når de blir med på ved.atladeus.com.</p>';
@@ -254,7 +254,7 @@ export function start(defs) {
     $('.cur').textContent = index + 1;
     $('.stp').textContent = stepsOf(index) > 1 ? `step ${step + 1}/${stepsOf(index)}` : '';
     $('.title').textContent = def.title ?? def.id;
-    $('.status').textContent = state.black ? 'BLACKED OUT' : '';
+    $('.status').textContent = state.black ? 'SVART SKJERM' : '';
     document.body.classList.toggle('black', !!state.black);
 
     setHash(fNow, def.id, step);

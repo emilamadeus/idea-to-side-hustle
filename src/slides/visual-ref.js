@@ -36,9 +36,9 @@ const THEMES = {
     btn: { fill: '#ff7a00', edge: '#ffe14a', text: 'BESTILL', ink: '#ffffff' },
   },
   skog: {
-    prompt: 'Lag forsiden. Mørk grønn bakgrunn, som en skog om natten. Grantrær og en måne til høyre. Stor overskrift «Fra skogen, til døra di.» til venstre, en linje om levering hver 14. dag, og en avrundet lysegrønn knapp: Bestill.',
+    prompt: 'Lag forsiden. Mørk grønn bakgrunn, som en skog om natten. Grantrær og en måne til høyre. Stor overskrift «Fra skogen til døra di.» til venstre, en linje om levering hver 14. dag, og en avrundet lysegrønn knapp: Bestill.',
     req: ['Mørk grønn bakgrunn', 'Grantrær og måne til høyre', 'Stor overskrift til venstre', 'Lysegrønn knapp: Bestill'],
-    bg: '#1f5a2a', head: ['Fra skogen, til døra di.', 'Levering hver 14. dag!'], headFill: '#eaffd8',
+    bg: '#1f5a2a', head: ['Fra skogen til døra di.', 'Levering hver 14. dag!'], headFill: '#eaffd8',
     btn: { fill: '#7ed321', edge: '#ffffff', text: 'BESTILL', ink: '#ffffff' },
   },
   nordisk: {

@@ -41,7 +41,7 @@ export default {
   pocket: true, // its tip goes to the phones' list (see deck.js)
   thumbStep: 1,
   notes: [
-    'Den skal gjøre siden lik referansen. Den leser koden og sier at den matcher. Den har aldri sett siden.',
+    'Den skal gjøre siden lik referansen. Den leser koden og sier at den stemmer. Den har aldri sett siden.',
     'Be den ta skjermbilde selv, sammenligne og rette. Runde for runde. Den ser til og med feilen den lagde selv.',
   ],
 

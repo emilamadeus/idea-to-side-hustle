@@ -36,7 +36,7 @@ export default {
   title: 'Global CLAUDE.md',
   steps: 3,
   notes: [
-    'Ny session i home-app-backend. «Sjekk GA.» Den vet ikke hva GA er, leter, og svarer langt. Du retter den. Og det samme igjen i neste session.',
+    'Ny session i home-app-backend. «Sjekk GA.» Den vet ikke hva GA er, leter, og svarer langt. Du retter på den. Og det samme igjen i neste session.',
     'Én fil i hjemmemappa: hvordan du vil ha svar, vanene dine, og kartet over prosjektene. Samme spørsmål: rett repo, kort svar, og den sier hva som ikke er testet.',
     'Den leses først i hver session, i alle prosjekter. Prosjektets egen CLAUDE.md kommer i tillegg.',
   ],
@@ -141,7 +141,7 @@ export default {
         s.tool(tl, 'Leser', '~/.claude/CLAUDE.md', 'svar · vaner · 4 prosjekter', 1.5, { tone: '#ffd23f' });
         s.user(tl, 'Kameravarsler kommer ikke fram. Sjekk GA.', 2.3);
         s.tool(tl, 'Bash', 'tail ~/dev/backend-gateway-api/logs/push.log', '403 Forbidden · siden 14:02', 3.0);
-        s.say(tl, 'GA avviser varslene: tokenet fra HLA utløper etter 15 min. Retting i auth.ts:88. Ikke testet.', 3.7);
+        s.say(tl, 'GA avviser varslene: tokenet fra HLA utløper etter 15 min. Fiks i auth.ts:88. Ikke testet.', 3.7);
         s.state(tl, 'done', 4.2);
         P.app = app; P.s = s;
         ctx.focus(tl, [P.file, app.root, P.link, P.att.g], 0.4);

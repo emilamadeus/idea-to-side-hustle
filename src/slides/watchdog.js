@@ -53,7 +53,7 @@ export default {
     'To sessions venter på hverandre. Master bryter låsen.',
     'En session har stoppet uten å si fra. Den får beskjed om å fortsette.',
     'RAM-lås: testene får ikke kjøre, ferdige sessions holder fortsatt dev-servere. Master stopper dem.',
-    'Context fylles. Auto-compact ved 400k i stedet for ny session.',
+    'Konteksten fylles. Auto-compact ved 400k i stedet for ny session.',
     'Hjelperen ble ferdig uten å si fra. Master sier fra til leaden.',
     'Morgen. Alt er ferdig.',
   ],

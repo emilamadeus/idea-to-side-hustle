@@ -247,7 +247,7 @@ function ask() {
 function asked(m) {
   if (!el) return;
   const msg = $('.lb-ask-msg', el);
-  if (m.type === 'question-ok') { msg.style.color = ''; msg.textContent = 'Sendt. Svares på til slutt. Du kan sende flere.'; window.vedPop?.(msg); window.vedBurst?.($('.lb-ask-open', el), { n: 16, coins: 2, spread: .8 }); navigator.vibrate?.(20); return; }
+  if (m.type === 'question-ok') { msg.style.color = ''; msg.textContent = 'Sendt. Jeg svarer til slutt. Du kan sende flere.'; window.vedPop?.(msg); window.vedBurst?.($('.lb-ask-open', el), { n: 16, coins: 2, spread: .8 }); navigator.vibrate?.(20); return; }
   msg.style.color = '#ff9cb8'; window.vedPop?.(msg, { bump: true });
   msg.textContent = m.why === 'slow' ? 'Vent et par sekunder, og send igjen.' : 'Det spørsmålet kom ikke med. Prøv å skrive det om.';
   $('.lb-ask-form textarea', el).value = ask.last || ''; $('.lb-ask-form', el).hidden = false; $('.lb-ask-open', el).hidden = true;

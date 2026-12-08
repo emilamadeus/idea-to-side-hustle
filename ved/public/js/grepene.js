@@ -91,7 +91,7 @@ function card(t) {
   const mine = kveld?.pick && kveld.pick === t.tip;
   return `<article class="card" id="${t.id}">
     ${mine ? '<span class="mine">Du valgte denne</span>' : ''}
-    <button class="shot" type="button" data-slide="${t.slide}" aria-label="Se sliden fra foredraget">
+    <button class="shot" type="button" data-slide="${t.slide}" aria-label="Se lysbildet fra foredraget">
       <img src="/deck/thumbs/${t.slide}.jpg" alt="" loading="lazy" decoding="async">
       <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}Se sliden</span>
     </button>
@@ -133,7 +133,7 @@ async function copy(btn) {
   if (!ok) { toast('Hold fingeren på teksten for å kopiere'); return; }
   vibrate(12);
   btn.classList.add('done'); btn.querySelector('span').textContent = 'Kopiert';
-  toast(t.prompt.includes('[') ? 'Kopiert. Fyll inn det i klammene.' : 'Kopiert');
+  toast(t.prompt.includes('[') ? 'Kopiert. Fyll inn det som står i klammer.' : 'Kopiert');
   clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = 'Kopier'; }, 2200);
 }
 

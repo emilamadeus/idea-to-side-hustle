@@ -40,7 +40,7 @@ const YOU = { x: 300, neck: 520 };
 
 export default {
   id: 'know-a-guy',
-  title: 'Jeg kjenner en',
+  title: 'Jeg kjenner en som kan det',
   steps: 3,
   notes: [
     'Før: jeg kjente backend. Resten var tåke.',

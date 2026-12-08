@@ -107,7 +107,7 @@ export default {
     // wish list; app.atladeus.com (step 2) refuses to be framed. Each closes when the talk moves on.
     const PHONE = {
       0: { url: import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/', title: 'Gå rundt i huset' },
-      1: { url: 'https://wish.atladeus.com/', title: 'Prøv ønskelisten' },
+      1: { url: 'https://wish.atladeus.com/', title: 'Prøv ønskelista' },
     };
     let shown = null;
     const deckStep = () => (ctx.deck?.current?.ctx === ctx ? ctx.deck.step : -1);

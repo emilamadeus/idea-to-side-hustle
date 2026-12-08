@@ -174,7 +174,7 @@ export default {
         tl.fromTo(rails, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.4);
         P.chat = chatPhone(svg, 80, 262, 440, 300, { app: 'Claude', size: 18 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.5);
-        P.chat.user(tl, 'Følg med på gateway-buildene. Si fra hva vi kan bygge.', 0.9);
+        P.chat.user(tl, 'Følg med på gateway-buildene. Si hva vi kan bygge.', 0.9);
         const t = P.chat.think(tl, 1.6, 1.0);
         P.chat.reply(tl, 'Ok.', t);
         P.logs = D.g(svg);

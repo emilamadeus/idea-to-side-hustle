@@ -326,12 +326,12 @@ export default {
         const a = P.ph.app;
         tl.to([...a.children].slice(5), { opacity: 0, duration: 0.3 }, 0.3);
         const ph = D.g(a);
-        const head = D.text(ph, PX + 26, PY + 100, 'Varsel-feil', 'ph2', { style: 'font: 800 22px var(--font-display); fill: #f3e9da' });
+        const head = D.text(ph, PX + 26, PY + 100, 'Varselfeil', 'ph2', { style: 'font: 800 22px var(--font-display); fill: #f3e9da' });
         D.p(ph, rr(PX + 18, PY + 130, 110, 28, [14, 14, 14, 14]), '', { style: 'fill: #22303a; stroke: #6fa8c8', 'stroke-width': 2 });
         D.text(ph, PX + 73, PY + 149, 'i skyen', 'pc', { 'text-anchor': 'middle', ...mono(700, 14, '#9fd3ff') });
         const bub = D.g(ph);
         D.p(bub, rr(PX + 54, PY + 176, PW - 72, 60, [16, 16, 4, 16]), '', { style: 'fill: #3a2d22' });
-        ['Fiks varsel-feilen', 'og commit.'].forEach((l, k) => D.text(bub, PX + 68, PY + 200 + k * 22, l, 'pu2', { style: 'font: 400 16px var(--font-display); fill: #f3e9da' }));
+        ['Fiks varselfeilen', 'og commit.'].forEach((l, k) => D.text(bub, PX + 68, PY + 200 + k * 22, l, 'pu2', { style: 'font: 400 16px var(--font-display); fill: #f3e9da' }));
         tl.to(a.children[1], { opacity: 0, duration: 0.2 }, 0.3);
         tl.fromTo([head, ...[...ph.children].slice(1, 3)], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.5);
         tl.fromTo(bub, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, 0.8);
@@ -388,7 +388,7 @@ export default {
         const newC = D.g(gh, { opacity: 0 });
         D.p(newC, rr(1224, 486, 96, 26, [13, 13, 13, 13]), '', { style: 'fill: #238636' });
         D.text(newC, 1272, 504, 'a3f9c12', 'gn', { 'text-anchor': 'middle', style: 'font: 700 14px var(--font-mono); fill: #fff' });
-        D.text(newC, 1224, 536, 'Fiks varsel-feilen', 'gt', { style: 'font: 700 17px var(--font-display); fill: #f3e9da' });
+        D.text(newC, 1224, 536, 'Fiks varselfeilen', 'gt', { style: 'font: 700 17px var(--font-display); fill: #f3e9da' });
         D.text(newC, 1224, 564, '✓ 41 tester bestått', 'gc', mono(700, 15, OK));
         tl.fromTo(gh, { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: 0.4 }, 1.9);
         // inside the cloud: Claude at work
@@ -450,7 +450,7 @@ export default {
         tl.call(() => { P.ph.time.textContent = '18:32'; }, null, WAKE - 0.1);
         tl.set(P.ph.lock, { opacity: 1 }, WAKE - 0.1);
         tl.to(off, { opacity: 0, duration: 0.3 }, WAKE - 0.1);
-        const nb = notif(P.ph.g, PY + 214, 'Varsel-feil er fikset', 'Committet a3f9c12 til main.');
+        const nb = notif(P.ph.g, PY + 214, 'Varselfeilen er fikset', 'Committet a3f9c12 til main.');
         tl.fromTo(nb, { opacity: 0, y: -60, scale: 0.92, svgOrigin: `${PX + PW / 2} ${PY + 214}` }, { opacity: 1, y: 0, scale: 1, svgOrigin: `${PX + PW / 2} ${PY + 214}`, duration: 0.6, ease: 'back.out(2.2)' }, WAKE + 0.1);
         boom(tl, svg, PX + PW / 2, PY + 270, WAKE + 0.4, { n: 18, spread: 200, coins: 2 });
         tl.to(P.ph.g, { x: 2, duration: 0.04, repeat: 9, yoyo: true }, WAKE + 0.15);

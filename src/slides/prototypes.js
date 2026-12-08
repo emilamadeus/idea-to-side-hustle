@@ -51,7 +51,7 @@ export default {
   title: 'Prototyper',
   steps: 4,
   notes: [
-    'Fire ekte forslag til nettsiden for ved-abonnementet, i stedet for et møte om ett.',
+    'Fire ekte forslag til nettsiden for vedabonnementet, i stedet for et møte om ett.',
     'Skog, Nordisk enkel, Rask levering, Varm peis.',
     'Nå velger dere. Stem på telefonen: den som vinner, blir den ekte siden. (S: rett til utslagsrunde for alle fire.)',
     'Stengt. Uavgjort gir utslagsrunde: hogg i 15 sekunder. Så kastes resten.',
@@ -345,7 +345,7 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         P.chat = chatPhone(svg, 80, 262, 440, 300, { app: 'Claude', size: 18 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.3);
-        P.chat.user(tl, 'Lag fire forslag til nettsiden for ved-abonnementet. Ekte, som jeg kan klikke i.', 0.8);
+        P.chat.user(tl, 'Lag fire forslag til nettsiden for vedabonnementet. Ekte, som jeg kan klikke i.', 0.8);
         const t = P.chat.think(tl, 1.6, 1.4);
         P.chat.reply(tl, 'Fire forslag klare.', t);
         P.cards = DIRS.map((d) => { const c = card(svg, d); gsap.set(c, { x: 620, y: 160, opacity: 0 }); return c; });

@@ -22,7 +22,7 @@ export const TIPS = [
     when: 'Når jobben går over flere dager eller flere sessions.',
     prompt: 'Keep a spec in docs/spec.html: every task with an id ([PROJECT]-1, -2 …), its status, what it is waiting for and why. Update it whenever something changes.',
     how: 'Gi hver oppgave en prompt-knapp med full id og sti: «Check the status of VED-V3 in ~/dev/ved/docs/spec.html and continue from there.»' },
-  { id: 'full-scope', slide: 'full-scope', stage: 'Plan', tip: 'Definer hele scopet før du starter',
+  { id: 'full-scope', slide: 'full-scope', stage: 'Plan', tip: 'Beskriv hele omfanget før du starter',
     when: 'Når kravene henger sammen og ett kan velte et annet.',
     prompt: 'This is everything it has to do: [list]. Plan the whole solution before you build anything.',
     how: 'Kravene som kommer etterpå, blir lappet på. Kravene du gir først, blir bygget inn.' },
@@ -33,7 +33,7 @@ export const TIPS = [
   { id: 'planning', slide: 'planning', stage: 'Plan', tip: 'La agenten legge planen',
     when: 'Når du har en bunke oppgaver som må bygges i riktig rekkefølge.',
     prompt: 'Planning only, don\'t build anything yet. This has to work: [list]. Work out the order yourself, and only ask me about things I have to decide.',
-    how: 'Kjør i auto-modus og si i ord at det bare er planlegging.' },
+    how: 'Kjør i auto mode og skriv at det bare er planlegging.' },
   { id: 'md-files', slide: 'md-files', stage: 'Plan', tip: 'Del opp instruksjonsfilene',
     when: 'Når CLAUDE.md har blitt lang, eller nye sessions starter fra null.',
     prompt: 'Turn CLAUDE.md into a short index and move the rest into separate files in docs/. Update STATUS when you finish a task.',
@@ -109,7 +109,7 @@ export const TIPS = [
   { id: 'remote', slide: 'remote', stage: 'Arbeidsflyt', tip: 'Varsel når sessionen trenger deg',
     when: 'Når du går fra maskinen.',
     prompt: null,
-    how: 'Slå på varsler i Claude-appen, og svar fra telefonen. Er maskinen av, start en cloud-session.' },
+    how: 'Slå på varsler i Claude-appen, og svar fra telefonen. Er maskinen av, start en cloud session.' },
   { id: 'gateway', slide: 'gateway', stage: 'Arbeidsflyt', tip: 'La agenten følge andre team',
     when: 'Når du venter på noe et annet team lager.',
     prompt: 'Keep track of [the team\'s] builds. Tell me what we can build now, and what is still blocked.',
@@ -118,7 +118,7 @@ export const TIPS = [
   { id: 'asset-loop', slide: 'asset-loop', stage: 'Bak kulissene', tip: 'Claude og ChatGPT via én fil',
     when: 'Når to verktøy skal jobbe sammen uten deg i midten.',
     prompt: 'Write your requests in [file].md: what you need, where it should go, and the status. Pick up whatever is finished.',
-    how: 'Den andre siden leser den samme filen, leverer og markerer bestillingen ferdig.' },
+    how: 'Den andre siden leser den samme filen, leverer og merker bestillingen som ferdig.' },
 ];
 
 export const STAGES_ORDER = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering', 'Arbeidsflyt', 'Bak kulissene'];

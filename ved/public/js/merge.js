@@ -405,7 +405,7 @@ function round(m) {
   }
   M.mine = null;
   head(chipFor(m));
-  if (m.bye === meId) { set(info('Du står over.', 'Oddetall på banen. Du er videre til neste runde.')); return; }
+  if (m.bye === meId) { set(info('Du står over.', 'Det gikk ikke opp i par, så du går rett videre.')); return; }
   // out, or joined too late: watch the TV
   set(M.out ? info('Du er ute.', 'Se resten av turneringen på TV-en.') : info('Turneringen er i gang.', 'Se kampene på TV-en. Du er med i neste.'), M.out ? 'lose' : '');
 }
@@ -434,7 +434,7 @@ function result(m) {
   };
   const st = (mineSide) => (draw ? 'draw' : (won === mineSide ? 'win' : 'lose'));
   const out = done && !won && !draw;
-  const h = draw ? 'Uavgjort.' : won ? (done ? (m.final ? 'Du vant finalen.' : 'Du er videre.') : 'Du tok den.') : (done ? 'Du er ute.' : 'Den tok de.');
+  const h = draw ? 'Uavgjort.' : won ? (done ? (m.final ? 'Du vant finalen.' : 'Du er videre.') : 'Du tok den.') : (done ? 'Du er ute.' : 'De tok den.');
   const p = draw ? 'Begge valgte det samme. Nytt valg om et øyeblikk.' : won ? `${NAME[mine]} slår ${NAME[theirs]}.` : `${NAME[theirs]} slår ${NAME[mine]}.`;
   const hcls = won && !draw ? 'mc-gold' : draw ? 'mc-tie-h' : '';
   set(`<div class="mc-center"><div class="mc-duel">${side(mine, 'Du', true, st(true))}<span class="mc-vsx">MOT</span>${side(theirs, opp, false, st(false))}<i class="mc-bang"></i>${out ? '<span class="mc-ute">UTE</span>' : ''}</div>

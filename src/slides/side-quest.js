@@ -67,9 +67,9 @@ export default {
   helpAt: 'top', // the bottom edge is the developer portrait and the deadline
   notes: [
     'Spillet. Tre måneder. Ved 40 % stopper det: jeg trenger 50 ødeleggbare assets, og de finnes ikke.',
-    'Så jeg lager en pipeline for det. Lanseringen flytter seg.',
+    'Så jeg lager en pipeline for det. Lanseringen skyves ut.',
     'Asset-pipelinen stopper ved 20 %: den trenger 20 teksturer. Teksturer er dyre.',
-    'Ny pipeline. Lanseringen flytter seg igjen.',
+    'Ny pipeline. Lanseringen skyves ut igjen.',
     'Jeg trengte 20 teksturer.',
     'Jeg trengte 50 assets. Den ble et produkt på Fab.',
     'Tilbake til spillet. 80 %. Og der står det.',

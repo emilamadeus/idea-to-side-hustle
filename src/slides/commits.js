@@ -8,7 +8,7 @@ import { glow, lit, burst } from '../engine/juice.js';
   turn you go one step back instead of untangling it. The firewood subscription, drawn as a
   game: the truck drives a road that is built one piece per feature, and every commit is a
   checkpoint banner over the road.
-    0. "Commit etter hvert ferdige steg." Bydeler, Kunder, Abonnement: a piece of road each, a
+    0. "Commit etter hvert ferdig steg." Bydeler, Kunder, Abonnement: a piece of road each, a
        checkpoint each; the truck drives on. The tests are green.
     1. "Lag pause-funksjonen." Done, committed, a new checkpoint, but the road cracks backwards
        into Abonnement and the truck sinks: two tests red.
@@ -35,7 +35,7 @@ export default {
   title: 'Commit etter hvert steg',
   steps: 3,
   notes: [
-    'Be om en commit etter hvert ferdige steg. Hver blir et lagringspunkt.',
+    'Be om en commit etter hvert ferdig steg. Hver blir et lagringspunkt.',
     'Pause-funksjonen er ferdig, men den har endret hvordan leveringsdagene regnes ut. To tester røde.',
     'Ett steg tilbake, i stedet for å rydde opp. Så pause på nytt, uten å røre leveringsdagene.',
   ],
@@ -149,7 +149,7 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         P.chat = chatPhone(svg, 80, 262, 440, 520, { app: 'Claude', size: 18 });
         tl.fromTo(P.chat.root, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5 }, 0.3);
-        P.chat.user(tl, 'Commit etter hvert ferdige steg.', 0.8);
+        P.chat.user(tl, 'Commit etter hvert ferdig steg.', 0.8);
         const t = P.chat.think(tl, 1.3, 0.8);
         P.chat.reply(tl, 'Ok.', t);
         // one piece of road and one checkpoint per finished feature; the truck drives on
