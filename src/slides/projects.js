@@ -100,6 +100,8 @@ export default {
         P.url.textContent = site.url;
         // a site that refuses to be framed gets a big button instead
         if (site.noFrame) frame.removeAttribute('src'); else frame.setAttribute('src', `https://${site.url}`);
+        // arcade is heavy and its room code comes once it has loaded: start it, hidden, a step early
+        if (i === 2 && !wide.getAttribute('src')) wide.setAttribute('src', 'https://arcade.atladeus.com');
         link.setAttribute('href', `https://${site.url}`);
         big.setAttribute('href', `https://${site.url}`);
       }, null, 0.3);
@@ -133,7 +135,7 @@ export default {
       P.dots.forEach((d, k) => tl.to(d, { attr: { cx: BW.x + 24 + k * 22, cy: BW.y + 20 }, ...g }, 0.3));
       tl.to(P.bar, { attr: { x: BW.x + 110, y: BW.y + 7 }, ...g }, 0.3);
       tl.to(P.url, { attr: { x: BW.x + 128, y: BW.y + 26 }, ...g }, 0.3);
-      tl.call(() => { P.url.textContent = site.url; wide.setAttribute('src', `https://${site.url}`); link.setAttribute('href', `https://${site.url}`); }, null, 0.4);
+      tl.call(() => { P.url.textContent = site.url; if (!wide.getAttribute('src')) wide.setAttribute('src', `https://${site.url}`); link.setAttribute('href', `https://${site.url}`); }, null, 0.4);
       tl.fromTo(wide, { opacity: 0, clipPath: 'inset(0 0 100% 0 round 8px)' }, { opacity: 1, clipPath: 'inset(0 0 0% 0 round 8px)', pointerEvents: 'auto', duration: 0.7, ease: 'power3.out', clearProps: 'clipPath' }, 1.05);
       const card = paperCard(svg, 80, 240, 290, site.url.toUpperCase(), site.rows, { size: 20, lineGap: 12 });
       tl.fromTo(card, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.6, ease: 'back.out(1.7)' }, 1.0);
@@ -146,25 +148,48 @@ export default {
     const s = D.stepper(ctx, { reset, play });
     // on the phones, the site the TV is showing, to try for themselves: step 0 the shared house
     // (VITE_HOME_TOUR in .env.local, so the share link stays out of the public repo), step 1 the
-    // wish list; app.atladeus.com (step 2) refuses to be framed; step 3 arcade, whose phone view is its
-    // join page (the code is on the TV, in the big frame). Each closes when the talk moves on.
+    // wish list; app.atladeus.com (step 2) refuses to be framed; step 3 arcade, straight into the room
+    // the big frame holds: arcade posts its code to this page ({ type: 'arcade-room', code, join }) on
+    // every claim (load, a redraw, a reconnect, a new room), and answers { type: 'arcade-room?' }.
+    // arcade loads hidden from step 2, so the code is usually here already; the phones wait up to 8 s for it; without one they get arcade's join page (type the code
+    // from the TV), and a code that comes later moves them into the room.
+    // Each closes when the talk moves on.
     const PHONE = {
       0: { url: import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/', title: 'Gå rundt i huset' },
       1: { url: 'https://wish.atladeus.com/', title: 'Prøv ønskelista' },
       3: { url: 'https://arcade.atladeus.com/', title: 'Bli med i arcade' },
     };
-    let shown = null;
+    const ARCADE = 'https://arcade.atladeus.com';
+    const onArcade = (e) => {
+      if (e.origin !== ARCADE || e.source !== wide.contentWindow || e.data?.type !== 'arcade-room') return;
+      const code = String(e.data.code || '');
+      if (!/^[A-Z]{4}$/.test(code)) return;
+      PHONE[3] = { ...PHONE[3], url: `${ARCADE}/${code}` };
+      arcadeCode = code;
+      // the phones are on (or waiting for) arcade: into the room, also when it changes mid-talk
+      if (deckStep() === 3 && !ctx.deck?.instant) phoneFor(3);
+    };
+    window.addEventListener('message', onArcade);
+    // in case the code went out before this page listened: ask
+    wide.addEventListener('load', () => { try { wide.contentWindow?.postMessage({ type: 'arcade-room?' }, ARCADE); } catch {} });
+    let shown = null, sentUrl = '', arcadeCode = '', waitT = 0;
     const deckStep = () => (ctx.deck?.current?.ctx === ctx ? ctx.deck.step : -1);
-    const phoneFor = (n) => {
-      if (shown === n) return;
-      if (PHONE[n]) { shown = n; relaySend({ type: 'frame', ...PHONE[n] }); }
+    const phoneFor = (n, force) => {
+      clearTimeout(waitT);
+      if (n === 3 && !arcadeCode && !force) {
+        if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); }
+        waitT = setTimeout(() => { if (deckStep() === 3) phoneFor(3, true); }, 8000);
+        return;
+      }
+      if (shown === n && sentUrl === PHONE[n]?.url) return;
+      if (PHONE[n]) { shown = n; sentUrl = PHONE[n].url; relaySend({ type: 'frame', ...PHONE[n] }); }
       else if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); }
     };
     return {
       ...s,
       enter(o) { s.enter(o); if (!ctx.deck?.instant && !ctx.preview) gsap.delayedCall(1.2, () => { const n = deckStep(); if (n >= 0) phoneFor(n); }); },
       step(n, dir) { s.step(n, dir); if (!ctx.deck?.instant) phoneFor(n); },
-      dispose() { frame.removeAttribute('src'); wide.removeAttribute('src'); if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); } },
+      dispose() { clearTimeout(waitT); window.removeEventListener('message', onArcade); frame.removeAttribute('src'); wide.removeAttribute('src'); if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); } },
     };
   },
 };
