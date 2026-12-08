@@ -29,10 +29,10 @@ const SITES = [
   { bar: 'Huset', url: 'home.atladeus.com', rows: ['Plantegning inn,', '3D-hjem ut. Gå rundt', 'i det i førsteperson.'] },
   { bar: 'Ønskelista', url: 'wish.atladeus.com', rows: ['Ønskeliste for jul:', 'dine ønsker og gavene', 'du planlegger.'] },
   { bar: 'Smarthjemmet', url: 'app.atladeus.com', noFrame: true, rows: ['Bygg hjemmet i 3D.', 'Styr de ekte enhetene', 'inni modellen.'] },
-  { url: 'arcade.atladeus.com', big: true, rows: ['Festspill på TV-en.', 'Alle spiller fra', 'telefonen sin.'] },
+  { url: 'arcade.atladeus.com', big: true },
 ];
-const BW = { x: 400, y: 140, w: 1120, h: 632 };          // the big window
-const BI = { x: 420, y: 170, w: 1080, h: 592 };          // its content
+const BW = { x: 80, y: 100, w: 1440, h: 675 };             // the big window
+const BI = { x: 92, y: 135, w: 1416, h: 628 };             // its content
 const WX = 600, WY = 150, WW = 880, WH = 520;
 const IX = 620, IY = 190, IW = 840, IH = 472;
 
@@ -45,7 +45,7 @@ export default {
     'home.atladeus.com: plantegning til 3D. Huset er på telefonene deres: gå rundt i det.',
     'wish.atladeus.com: ønskelista. Nå er det den dere har på telefonen.',
     'app.atladeus.com: smarthjem i 3D. Telefonene er ledige igjen.',
-    'arcade.atladeus.com: festspill på storskjerm. Telefonene har arcade nå: skriv koden fra TV-en og bli med.',
+    'arcade.atladeus.com: festspill på storskjerm. Telefonene er allerede i rommet på TV-en.',
   ],
 
   create(ctx) {
@@ -61,6 +61,7 @@ export default {
     const svg = D.stage(el);
     glow(svg, { cx: 1040, cy: 420 });
     const tip = ctx.$('.tip');
+    const head = [ctx.$('.pin-tl'), tip];
     const frame = ctx.$('.pj-site');
     const link = ctx.$('.pj-link');
     const big = ctx.$('.pj-big');
@@ -72,7 +73,7 @@ export default {
     const reset = () => {
       svg.innerHTML = ''; delete svg.__k; P = {};
       gsap.set([frame, link, big, wide], { opacity: 0, pointerEvents: 'none' }); gsap.set([frame, link], { pointerEvents: 'auto' });
-      gsap.set(link, { top: u(560) }); wide.removeAttribute('src');
+      gsap.set(link, { top: u(560) }); gsap.set(head, { autoAlpha: 1 }); wide.removeAttribute('src');
     };
 
     const play = (i, instant) => {
@@ -125,6 +126,7 @@ export default {
     // the last project: everything else gives way and the window grows to fill the sheet
     function bigFrame(tl, site) {
       tl.to([P.card, P.bars, link, big], { opacity: 0, duration: 0.25 }, 0);
+      tl.to(head, { autoAlpha: 0, duration: 0.25 }, 0);
       tl.to(frame, { opacity: 0, duration: 0.25 }, 0);
       tl.set(frame, { pointerEvents: 'none' }, 0.25);
       tl.call(() => frame.removeAttribute('src'), null, 0.3);
@@ -137,11 +139,6 @@ export default {
       tl.to(P.url, { attr: { x: BW.x + 128, y: BW.y + 26 }, ...g }, 0.3);
       tl.call(() => { P.url.textContent = site.url; if (!wide.getAttribute('src')) wide.setAttribute('src', `https://${site.url}`); link.setAttribute('href', `https://${site.url}`); }, null, 0.4);
       tl.fromTo(wide, { opacity: 0, clipPath: 'inset(0 0 100% 0 round 8px)' }, { opacity: 1, clipPath: 'inset(0 0 0% 0 round 8px)', pointerEvents: 'auto', duration: 0.7, ease: 'power3.out', clearProps: 'clipPath' }, 1.05);
-      const card = paperCard(svg, 80, 240, 290, site.url.toUpperCase(), site.rows, { size: 20, lineGap: 12 });
-      tl.fromTo(card, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.6, ease: 'back.out(1.7)' }, 1.0);
-      P.card = card;
-      tl.set(link, { top: u(430) }, 0.3);
-      tl.to(link, { opacity: 1, duration: 0.3 }, 1.2);
       return tl;
     }
 

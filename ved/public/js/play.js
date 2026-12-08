@@ -368,16 +368,18 @@ document.head.append(cssPick);
 // A live site from the speaker's projects, to try on the phone while the TV shows it. No close
 // button: the talk closes it (frame-end) when it moves on.
 function frameOpen(m) {
-  const c = open('frame', `<p class="pl-eye">Live · ${esc(new URL(m.url).hostname)}</p>
-    <h2>${esc(m.title || 'Prøv selv')}</h2>
+  const c = open('frame', `<div class="pl-fhead"><h2>${esc(m.title || 'Prøv selv')}</h2><p class="pl-eye">Live</p></div>
     <div class="pl-frame"><iframe src="${esc(m.url)}" allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; publickey-credentials-get *; publickey-credentials-create *" referrerpolicy="no-referrer"></iframe></div>`, m.title || 'Prøv selv');
   c.classList.add('frame');
 }
 const css4 = document.createElement('style');
 css4.textContent = `
-  .pl.frame { justify-content: flex-start; gap: 10px; }
-  .pl.frame h2 { font-size: clamp(24px, 7vw, 32px); }
-  .pl-frame { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; border: 2px solid rgba(255,190,120,.3); background: #0f0a07; }
+  .pl.frame { justify-content: flex-start; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
+  .pl-fhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px; min-width: 0; }
+  .pl.frame h2 { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pl-fhead .pl-eye { flex: none; font-size: 10px; letter-spacing: .16em; }
+  .pl-fhead .pl-eye::before { width: 14px; }
+  .pl-frame { position: relative; flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,190,120,.3); background: #0f0a07; }
   .pl-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 `;
 document.head.append(css4);
