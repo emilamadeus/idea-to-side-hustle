@@ -182,8 +182,10 @@ class Deck {
     if (this.step < this.stepsOf(this.index) - 1) this.go(this.index, this.step + 1);
     else if (this.index < this.defs.length - 1) {
       // into a divider: travel there through the map of the whole talk (audience window only)
+      // (rejoin opens part 2 before its divider, so the trip goes into rejoin, not out of it)
       const nd = this.defs[this.index + 1];
-      if (/^(kap|del)-/.test(nd.id) && !this.preview && !this.instant && this.zoom && !this.zoom.level && this.zoom.travel(this.index + 1)) return;
+      const into = nd.travel || (/^(kap|del)-/.test(nd.id) && !this.defs[this.index].travel);
+      if (into && !this.preview && !this.instant && this.zoom && !this.zoom.level && this.zoom.travel(this.index + 1)) return;
       this.go(this.index + 1, 0);
     }
   }

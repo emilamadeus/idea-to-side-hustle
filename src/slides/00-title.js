@@ -31,6 +31,7 @@ function makeTitle(o) {
   room: true, // the room takes part from their phones (a badge in the zoom-out)
   title: o.title,
   ...(o.part ? { part: o.part } : {}),
+  ...(o.travel ? { travel: true } : {}),
   steps: o.steps,
   notes: o.notes,
 
@@ -297,6 +298,7 @@ export const rejoin = makeTitle({
   mini: 'Del 2 · Slik jobber jeg med AI',
   where: 'Del 2 · Slik jobber jeg med AI',
   rejoin: true,
+  travel: true, // the trip through the map into part 2 lands here, not on the divider after it
   steps: 1,
   notes: ['Etter lunsj. Salen kommer tilbake, nye skanner koden. Neste klikk: Arbeidsflyt.'],
 });
