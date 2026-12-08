@@ -16,7 +16,8 @@ const boom = (tl, parent, x, y, at, o) => hush(burst(tl, parent, x, y, at, o));
     1. Røyk has a question. It asks its parent (a dot runs up the tree line), not you; the parent
        turns "venter på deg" and notifies you (a banner on the left).
     2. You answer in the parent; the answer runs down to Røyk. All three finish; the parent merges
-       them, runs the tests on the whole and marks the three PRs ready for review.
+       them, runs the tests on the whole, merges the three PRs and deploys. You only took the product
+       decision; no code review asked of you.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -37,7 +38,7 @@ export default {
   notes: [
     'Én prompt deler jobben i tre nested sessions. Hver får sin egen PR.',
     'Røyk lurer på noe. Den spør sessionen som startet den, og den varsler meg.',
-    'Jeg svarer der. Svaret går videre til Røyk. Når alle tre er ferdige, slår sessionen dem sammen, tester helheten og gjør PR-ene klare.',
+    'Jeg svarer der. Svaret går videre til Røyk. Når alle tre er ferdige, slår sessionen dem sammen, tester helheten, merger og deployer. Jeg tok bare produktvalget.',
   ],
 
   create(ctx) {
@@ -144,16 +145,17 @@ export default {
           const ring = D.el('circle', { cx: bx, cy: by, r: 12, style: 'fill: none; stroke: #8fe3a2', 'stroke-width': 4, opacity: 0, 'data-bg': '' }, svg);
           tl.fromTo(ring, { opacity: 1, attr: { r: 10 } }, { opacity: 0, attr: { r: 40 }, duration: 0.6, ease: 'power2.out', immediateRender: false }, at);
         });
-        // the parent brings the three together: merges them, runs the tests on the whole, readies the PRs
+        // the parent brings the three together: merges them, tests the whole, merges the PRs and deploys
         m.fadeOld(tl, 4.0);
         m.say(tl, 'Alle tre ferdige. Slår dem sammen.', 4.1);
         m.tool(tl, 'Bash', 'git merge sensor/vann sensor/royk sensor/dor', 'Ingen konflikter', 4.7, { tone: '#8fe3a2' });
         m.tool(tl, 'Bash', 'npm test', '✓ Alle grønne', 5.4, { tone: '#8fe3a2' });
-        m.tool(tl, 'Bash', 'gh pr ready', '3 PR-er klare til review', 6.1, { tone: '#8fe3a2' });
-        m.say(tl, '3 PR-er klare til review.', 6.8, { color: '#8fe3a2' });
-        m.state(tl, 'done', 6.8);
-        boom(tl, svg, AX + 125, rowMid(0), 6.9, { n: 30, spread: 300, coins: 4, ring: '#8fe3a2' });
-        tl.call(() => D.milestone(1), null, 6.9);
+        m.tool(tl, 'Bash', 'gh pr merge ×3', '3 PR-er merget til main', 6.1, { tone: '#8fe3a2' });
+        m.tool(tl, 'Bash', 'npm run deploy', 'Live', 6.8, { tone: '#8fe3a2' });
+        m.say(tl, 'Sensorene er live.', 7.5, { color: '#8fe3a2' });
+        m.state(tl, 'done', 7.5);
+        boom(tl, svg, AX + 125, rowMid(0), 7.6, { n: 30, spread: 300, coins: 4, ring: '#8fe3a2' });
+        tl.call(() => D.milestone(1), null, 7.6);
         ctx.dim(tl, () => ['vann', 'dor'].map((key) => app.sessions[key].row), 0);
         ctx.dim(tl, [], 2.6);
       }
