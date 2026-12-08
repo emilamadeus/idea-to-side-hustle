@@ -160,7 +160,7 @@ Point: being this productive with AI means you are always working. Notifications
 - Phone moment candidate: "When did you last approve something from an AI at an odd time?"
 
 ## Personal projects grow your skills [given]
-- Built: src/slides/know-a-guy.js (map) and src/slides/projects.js (live sites).
+- Built: src/slides/know-a-guy.js (map) and src/slides/projects.js (live sites; the last, arcade.atladeus.com, in a big frame that fills the sheet).
 Point: different projects teach you what exists. You become "I know a guy" for many areas, and it feeds ideas into regular work.
 - Storyboard [proposed]: a map under fog of war.
   1. Only "backend at work" is uncovered.

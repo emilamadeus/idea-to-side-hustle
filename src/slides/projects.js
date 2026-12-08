@@ -8,7 +8,9 @@ import { glow, lit, floor } from '../engine/juice.js';
 /*
   The speaker's own projects, live, one at a time. The browser window holds the real site
   (interactive on the TV). app.atladeus.com refuses framing (frame-ancestors 'none'), so it
-  gets a big button that opens it in a new tab.
+  gets a big button that opens it in a new tab. The last, arcade.atladeus.com (party games on
+  the big screen, played from phones), gets the big frame: the tip shrinks, the card and the
+  bars give way, and the window grows to fill the sheet (the tip is already small by then).
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -16,13 +18,21 @@ import { glow, lit, floor } from '../engine/juice.js';
     link       x 80–540, y 560–610
     bars       x 80–540, y 646–766: the opening's fifteen projects, small; this site's bar lit (name left)
     window     x 600–1480, y 150–670 (16:9 content 840×472 at x 620, y 190)
+  The big frame (arcade):
+    tip        x 80–370, y 110–190 (the deck's small tip after step 1)
+    card       x 80–370, y 240–400 (narrow)
+    link       x 80–370, y 430–470
+    window     x 400–1520, y 140–772 (content 1080×592 at x 420, y 170)
 */
 
 const SITES = [
   { bar: 'Huset', url: 'home.atladeus.com', rows: ['Plantegning inn,', '3D-hjem ut. Gå rundt', 'i det i førsteperson.'] },
   { bar: 'Ønskelista', url: 'wish.atladeus.com', rows: ['Ønskeliste for jul:', 'dine ønsker og gavene', 'du planlegger.'] },
   { bar: 'Smarthjemmet', url: 'app.atladeus.com', noFrame: true, rows: ['Bygg hjemmet i 3D.', 'Styr de ekte enhetene', 'inni modellen.'] },
+  { url: 'arcade.atladeus.com', big: true, rows: ['Festspill på TV-en.', 'Alle spiller fra', 'telefonen sin.'] },
 ];
+const BW = { x: 400, y: 140, w: 1120, h: 632 };          // the big window
+const BI = { x: 420, y: 170, w: 1080, h: 592 };          // its content
 const WX = 600, WY = 150, WW = 880, WH = 520;
 const IX = 620, IY = 190, IW = 840, IH = 472;
 
@@ -30,11 +40,12 @@ export default {
   id: 'projects',
   room: true, // steps 0–1: every phone opens the site on the TV (a badge in the zoom-out)
   title: 'Prosjektene',
-  steps: 3,
+  steps: 4,
   notes: [
     'home.atladeus.com: plantegning til 3D. Huset er på telefonene deres: gå rundt i det.',
     'wish.atladeus.com: ønskelista. Nå er det den dere har på telefonen.',
     'app.atladeus.com: smarthjem i 3D. Telefonene er ledige igjen.',
+    'arcade.atladeus.com: festspill på storskjerm, alle spiller fra telefonen.',
   ],
 
   create(ctx) {
@@ -44,6 +55,7 @@ export default {
       <div class="pin-tl label">Sideprosjekter</div>
       <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.4)">Bygget med <em>AI</em>,<br>på kveldstid.</h2>
       <iframe class="pj-site" style="position:absolute;left:${u(IX)};top:${u(IY)};width:${u(IW)};height:${u(IH)};border:0;opacity:0;background:#16100b"></iframe>
+      <iframe class="pj-wide" style="position:absolute;left:${u(BI.x)};top:${u(BI.y)};width:${u(BI.w)};height:${u(BI.h)};border:0;opacity:0;pointer-events:none;background:#07060d;border-radius:${u(8)}"></iframe>
       <a class="pj-big" target="_blank" rel="noopener" style="position:absolute;left:${u(IX + IW / 2 - 200)};top:${u(IY + IH / 2 - 40)};width:${u(400)};height:${u(80)};display:flex;align-items:center;justify-content:center;border-radius:${u(40)};background:var(--accent);font:700 ${u(24)} var(--font-mono);color:#1a120c;text-decoration:none;opacity:0;pointer-events:none">Åpne app.atladeus.com ↗</a>
       <a class="pj-link" target="_blank" rel="noopener" style="position:absolute;left:${u(80)};top:${u(560)};font:700 ${u(20)} var(--font-mono);color:var(--accent-2);text-decoration:none;opacity:0">Åpne i ny fane ↗</a>`;
     const svg = D.stage(el);
@@ -52,11 +64,16 @@ export default {
     const frame = ctx.$('.pj-site');
     const link = ctx.$('.pj-link');
     const big = ctx.$('.pj-big');
+    const wide = ctx.$('.pj-wide');
     // DOM layers sit above the drawing so the drawn window frames them
-    [frame, link, big].forEach((n) => el.appendChild(n));
+    [frame, wide, link, big].forEach((n) => el.appendChild(n));
     let P = {};
 
-    const reset = () => { svg.innerHTML = ''; delete svg.__k; P = {}; gsap.set([frame, link, big], { opacity: 0, pointerEvents: 'none' }); gsap.set([frame, link], { pointerEvents: 'auto' }); };
+    const reset = () => {
+      svg.innerHTML = ''; delete svg.__k; P = {};
+      gsap.set([frame, link, big, wide], { opacity: 0, pointerEvents: 'none' }); gsap.set([frame, link], { pointerEvents: 'auto' });
+      gsap.set(link, { top: u(560) }); wide.removeAttribute('src');
+    };
 
     const play = (i, instant) => {
       const tl = gsap.timeline();
@@ -67,13 +84,15 @@ export default {
         tl.add(fx.rise(tip, { stagger: 0.015 }), 0);
         const win = D.g(svg, { 'data-unit': '' });
         floor(win, WX + WW / 2, WY + WH + 24, WW * 0.46);
-        D.el('rect', { x: WX, y: WY + 10, width: WW, height: WH, rx: 12, style: 'fill: #0c0806', 'data-bg': '' }, win);
-        D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: var(--deco); filter: drop-shadow(0 0 22px rgba(255,140,60,.18))`, 'stroke-width': 2.5, 'data-bg': '' }, win);
-        [0, 1, 2].forEach((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${lit(svg, ['#ff6f9c', '#ffd23f', '#8fe3a2'][k], { hi: 0.5, lo: 0.3 })}; stroke: #1a120c; stroke-width: 1.5` }, win));
-        D.el('rect', { x: WX + 110, y: WY + 7, width: 420, height: 26, rx: 13, style: 'fill: #16100b', 'data-bg': '' }, win);
+        P.floor = [...win.children];
+        P.drop = D.el('rect', { x: WX, y: WY + 10, width: WW, height: WH, rx: 12, style: 'fill: #0c0806', 'data-bg': '' }, win);
+        P.body = D.el('rect', { x: WX, y: WY, width: WW, height: WH, rx: 12, style: `fill: ${lit(svg, '#2a1f17', { hi: 0.12, lo: 0.3 })}; stroke: var(--deco); filter: drop-shadow(0 0 22px rgba(255,140,60,.18))`, 'stroke-width': 2.5, 'data-bg': '' }, win);
+        P.dots = [0, 1, 2].map((k) => D.el('circle', { cx: WX + 24 + k * 22, cy: WY + 20, r: 7, style: `fill: ${lit(svg, ['#ff6f9c', '#ffd23f', '#8fe3a2'][k], { hi: 0.5, lo: 0.3 })}; stroke: #1a120c; stroke-width: 1.5` }, win));
+        P.bar = D.el('rect', { x: WX + 110, y: WY + 7, width: 420, height: 26, rx: 13, style: 'fill: #16100b', 'data-bg': '' }, win);
         P.url = D.text(win, WX + 128, WY + 26, '', 'url', { style: 'font: 400 15px var(--font-mono); fill: var(--muted)' });
         tl.fromTo(win, { opacity: 0, y: 40, scale: 0.97, transformOrigin: '50% 50%' }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'back.out(1.5)' }, 0.3);
       }
+      if (site.big) return bigFrame(tl, site);
       // swap to this site
       if (P.card) { const old = P.card; tl.to(old, { scaleX: 0, transformOrigin: '50% 50%', duration: 0.25, ease: 'power2.in' }, 0); tl.set(old, { opacity: 0 }, 0.25); }
       tl.to(frame, { opacity: 0, duration: 0.25 }, 0);
@@ -101,6 +120,29 @@ export default {
       return tl;
     };
 
+    // the last project: everything else gives way and the window grows to fill the sheet
+    function bigFrame(tl, site) {
+      tl.to([P.card, P.bars, link, big], { opacity: 0, duration: 0.25 }, 0);
+      tl.to(frame, { opacity: 0, duration: 0.25 }, 0);
+      tl.set(frame, { pointerEvents: 'none' }, 0.25);
+      tl.call(() => frame.removeAttribute('src'), null, 0.3);
+      tl.to(P.floor, { opacity: 0, duration: 0.3 }, 0);
+      const g = { duration: 0.75, ease: 'power3.inOut' };
+      tl.to(P.drop, { attr: { x: BW.x, y: BW.y + 10, width: BW.w, height: BW.h }, ...g }, 0.3);
+      tl.to(P.body, { attr: { x: BW.x, y: BW.y, width: BW.w, height: BW.h }, ...g }, 0.3);
+      P.dots.forEach((d, k) => tl.to(d, { attr: { cx: BW.x + 24 + k * 22, cy: BW.y + 20 }, ...g }, 0.3));
+      tl.to(P.bar, { attr: { x: BW.x + 110, y: BW.y + 7 }, ...g }, 0.3);
+      tl.to(P.url, { attr: { x: BW.x + 128, y: BW.y + 26 }, ...g }, 0.3);
+      tl.call(() => { P.url.textContent = site.url; wide.setAttribute('src', `https://${site.url}`); link.setAttribute('href', `https://${site.url}`); }, null, 0.4);
+      tl.fromTo(wide, { opacity: 0, clipPath: 'inset(0 0 100% 0 round 8px)' }, { opacity: 1, clipPath: 'inset(0 0 0% 0 round 8px)', pointerEvents: 'auto', duration: 0.7, ease: 'power3.out', clearProps: 'clipPath' }, 1.05);
+      const card = paperCard(svg, 80, 240, 290, site.url.toUpperCase(), site.rows, { size: 20, lineGap: 12 });
+      tl.fromTo(card, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.6, ease: 'back.out(1.7)' }, 1.0);
+      P.card = card;
+      tl.set(link, { top: u(430) }, 0.3);
+      tl.to(link, { opacity: 1, duration: 0.3 }, 1.2);
+      return tl;
+    }
+
     const s = D.stepper(ctx, { reset, play });
     // on the phones, the site the TV is showing, to try for themselves: step 0 the shared house
     // (VITE_HOME_TOUR in .env.local, so the share link stays out of the public repo), step 1 the
@@ -120,7 +162,7 @@ export default {
       ...s,
       enter(o) { s.enter(o); if (!ctx.deck?.instant && !ctx.preview) gsap.delayedCall(1.2, () => { const n = deckStep(); if (n >= 0) phoneFor(n); }); },
       step(n, dir) { s.step(n, dir); if (!ctx.deck?.instant) phoneFor(n); },
-      dispose() { frame.removeAttribute('src'); if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); } },
+      dispose() { frame.removeAttribute('src'); wide.removeAttribute('src'); if (shown !== null) { shown = null; relaySend({ type: 'frame-end' }); } },
     };
   },
 };

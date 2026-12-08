@@ -145,6 +145,7 @@ export const HELP = {
     'Plantegning til 3D-hjem, rett i nettleseren.',
     'En vanlig webapp med innlogging og deling.',
     'Ekte smarthjem-enheter styrt fra 3D-modellen.',
+    'Festspill på storskjermen. Alle spiller fra telefonen.',
   ],
   'side-quest': [
     'Spillet trenger noe som ikke finnes.',
