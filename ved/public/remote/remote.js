@@ -12,14 +12,12 @@
   };
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // Android vibrates; iOS Safari has no vibrate, but toggling a native switch (iOS 18+) gives a system tap
-  const tick = (() => {
-    const l = document.createElement('label');
-    l.setAttribute('aria-hidden', 'true');
-    l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-    l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
-    document.body.append(l);
-    return l;
-  })();
+  const tick = { click() {
+    const l = document.createElement('label'), i = document.createElement('input');
+    l.ariaHidden = 'true'; l.style.display = 'none';
+    i.type = 'checkbox'; i.setAttribute('switch', '');
+    l.append(i); document.head.append(l); l.click(); l.remove();
+  } };
   const buzz = (p) => {
     try { if (navigator.vibrate) { navigator.vibrate(p); return; } } catch {}
     const n = Array.isArray(p) ? Math.ceil(p.length / 2) : 1;  // a pattern taps once per pulse
@@ -121,8 +119,11 @@
     lv.classList.toggle('on', liveOn);
     if (!liveOn || !S.st) return;
     const h = `#/${S.st.id}/${S.st.step}`;
-    if (!frame.getAttribute('src')) { frame.onload = () => frame.classList.add('on'); frame.src = `/deck/?view=preview${h}`; return; }
-    try { if (frame.contentWindow.location.hash !== h) frame.contentWindow.location.hash = h; } catch { frame.src = `/deck/?view=preview${h}`; }
+    // a fresh address every first load: Safari puts an iframe back at its old URL on reload, and a src that then
+    // differs only in the # is a hash change with no load event, so the frame would never be shown
+    const fresh = () => { frame.onload = () => frame.classList.add('on'); frame.src = `/deck/?view=preview&t=${Date.now()}${h}`; };
+    if (!frame.getAttribute('src')) { fresh(); return; }
+    try { if (frame.contentWindow.location.hash !== h) frame.contentWindow.location.hash = h; } catch { fresh(); }
   }
   lv.addEventListener('click', (e) => {
     e.stopPropagation();
