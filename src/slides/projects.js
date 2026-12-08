@@ -38,14 +38,14 @@ const IX = 620, IY = 190, IW = 840, IH = 472;
 
 export default {
   id: 'projects',
-  room: true, // steps 0–1: every phone opens the site on the TV (a badge in the zoom-out)
+  room: true, // steps 0, 1 and 3: every phone opens the site on the TV (a badge in the zoom-out)
   title: 'Prosjektene',
   steps: 4,
   notes: [
     'home.atladeus.com: plantegning til 3D. Huset er på telefonene deres: gå rundt i det.',
     'wish.atladeus.com: ønskelista. Nå er det den dere har på telefonen.',
     'app.atladeus.com: smarthjem i 3D. Telefonene er ledige igjen.',
-    'arcade.atladeus.com: festspill på storskjerm, alle spiller fra telefonen.',
+    'arcade.atladeus.com: festspill på storskjerm. Telefonene har arcade nå: skriv koden fra TV-en og bli med.',
   ],
 
   create(ctx) {
@@ -146,10 +146,12 @@ export default {
     const s = D.stepper(ctx, { reset, play });
     // on the phones, the site the TV is showing, to try for themselves: step 0 the shared house
     // (VITE_HOME_TOUR in .env.local, so the share link stays out of the public repo), step 1 the
-    // wish list; app.atladeus.com (step 2) refuses to be framed. Each closes when the talk moves on.
+    // wish list; app.atladeus.com (step 2) refuses to be framed; step 3 arcade, whose phone view is its
+    // join page (the code is on the TV, in the big frame). Each closes when the talk moves on.
     const PHONE = {
       0: { url: import.meta.env.VITE_HOME_TOUR || 'https://home.atladeus.com/', title: 'Gå rundt i huset' },
       1: { url: 'https://wish.atladeus.com/', title: 'Prøv ønskelista' },
+      3: { url: 'https://arcade.atladeus.com/', title: 'Bli med i arcade' },
     };
     let shown = null;
     const deckStep = () => (ctx.deck?.current?.ctx === ctx ? ctx.deck.step : -1);
