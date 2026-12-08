@@ -13,6 +13,9 @@ import { glow, lit, floor } from '../engine/juice.js';
     1. FORSØK 2 · NY SESSION: the file appears (svar, vaner, prosjekter); the session reads it first,
        then goes straight to backend-gateway-api and answers short, saying what isn't tested.
     2. Three more sessions in other projects: each one reads the same file first.
+    3. A correction becomes a rule: notifications says "Ferdig" without running the tests. "Legg det
+       inn i CLAUDE.md, så det ikke skjer igjen." A pulse runs back to the file and the rule writes
+       itself in under VANER (PROSJEKTER moves down a line).
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -34,11 +37,12 @@ const FILE = [
 export default {
   id: 'global-md',
   title: 'Global CLAUDE.md',
-  steps: 3,
+  steps: 4,
   notes: [
     'Ny session i home-app-backend. «Sjekk GA.» Den vet ikke hva GA er, leter, og svarer langt. Du retter på den. Og det samme igjen i neste session.',
     'Én fil i hjemmemappa: hvordan du vil ha svar, vanene dine, og kartet over prosjektene. Samme spørsmål: rett repo, kort svar, og den sier hva som ikke er testet.',
     'Den leses først i hver session, i alle prosjekter. Prosjektets egen CLAUDE.md kommer i tillegg.',
+    'Når du retter den: «Legg det inn i CLAUDE.md, så det ikke skjer igjen.» Da gjelder det i alle sessions etterpå.',
   ],
 
   create(ctx) {
@@ -165,6 +169,31 @@ export default {
           tl.fromTo(s.row, { scale: 1.08, svgOrigin: `${bx} ${by}` }, { scale: 1, svgOrigin: `${bx} ${by}`, duration: 0.5, ease: 'elastic.out(1, 0.45)', immediateRender: false }, at + 1.1);
         });
         ctx.dim(tl, [P.app.sessions.hla.row], 0.3);
+      }
+
+      if (i === 3) {
+        // a correction becomes a rule: written back into the global file, under VANER
+        const { app } = P, s = app.sessions.notif;
+        s.fadeOld(tl, 0.2);
+        s.state(tl, 'work', 0.2);
+        s.user(tl, 'Legg inn varsel for lavt batteri.', 0.3);
+        s.tool(tl, 'Edit', 'src/battery.ts', '+31', 0.9);
+        s.say(tl, 'Ferdig.', 1.5);
+        s.user(tl, 'Du kjørte ikke testene. Legg det inn i CLAUDE.md, så det ikke skjer igjen.', 2.3);
+        s.tool(tl, 'Edit', '~/.claude/CLAUDE.md', '+ Kjør testene før du sier ferdig.', 3.1, { tone: '#ffd23f' });
+        // the pulse runs the other way: from the app back into the file
+        const dot = D.el('circle', { cx: AX - 8, cy: LY, r: 8, style: 'fill: #fff3c4; filter: drop-shadow(0 0 8px #ffd23f) drop-shadow(0 0 3px #ffd23f)', opacity: 0, 'data-bg': '' }, svg);
+        tl.fromTo(dot, { opacity: 0, attr: { r: 4 } }, { opacity: 1, attr: { r: 8 }, duration: 0.12 }, 3.3);
+        tl.to(dot, { attr: { cx: FX + FW + 6 }, duration: 0.42, ease: 'power2.in' }, 3.3);
+        tl.to(dot, { opacity: 0, attr: { r: 20 }, duration: 0.2 }, 3.72);
+        // PROSJEKTER steps down a line; the new rule writes in under VANER
+        tl.to(P.file.lines.slice(6), { y: 25, duration: 0.4, ease: 'power2.inOut' }, 3.6);
+        const rule = D.text(P.file, FX + 22, FY + 256, 'Kjør testene før du sier ferdig.', 'fn', { style: 'font: 700 17px var(--font-mono); fill: var(--accent-2)' });
+        tl.fromTo(rule, { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.35, ease: 'back.out(2)' }, 3.95);
+        tl.fromTo(P.file.rim, { filter: 'drop-shadow(0 0 26px rgba(255,210,63,.75))' }, { filter: 'drop-shadow(0 0 14px rgba(255,210,63,.25))', duration: 0.8, ease: 'power2.out', immediateRender: false }, 3.8);
+        s.say(tl, 'Lagt inn under VANER. Gjelder fra neste session, i alle prosjekter.', 4.4);
+        s.state(tl, 'done', 4.4);
+        ctx.dim(tl, ['hla', 'ga', 'lla'].map((key) => app.sessions[key].row), 0.2);
       }
       return tl;
     };

@@ -79,6 +79,7 @@ export const HELP = {
     'En ny session kjenner verken deg eller prosjektene dine.',
     'Én fil med det som gjelder deg, uansett prosjekt.',
     'Hver ny session leser den først, i alle prosjekter.',
+    'Retter du den, be den skrive regelen inn i filen.',
   ],
   helpers: [
     'Leaden har hele konteksten. Det har ikke en hjelper.',
