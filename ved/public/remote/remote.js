@@ -140,21 +140,29 @@
   // the slide itself, live: the phones' copy of the talk (/deck/) in preview mode, following step by step.
   // LIVE in the corner turns it off (the picture stays), and the choice is kept.
   const frame = $('.shot .slideframe'), lv = $('.shot .lv');
-  let liveOn = store.get('remote-live') !== '0';
+  let liveOn = store.get('remote-live') !== '0', ready = false, liveHash = '';
+  const goHash = () => { const w = frame.contentWindow; if (w && w.location.hash !== liveHash) w.location.hash = liveHash; };
   function setLive() {
     lv.classList.toggle('on', liveOn);
     if (!liveOn || !S.st) return;
     const h = `#/${S.st.id}/${S.st.step}`;
     // a fresh address every first load: Safari puts an iframe back at its old URL on reload, and a src that then
     // differs only in the # is a hash change with no load event, so the frame would never be shown
-    const fresh = () => { frame.onload = () => frame.classList.add('on'); frame.src = `/deck/?view=preview&t=${Date.now()}${h}`; };
+    // While it loads, only note the step: touching the hash of the half-loaded frame (still about:blank) cancels the load.
+    liveHash = h;
+    const fresh = () => {
+      ready = false;
+      frame.onload = () => { ready = true; frame.classList.add('on'); goHash(); };
+      frame.src = `/deck/?view=preview&t=${Date.now()}${h}`;
+    };
     if (!frame.getAttribute('src')) { fresh(); return; }
-    try { if (frame.contentWindow.location.hash !== h) frame.contentWindow.location.hash = h; } catch { fresh(); }
+    if (!ready) return;
+    try { goHash(); } catch { fresh(); }
   }
   lv.addEventListener('click', (e) => {
     e.stopPropagation();
     liveOn = !liveOn; store.set('remote-live', liveOn ? '1' : '0');
-    if (!liveOn) { frame.classList.remove('on'); frame.removeAttribute('src'); lv.classList.remove('on'); } else setLive();
+    if (!liveOn) { frame.classList.remove('on'); frame.removeAttribute('src'); lv.classList.remove('on'); ready = false; } else setLive();
     toast(liveOn ? 'Live lysbilde' : 'Bare bildet (sparer batteri)');
   });
   function render(moved, first) {
