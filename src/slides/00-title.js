@@ -285,8 +285,8 @@ export default makeTitle({
   mini: 'Fra idé til lansering, med AI',
   steps: 2,
   notes: [
-    'Salen kommer inn. Stor QR midt i ringen, tallet teller opp.',
-    'Start: QR til hjørnet, tittelen inn i midten, undertittelen under.',
+    'Skann QR-koden og bli med.',
+    'Velkommen. Forklar del 1.',
   ],
 });
 

@@ -40,7 +40,7 @@ export default {
   steps: 2,
   notes: [
     'Ta frem telefonen. Hva ville dere betalt for en sekk ved, levert på døra? Dra.',
-    'Låst. Det er prisen når butikken åpner.',
+    'Prisen er satt. Dette blir prisen når butikken åpner.',
   ],
 
   create(ctx) {

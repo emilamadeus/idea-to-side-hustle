@@ -28,7 +28,7 @@ export default {
   steps: 2,
   notes: [
     'Jeg ville finne ut om AI kunne hjelpe meg å få ett hobbyprosjekt i mål.',
-    '15 prosjekter senere: ett i mål, fjorten nesten. Og i dag lanserer vi ett til, med dere som kunder. Ha telefonen klar.',
+    '15 prosjekter senere: 1 i mål, 14 nesten. I dag lanserer vi 1 til, sammen. Ha telefonen klar.',
   ],
 
   create(ctx) {

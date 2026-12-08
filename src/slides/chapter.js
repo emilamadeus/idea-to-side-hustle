@@ -37,13 +37,18 @@ const X0 = 240, X1 = 1360, Y = 560;
 const NAME_DEPTH = 'text-shadow: 0 .03em 0 #8a3c06, 0 .06em 0 #3a1a08, 0 .1em .2em rgba(0,0,0,.5), 0 0 .5em rgba(255,140,50,.28)';
 const sx = (k) => X0 + (k * (X1 - X0)) / (STAGES.length - 1);
 
+// the speaker's own note per stage, where there is one
+const CH_NOTES = {
+  0: 'Det første vi må ha, er en idé.',
+};
+
 export function chapter(k) {
   return {
     id: `kap-${k + 1}`,
     title: `${k + 1} · ${STAGES[k]}`,
     steps: 1,
     stage: k,
-    notes: [`Reisen ${k + 1} av ${STAGES.length}: ${STAGES[k]}.`],
+    notes: [CH_NOTES[k] || `Reisen ${k + 1} av ${STAGES.length}: ${STAGES[k]}.`],
 
     create(ctx) {
       const { el, stage, shapes, fx } = ctx;

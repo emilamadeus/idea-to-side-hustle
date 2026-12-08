@@ -52,13 +52,13 @@ export default {
   title: 'Sjekk ideen først',
   steps: 7,
   notes: [
-    'Et hverdagseksempel: ved levert på døra i byen, som abonnement. Hver 14. dag, hele vinteren.',
-    'Fire spørsmål før jeg starter.',
+    'Litt tilfeldig eksempel: ved levert på døra, som abonnement.',
+    'Fire konkrete spørsmål før vi starter.',
     'Hvem er kunden?',
-    'Vil de betale? De gjør det allerede, bare dyrere og tyngre.',
-    'Konkurransen: mange selger ved, nesten ingen leverer fast.',
-    'Kan jeg levere? Ja, om vinteren. Så da starter jeg smått: vinter, én bydel.',
-    'Det store bildet: AI gir deg hele verdikjeden uten store investeringer. Men det får alle andre også. Så: finn en nisje, eller lag noe som når veldig mange.',
+    'Vil de betale? Altså: finnes det betalingsvilje?',
+    'Konkurransen: hvem gjør dette fra før?',
+    'Kan jeg levere? Mye av prosessen, ja. Det eneste AI ikke kan løse, er noen som leverer veden.',
+    'AI i alle ledd skaper konkurranse. To produktområder blir mulige: nisjer, og områder med mange kunder.',
   ],
 
   create(ctx) {
