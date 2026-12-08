@@ -126,6 +126,7 @@
     $('.shot').classList.toggle('dark', !!st.black);
     $('.tool[data-a="black"]').classList.toggle('on', !!st.black);
     setLive();
+    renderKeys();
     if (moved) {
       setShot(st.id);
       if (!first) { const f = $('.flip'); f.animate([{ opacity: .55 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
@@ -242,7 +243,7 @@
   });
 
   // ---- go to ----
-  const sheet = $('.sheet:not(.room-sheet)');
+  const sheet = $('.sheet:not(.room-sheet):not(.key-sheet)');
   function renderList() {
     let part = null, html = '';
     S.slides.forEach((s, i) => {
@@ -263,6 +264,37 @@
     if (!r) return;
     if (cmd('goto', { index: Number(r.dataset.i), step: 0 })) { buzz(12); sheet.classList.remove('open'); }
   });
+
+  // ---- Taster: the slide's own keys (R on go-live, S on the vote) and the resets, as if pressed on the MacBook.
+  //      Anything that changes the room takes a short hold; a harmless key fires on a tap ----
+  const RESETS = [
+    { k: 'x', label: 'Tøm bestillingene', sub: 'Telefonene går tilbake til butikken', done: 'Bestillingene er tømt' },
+    { k: 'c', label: 'Steng butikken', sub: 'Telefonene viser «Åpner straks»', done: 'Butikken er stengt' },
+    { k: 'v', label: 'Nullstill avstemningen', sub: 'Siden går tilbake til Varm peis', done: 'Avstemningen er nullstilt' },
+    { k: 'n', label: 'Tøm salen', sub: 'Alle må skrive navnet sitt på nytt', done: 'Salen er tømt' },
+  ];
+  const keySheet = $('.key-sheet');
+  const kbBtn = (x, own) => `<button class="kb${own ? ' own' : ''}" data-k="${esc(x.k)}" data-hold="${own && !x.hold ? '' : '1'}"><span class="hold"></span><kbd>${esc(x.k)}</kbd><span><b>${esc(x.label)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${own && !x.hold ? '' : '<em>HOLD</em>'}</span></button>`;
+  function renderKeys() {
+    const own = S.st?.keys || [], b = $('.keys');
+    b.classList.toggle('has', own.length > 0);
+    b.dataset.n = own.length || '';
+    if (keySheet.classList.contains('open')) fillKeys();
+  }
+  function fillKeys() {
+    const own = S.st?.keys || [];
+    $('.kb-wrap', keySheet).innerHTML = `<h4>Dette lysbildet</h4><div class="kb-list">${own.length ? own.map((x) => kbBtn(x, true)).join('') : '<p class="kb-none">Ingen egne taster her.</p>'}</div>
+      <h4>Nullstill</h4><div class="kb-list">${RESETS.map((x) => kbBtn(x, false)).join('')}</div>`;
+    $$('.kb', keySheet).forEach((el) => {
+      const k = el.dataset.k, x = own.find((o) => o.k === k) || RESETS.find((o) => o.k === k);
+      const fire = () => { if (cmd('key', { k })) { buzz([10, 30, 10]); toast(x.done || `${k.toUpperCase()} er sendt`); keySheet.classList.remove('open'); } };
+      if (!el.dataset.hold) { el.addEventListener('click', fire); return; }
+      holdable(el, 700, fire);
+      el.addEventListener('tap', () => toast('Hold inne for å bekrefte'));
+    });
+  }
+  $('.keys').addEventListener('click', () => { fillKeys(); keySheet.classList.add('open'); });
+  $('.sheet-x', keySheet).addEventListener('click', () => keySheet.classList.remove('open'));
 
   // ---- the room: how many are here, and the activity that is open on their phones ----
   const ACT = { price: 'PRISEN', react: 'REAKSJONER', pick: 'VALGET', heal: 'FINN FEILENE', clicker: 'FJERNKONTROLLEN', frame: 'NETTSIDEN', vote: 'AVSTEMNING', arena: 'ARENAEN', tio: 'TOKEN.IO', mc: 'MERGE CONFLICT', watch: 'VAKTA' };

@@ -53,7 +53,7 @@ export function skog(g, x, y, w, h, { bar = true, chip = true } = {}) {
     T(p, 783, 45, 'Bestill', `font: 700 13px var(--font-display); fill: ${SAGE}`, { 'text-anchor': 'middle' });
   }
   T(p, 40, 118, 'VEDLEVERING · HELE NORGE', `font: 700 13px var(--font-mono); letter-spacing: .18em; fill: ${SAGE}`);
-  T(p, 40, 192, 'Fra skogen,', `font: 800 58px var(--font-display); fill: ${CREAM}; letter-spacing: -0.03em`);
+  T(p, 40, 192, 'Fra skogen', `font: 800 58px var(--font-display); fill: ${CREAM}; letter-spacing: -0.03em`);
   T(p, 40, 256, 'til døra di.', `font: 800 58px var(--font-display); fill: ${SAGE}; letter-spacing: -0.03em`);
   T(p, 40, 300, 'Bjørk hogd, kløyvd og tørket lokalt.', `font: 500 17px var(--font-display); fill: ${SOFT}`);
   T(p, 40, 328, 'Levert hver 14. dag, hele vinteren.', `font: 500 17px var(--font-display); fill: ${SOFT}`);

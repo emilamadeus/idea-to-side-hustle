@@ -53,7 +53,7 @@ import { judge as healJudge, BUGS as HEAL_BUGS, W as HEAL_W, H as HEAL_H } from 
     The speaker's phone console (/remote/, ?role=remote&token=…):
     deck  → remote-pair { token }          the console's QR: only a phone with this token may drive the talk
     deck  → remote-deck { slides } · remote-state { … } · remote-progress { p, done }   passed on to the remote
-    remote → cmd { action, index?, step?, min?, game? }   deck ← remote-cmd { … } (a short list of actions)
+    remote → cmd { action, index?, step?, min?, game?, k? }   deck ← remote-cmd { … } (a short list of actions)
     deck  ← remote-on { n }                 how many remotes are connected (a new one: the deck sends its state)
     remote ← remote-room { people, act }    the room and the open activity, once a second while it changes
     remote ← room-live { list }             the room panel; remote → room-live · person-away · spotlight ·
@@ -134,7 +134,9 @@ const km = (a, b) => {
 };
 
 // what the speaker's phone console may ask the deck to do (the same as the presenter console's buttons)
-const REMOTE_ACTIONS = ['next', 'prev', 'goto', 'black', 'overview', 'zoom-out', 'zoom-in', 'zoom-close', 'pause', 'pause-min', 'pause-arena', 'phones-sync', 'state'];
+const REMOTE_ACTIONS = ['next', 'prev', 'goto', 'black', 'overview', 'zoom-out', 'zoom-in', 'zoom-close', 'pause', 'pause-min', 'pause-arena', 'phones-sync', 'state', 'key'];
+// the keys the phone console may press: the slides' own (R replay, S sudden death) and the resets
+const REMOTE_KEYS = ['r', 's', 'x', 'c', 'v', 'n'];
 // the activities a slide opens on the phones; each ends when the talk is on another sheet
 const SLIDE_GAMES = ['price', 'heal', 'clicker', 'react', 'pick', 'frame'];
 
@@ -345,6 +347,7 @@ export class Room {
     const c = { type: 'remote-cmd', action: m.action };
     if (m.action === 'goto') { c.index = n(m.index, 0, 500); c.step = n(m.step, 0, 99); }
     if (m.action === 'pause-min') c.min = n(m.min, 0, 10);
+    if (m.action === 'key') { if (!REMOTE_KEYS.includes(m.k)) return; c.k = m.k; }
     if (m.action === 'pause-arena') c.game = ['arena', 'tokenio', 'merge'].includes(m.game) ? m.game : 'arena';
     this.send('deck', c);
   }

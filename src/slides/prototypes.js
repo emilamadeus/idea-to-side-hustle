@@ -47,6 +47,7 @@ const CW = 840, CH = 472;
 
 export default {
   id: 'prototypes',
+  keys: [{ k: 's', label: 'Rett til utslagsrunde', sub: 'Hopper over stemmingen: alle fire hogger i 15 sekunder', steps: [2], hold: true }],
   room: true, // the room takes part from their phones (a badge in the zoom-out)
   title: 'Prototyper',
   steps: 4,

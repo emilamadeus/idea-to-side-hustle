@@ -97,6 +97,8 @@ export async function start(defs, role, theme) {
   const command = (m) => {
     const z = deck.zoom;
     // the break: the console's pause controls; while paused, next/prev drive the pause (the arena)
+    // a key from the phone's Taster sheet: the slide's own (R, S) or a reset (X, C, V, N), as if pressed here
+    if (m.action === 'key') { if (m.k) window.dispatchEvent(new KeyboardEvent('keydown', { key: String(m.k) })); return; }
     if (m.action === 'pause') { deck.pause.toggle(); return; }
     if (m.action === 'pause-min') { deck.pause.setMinutes(Number(m.min) || 0); return; }
     if (m.action === 'phones-sync') { deck.syncPhones(); return; }

@@ -14,6 +14,7 @@ import { relaySend, onRelay } from './relay.js';
   Nothing is sent while no phone is connected (the relay says how many with remote-on).
   Messages to the phone: remote-deck { slides }, remote-state { … }, remote-progress { p, done },
   remote-pause { on, until, game }. From it: remote-cmd { action, … } (the relay allows a short list).
+  A slide's def.keys [{ k, label, sub, steps?, hold? }] go to the phone's Taster sheet; action 'key' presses that key here.
 */
 const STAGES = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering'];
 const text = (html) => String(html ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim();
@@ -33,7 +34,8 @@ export function remoteBridge(deck, command) {
     const nd = deck.defs[ni];
     return {
       type: 'remote-state', index: i, step: s, steps: deck.stepsOf(i), total: deck.defs.length, id: d.id, title: d.title || '',
-      part: part(d), notes, black: !!deck.black, room: !!d.room, help: text(d.help?.[s] ?? d.help ?? ''),
+      part: part(d), notes, black: !!deck.black,
+      keys: (d.keys || []).filter((x) => !x.steps || x.steps.includes(s)).map(({ k, label, sub, hold }) => ({ k, label, sub: sub || '', hold: !!hold })), room: !!d.room, help: text(d.help?.[s] ?? d.help ?? ''),
       next: nd ? { index: ni, step: ns, id: nd.id, title: nd.title || '', note: text((Array.isArray(nd.notes) ? nd.notes : [nd.notes ?? ''])[ns]) } : null,
     };
   };

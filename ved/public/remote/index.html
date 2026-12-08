@@ -37,18 +37,20 @@
     background-size: 28px 28px; }
 
   /* sized to the smallest visible height (svh): Safari's toolbar coming and going never moves anything */
-  .app { position: relative; height: 100%; height: 100svh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  .app { position: relative; height: 100%; height: 100svh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; grid-template-columns: minmax(0, 1fr);
     padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 12px); gap: 12px; }
 
   /* ---- the bar ---- */
-  .bar { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-  .pos { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); }
+  .bar { display: flex; align-items: center; gap: 8px; min-height: 40px; min-width: 0; }
+  .pos { display: flex; align-items: baseline; gap: 5px; font-family: var(--font-mono); flex: none; white-space: nowrap; }
   .pos b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
   .pos span { font-size: 13px; color: var(--muted); }
-  .part { font: 700 11px var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); padding: 5px 10px;
-    border: 2px solid var(--line); border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  .part { font: 700 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); padding: 5px 9px; min-width: 0;
+    border: 2px solid var(--line); border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; flex: 0 1 auto; }
   .bar .grow { flex: 1; }
-  .timer { font: 700 18px var(--font-mono); letter-spacing: .02em; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); min-width: 84px; text-align: center;
+  /* a smaller phone than the one it is made for: the part goes (Gå til still shows it) rather than shrink to a letter */
+  @media (max-width: 400px) { .part { display: none; } }
+  .timer { flex: none; font: 700 18px var(--font-mono); letter-spacing: .02em; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); min-width: 84px; text-align: center;
     position: relative; overflow: hidden; transition: border-color .2s, color .2s; }
   .timer.run { border-color: var(--deco); }
   .timer.idle { color: var(--muted); }
@@ -59,9 +61,29 @@
   @keyframes blink { 50% { opacity: .3; } }
 
   /* ---- the room in the bar: how many are here (opens Salen) ---- */
-  .ppl { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 2px solid var(--line); font: 700 14px var(--font-mono); color: var(--soft); }
+  .ppl { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 2px solid var(--line); font: 700 14px var(--font-mono); color: var(--soft); }
   .ppl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .ppl:active { transform: scale(.95); }
+
+  /* ---- the keys (Taster): the slide's own keys and the resets; lit when this slide has its own ---- */
+  .keys { position: relative; width: 40px; height: 36px; display: grid; place-items: center; border-radius: 12px; border: 2px solid var(--line); color: var(--soft); flex: none; }
+  .keys svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .keys:active { transform: scale(.95); }
+  .keys.has { border-color: var(--accent-2); color: var(--accent-2); }
+  .keys.has::after { content: attr(data-n); position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+    background: var(--accent-2); color: #1a0d07; font: 700 11px/18px var(--font-mono); text-align: center; }
+  .kb-list { display: grid; align-content: start; gap: 10px; }
+  .kb { position: relative; overflow: hidden; width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; border-radius: 18px;
+    background: var(--bg-2); border: 2px solid var(--line); text-align: left; }
+  .kb:active { transform: scale(.985); }
+  .kb kbd { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; border: 2px solid var(--deco); font: 700 24px var(--font-mono); color: var(--fg); text-transform: uppercase; }
+  .kb b { display: block; font: 800 18px/1.2 var(--font-display); }
+  .kb small { display: block; margin-top: 3px; font: 400 14px/1.35 var(--font-display); color: var(--muted); }
+  .kb em { font: 700 10px var(--font-mono); font-style: normal; letter-spacing: .14em; color: var(--muted); }
+  .kb.own { border-color: var(--accent-2); }
+  .kb.own kbd { border-color: var(--accent-2); color: var(--accent-2); }
+  .kb .hold { position: absolute; inset: 0; background: rgba(255, 90, 31, .22); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+  .kb-none { padding: 4px 4px 6px; font: 400 15px var(--font-display); color: var(--muted); }
 
   /* ---- the slide now ---- */
   .now { display: grid; gap: 8px; }
@@ -261,6 +283,7 @@
     <div class="part">–</div>
     <button class="ppl" aria-label="Salen"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/></svg><b>–</b></button>
     <div class="grow"></div>
+    <button class="keys" aria-label="Taster"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/></svg></button>
     <button class="timer idle" aria-label="Tid: trykk for å starte eller stoppe, hold for å nullstille"><span class="hold"></span><span class="t">00:00</span></button>
     <i class="live wait" title="Tilkobling"></i>
   </div>
@@ -306,6 +329,11 @@
 <div class="sheet room-sheet" role="dialog" aria-label="Salen">
   <header><b>Salen <i class="rs-count"></i></b><button class="sheet-x">Lukk</button></header>
   <div class="list rs-list"></div>
+</div>
+
+<div class="sheet key-sheet" role="dialog" aria-label="Taster">
+  <header><b>Taster</b><button class="sheet-x">Lukk</button></header>
+  <div class="list kb-wrap"></div>
 </div>
 
 <div class="lock" hidden><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Trykk for å låse opp</b><small>Låst så lomma ikke blar</small></div></div>
