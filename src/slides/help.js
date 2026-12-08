@@ -87,7 +87,7 @@ export const HELP = {
   nested: [
     'Én prompt, tre nested sessions, hver med sin PR.',
     'Spørsmålet går via sessionen som startet dem.',
-    'Du svarer ett sted. Svaret går videre.',
+    'Du svarer ett sted. Sessionen samler og gjør PR-ene klare.',
   ],
   watchdog: [
     'Sjekk hvert 10. minutt holder sessionene i gang over natta.',

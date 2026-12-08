@@ -15,7 +15,8 @@ const boom = (tl, parent, x, y, at, o) => hush(burst(tl, parent, x, y, at, o));
        type in first, then starts Vannlekkasje, Røyk and Dør; they deal in under it, tree lines.
     1. Røyk has a question. It asks its parent (a dot runs up the tree line), not you; the parent
        turns "venter på deg" and notifies you (a banner on the left).
-    2. You answer in the parent; the answer runs down to Røyk. All three finish; the parent reports.
+    2. You answer in the parent; the answer runs down to Røyk. All three finish; the parent merges
+       them, runs the tests on the whole and marks the three PRs ready for review.
 
   Layout zones (svg units):
     tip        x 80–540, y 110–240
@@ -36,7 +37,7 @@ export default {
   notes: [
     'Én prompt deler jobben i tre nested sessions. Hver får sin egen PR.',
     'Røyk lurer på noe. Den spør sessionen som startet den, og den varsler meg.',
-    'Jeg svarer der. Svaret går videre til Røyk, og alle tre blir ferdige.',
+    'Jeg svarer der. Svaret går videre til Røyk. Når alle tre er ferdige, slår sessionen dem sammen, tester helheten og gjør PR-ene klare.',
   ],
 
   create(ctx) {
@@ -143,10 +144,16 @@ export default {
           const ring = D.el('circle', { cx: bx, cy: by, r: 12, style: 'fill: none; stroke: #8fe3a2', 'stroke-width': 4, opacity: 0, 'data-bg': '' }, svg);
           tl.fromTo(ring, { opacity: 1, attr: { r: 10 } }, { opacity: 0, attr: { r: 40 }, duration: 0.6, ease: 'power2.out', immediateRender: false }, at);
         });
-        m.say(tl, 'Alle tre ferdige. 3 PR-er klare.', 4.2, { color: '#8fe3a2' });
-        m.state(tl, 'done', 4.2);
-        boom(tl, svg, AX + 125, rowMid(0), 4.3, { n: 30, spread: 300, coins: 4, ring: '#8fe3a2' });
-        tl.call(() => D.milestone(1), null, 4.3);
+        // the parent brings the three together: merges them, runs the tests on the whole, readies the PRs
+        m.fadeOld(tl, 4.0);
+        m.say(tl, 'Alle tre ferdige. Slår dem sammen.', 4.1);
+        m.tool(tl, 'Bash', 'git merge sensor/vann sensor/royk sensor/dor', 'Ingen konflikter', 4.7, { tone: '#8fe3a2' });
+        m.tool(tl, 'Bash', 'npm test', '✓ Alle grønne', 5.4, { tone: '#8fe3a2' });
+        m.tool(tl, 'Bash', 'gh pr ready', '3 PR-er klare til review', 6.1, { tone: '#8fe3a2' });
+        m.say(tl, '3 PR-er klare til review.', 6.8, { color: '#8fe3a2' });
+        m.state(tl, 'done', 6.8);
+        boom(tl, svg, AX + 125, rowMid(0), 6.9, { n: 30, spread: 300, coins: 4, ring: '#8fe3a2' });
+        tl.call(() => D.milestone(1), null, 6.9);
         ctx.dim(tl, () => ['vann', 'dor'].map((key) => app.sessions[key].row), 0);
         ctx.dim(tl, [], 2.6);
       }

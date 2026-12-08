@@ -140,7 +140,7 @@ Point: one session splits a big job into nested sessions, each with its own PR. 
 - Storyboard: the Claude Code app; the example is three smart home sensors.
   1. «Sensorer»: "Legg til støtte for tre nye sensorer: vannlekkasje, røyk og dør. Én nested session per sensor, hver med sin egen PR. Si fra når alle er klare." It adds a shared sensor type first, then starts Vannlekkasje, Røyk and Dør; they deal in under it on a tree line.
   2. Røyk has a question; it asks its parent (a dot runs up the tree line). Sensorer turns "venter på deg" and a notification says "Røyk spør: Varsle alle i husstanden, eller bare eieren?"
-  3. You answer "Alle" in Sensorer; "Sendt videre til Røyk." (the dot runs down). All three finish; "Alle tre ferdige. 3 PR-er klare."
+  3. You answer "Alle" in Sensorer; "Sendt videre til Røyk." (the dot runs down). All three finish; Sensorer merges them (git merge, no conflicts), runs the tests on the whole, marks the PRs ready: "3 PR-er klare til review."
 
 ## Remote sessions and notifications [given]
 - Built: src/slides/remote.js.
