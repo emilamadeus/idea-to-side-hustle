@@ -28,7 +28,7 @@ const burst = (tl, parent, x, y, at, o) => { const g = rawBurst(tl, parent, x, y
     tip      x 80–540, y 110–240
     route    y 290 (truck above it, y 200–290 with its Christmas tree), stations at the column centres
     columns  five, 288 wide, centres x 224 … 1376: label y 334, tags from y 352 (264 × 56, 6 apart, ≤ 5: to y 656)
-    strip    y 660–790: label x 80–280, chips x 300–1270 in three rows
+    strip    y 660–786: label x 80–280, chips x 300–1500, four across in three rows (row 3 ends above the title block)
     counts   step 1: a badge on each picked tip's top-right corner, a rank medal on the top three's
              top-left corner (both overlap the edge on purpose); progress on the road, its count
              right-aligned at x 1500, y 270
@@ -36,7 +36,7 @@ const burst = (tl, parent, x, y, at, o) => { const g = rawBurst(tl, parent, x, y
 
 // the tips come from the cards the phones take home (src/engine/tips.js), so the two never drift
 const STAGES = ['Idé', 'Plan', 'Bygg', 'Kvalitet', 'Lansering'].map((stage) => ({ stage, tips: TIPS.filter((t) => t.stage === stage).map((t) => t.tip) }));
-const REST = ['sessions', 'global-md', 'helpers', 'watchdog', 'remote', 'effort', 'skills', 'gateway', 'asset-loop'].map((id) => TIPS.find((t) => t.id === id).tip);
+const REST = ['sessions', 'global-md', 'helpers', 'watchdog', 'nested', 'remote', 'effort', 'skills', 'gateway', 'asset-loop'].map((id) => TIPS.find((t) => t.id === id).tip);
 const ROUTE = 290, X0 = 100, X1 = 1500;
 const cx = (k) => 224 + k * 288;
 const TW = 264, TH = 56, TG = 6, TY = 352; // five tags fit above the strip (Plan and Kvalitet have five)
@@ -222,14 +222,14 @@ export default {
       D.text(strip, 80, 688, 'ARBEIDSFLYT', 'rl', { style: 'font: 700 16px var(--font-mono); letter-spacing: .16em; fill: var(--accent)' });
       D.text(strip, 80, 712, 'OG BAK KULISSENE', 'rl2', { style: 'font: 700 13px var(--font-mono); letter-spacing: .14em; fill: var(--muted)' });
       tl.fromTo(strip, { opacity: 0 }, { opacity: 1, duration: 0.4 }, tEnd);
-      const CW = (1270 - 300 - 2 * 14) / 3; // ends at x 1270, clear of the title block
+      const CW = (1500 - 300 - 3 * 12) / 4; // four across to x 1500; the third row ends at y 786, above the title block (y 790)
       REST.forEach((text, j) => {
-        const x = 300 + (j % 3) * (CW + 14), y = 662 + Math.floor(j / 3) * 44;
+        const x = 300 + (j % 4) * (CW + 12), y = 662 + Math.floor(j / 4) * 44;
         const g = D.g(svg, { 'data-unit': '' });
         const box = face(g, x, y, CW, 36, 18);
         P.items.push({ k: String(n + 1), label: text, box, x, y, w: CW, h: 36 });
-        D.text(g, x + 18, y + 24, String(++n).padStart(2, '0'), 'cn', { style: 'font: 700 13px var(--font-mono); fill: var(--accent-2)' });
-        D.text(g, x + 48, y + 24, text, 'ct', { style: 'font: 700 14px var(--font-display); fill: var(--fg)' });
+        D.text(g, x + 14, y + 24, String(++n).padStart(2, '0'), 'cn', { style: 'font: 700 13px var(--font-mono); fill: var(--accent-2)' });
+        D.text(g, x + 42, y + 24, text, 'ct', { style: 'font: 700 14px var(--font-display); fill: var(--fg)' });
         tl.fromTo(g, { opacity: 0, y: 10, scale: 0.94, transformOrigin: '50% 50%' }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(2.2)' }, tEnd + 0.2 + j * 0.08);
       });
       // the truck has delivered: it fades at the end of the road
