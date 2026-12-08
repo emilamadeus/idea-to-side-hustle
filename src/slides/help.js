@@ -84,6 +84,11 @@ export const HELP = {
     'Leaden har hele konteksten. Det har ikke en hjelper.',
     'Hjelpere passer til research: kort oppdrag, raskt svar.',
   ],
+  nested: [
+    'Én prompt, tre nested sessions, hver med sin PR.',
+    'Spørsmålet går via sessionen som startet dem.',
+    'Du svarer ett sted. Svaret går videre.',
+  ],
   watchdog: [
     'Sjekk hvert 10. minutt holder sessionene i gang over natta.',
     'Låst: to sessions venter på hverandre.',

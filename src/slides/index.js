@@ -20,6 +20,7 @@ import sessions from './sessions.js';
 import globalMd from './global-md.js';
 import helpers from './helpers.js';
 import watchdog from './watchdog.js';
+import nested from './nested.js';
 import spec from './spec.js';
 import assetLoop from './asset-loop.js';
 import knowAGuy from './know-a-guy.js';
@@ -65,7 +66,7 @@ const STAGED = [
 const PARTS = [
   // the app slides (sessions, global-md, helpers, watchdog, remote) are broken up by drawn ones (effort, skills);
   // helpers stays right before watchdog, which catches the helper that never reported back
-  { name: 'Arbeidsflyt', slides: [sessions, globalMd, effort, helpers, watchdog, skills, remote, gateway] },
+  { name: 'Arbeidsflyt', slides: [sessions, globalMd, effort, helpers, watchdog, nested, skills, remote, gateway] },
   { name: 'Bak kulissene', slides: [sideQuest, assetLoop, gameRef, arena, alwaysWorking] },
   { name: 'Ekte prosjekter', slides: [projects, knowAGuy] }, // launch.js (the Fab shop page) folded into asset-loop's last step
   { name: 'Avslutning', slides: [takeaways, awards, finish, htmlDeck, closing] }, // finish: the opening's chart, a 16th bar over the line

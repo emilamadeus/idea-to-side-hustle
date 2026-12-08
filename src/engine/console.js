@@ -16,6 +16,7 @@ import { wrap, rr, paint, gloss } from './props.js';
     s.ask(tl, 'Kjøre migreringen mot prod?', ['Ja', 'Nei'], at)            // a question card
     const sp = s.spin(tl, 'Lager varsler', at, { from, to, dur }); sp.end(tl, at, '✓ Ferdig', 'ok')
     s.state(tl, 'work' | 'wait' | 'block' | 'done' | 'idle', at)          // sidebar status
+    app.session('røyk', 'Røyk', 'work', { indent: 22 })                    // a nested session: indented row (s.ry, s.ix)
     s.ctx(tl, 400, at, dur)                                                // context meter (header)
 
   The window frame is the unit's body for the layout audit; transcripts scroll and clip.
@@ -80,16 +81,16 @@ export function codeApp(parent, x, y, w, h, { sidebar = 250, size = 18, title = 
   const sessions = {};
   let order = 0, current = null;
 
-  function session(key, name, st = 'work') {
-    // sidebar row
-    const ry = y + bar + 50 + order * 58;
+  function session(key, name, st = 'work', { indent = 0 } = {}) {
+    // sidebar row (indent: a nested session, shifted right under the session that started it)
+    const ry = y + bar + 50 + order * 58, ix = SX + indent;
     order += 1;
     const rg = group(rowsG);
-    const hi = el('rect', { x: SX + 8, y: ry - 4, width: SW - 16, height: 50, rx: 8, style: `fill: ${P.hi}; stroke: rgba(255,122,47,.45)`, 'stroke-width': 2, opacity: 0 }, rg);
-    const ring = el('circle', { cx: SX + 26, cy: ry + 21, r: 10, style: 'fill: none; stroke-width: 3', opacity: 0, 'data-bg': '' }, rg);
-    const badge = text(rg, SX + 26, ry + 28, STATE[st][2], 'sbg', { 'text-anchor': 'middle', style: font(700, STATE[st][0], 19) });
-    text(rg, SX + 46, ry + 17, name, 'sbn', { style: font(700, C.fg, 17) });
-    const sub = text(rg, SX + 46, ry + 40, STATE[st][1], 'sbs', { style: font(400, STATE[st][0], 13) });
+    const hi = el('rect', { x: ix + 8, y: ry - 4, width: SW - 16 - indent, height: 50, rx: 8, style: `fill: ${P.hi}; stroke: rgba(255,122,47,.45)`, 'stroke-width': 2, opacity: 0 }, rg);
+    const ring = el('circle', { cx: ix + 26, cy: ry + 21, r: 10, style: 'fill: none; stroke-width: 3', opacity: 0, 'data-bg': '' }, rg);
+    const badge = text(rg, ix + 26, ry + 28, STATE[st][2], 'sbg', { 'text-anchor': 'middle', style: font(700, STATE[st][0], 19) });
+    text(rg, ix + 46, ry + 17, name, 'sbn', { style: font(700, C.fg, 17) });
+    const sub = text(rg, ix + 46, ry + 40, STATE[st][1], 'sbs', { style: font(400, STATE[st][0], 13) });
     // transcript
     const tg = group(view, { opacity: 0 });
     const content = group(tg);
@@ -224,7 +225,7 @@ export function codeApp(parent, x, y, w, h, { sidebar = 250, size = 18, title = 
         tl.to(v, { k: kk, duration: dur, ease: 'power1.inOut', onUpdate: paint, onComplete: paint }, at);
       },
       blinkRow() { return [badge, sub]; },
-      hi,
+      hi, ry, ix,
     };
     sessions[key] = s;
     return s;

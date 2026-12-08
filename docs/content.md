@@ -10,6 +10,7 @@ Status: [given] = speaker's own point, [proposed] = Claude's suggestion awaiting
 - Lead: the active agent in a session; it does the work.
 - Helper: a subagent the lead starts, for research.
 - Master session: a session that talks to the other sessions and stays updated on them; it keeps the overview.
+- Nested session: a session started by another session to take one part of a split job; it asks its parent, and the parent asks you.
 
 ## Meta: this presentation is a web page [given]
 - Built: src/slides/html-deck.js.
@@ -133,6 +134,13 @@ Point: a scheduled check every ~10 min looks at all running jobs: RAM lock, agen
   6. 05:10: a helper of Kamera-API finished 04:32 without saying so → "Kamera-API: hent resultatet."
   7. 06:00: all done.
 - Set up by plain request ("run this check every 10 minutes"); no special commands. In Claude Code that becomes a recurring loop in the session.
+
+## Nested sessions [agreed] — built (src/slides/nested.js), Arbeidsflyt, after the watchdog
+Point: one session splits a big job into nested sessions, each with its own PR. Questions go through the session that started them; you answer in one place.
+- Storyboard: the Claude Code app; the example is three smart home sensors.
+  1. «Sensorer»: "Legg til støtte for tre nye sensorer: vannlekkasje, røyk og dør. Én nested session per sensor, hver med sin egen PR. Si fra når alle er klare." It adds a shared sensor type first, then starts Vannlekkasje, Røyk and Dør; they deal in under it on a tree line.
+  2. Røyk has a question; it asks its parent (a dot runs up the tree line). Sensorer turns "venter på deg" and a notification says "Røyk spør: Varsle alle i husstanden, eller bare eieren?"
+  3. You answer "Alle" in Sensorer; "Sendt videre til Røyk." (the dot runs down). All three finish; "Alle tre ferdige. 3 PR-er klare."
 
 ## Remote sessions and notifications [given]
 - Built: src/slides/remote.js.
@@ -300,7 +308,7 @@ Title: "Fra idé til lansering, med AI".
 3. Bygg: ready to build (src/slides/ready-to-build.js: a checklist, all ticked: Hva vi skal lage, Hvem er kundene?, Kjernefunksjon, Levende kravspec, Instruksjonsarkitektur; stamped GODKJENT FOR BYGGING, then "Start.") → prototypes → visual references → describe the goal → commit after every step
 4. Kvalitet: self-check → give it eyes → the room circles the bugs → show, don't describe → where it fails
 5. Lansering [built and deployed to https://ved.atladeus.com: src/slides/go-live.js + ved/ (Cloudflare Worker, `npm --prefix ved run deploy`); the deck's relay key lives in .env.local (not committed); keys: R recorded orders (on the go-live slide); on every slide X empties the shop, C closes it, V resets the vote and the look]: the jaw drop. The firewood business becomes real and the audience are its first customers. "Gå live" button: the frame falls away, the address bar flips from localhost to a real domain. A big QR code, "Bestill ved." The audience order on the real deployed Varm peis site (pick a district, optional first name; no payment, no personal data). The audience type any address in Norway (suggestions from Kartverket). On the TV a live map (MapLibre, OpenFreeMap tiles in the talk's colours) pins each address and eases to frame them all; the truck drives a route along real roads (OSRM through the relay). Each phone gets "Veden kommer i morgen" as an on-page/push message (the Kvalitet bug, working). Needs: deployed site, a small realtime relay (serverless + SSE/websocket), a map scene; fallback key replays a recorded batch if the network fails. This is also where the audience phone participation goes.
-Part 2, Arbeidsflyt (divider "Arbeidsflyt"): parallel sessions → global CLAUDE.md → model and effort → helpers → watchdog → skills → remote and cloud sessions → follow the gateway team (app slides broken up by drawn ones)
+Part 2, Arbeidsflyt (divider "Arbeidsflyt"): parallel sessions → global CLAUDE.md → model and effort → helpers → watchdog → nested sessions → skills → remote and cloud sessions → follow the gateway team (app slides broken up by drawn ones)
 Part 3, Bak kulissene (divider "Bak kulissene"): side quest → Claude ↔ ChatGPT loop (Fab) → the same trick in the game (references → Unreal) → always working
 Part 4, Ekte prosjekter (divider "Ekte prosjekter"): live projects (src/slides/projects.js) → I know a guy (src/slides/know-a-guy.js). The Fab shop page (AI wrote the listing, made the images, set the price) is now a line on asset-loop's last step; src/slides/launch.js is out of the order.
 The journey (part 1) only holds slides that move the product forward; how you run the AI and the side effects live in parts 2 and 3. The corner marker shows the five stages in part 1 and the part's name in parts 2 and 3.
