@@ -267,6 +267,7 @@
 
   // ---- Taster: the slide's own keys (R on go-live, S on the vote) and the resets, as if pressed on the MacBook.
   //      Anything that changes the room takes a short hold; a harmless key fires on a tap ----
+  let autoLock = store.get('remote-autolock') !== '0'; // the pocket lock (below), switched in Taster; on by default
   const RESETS = [
     { k: 'x', label: 'Tøm bestillingene', sub: 'Telefonene går tilbake til butikken', done: 'Bestillingene er tømt' },
     { k: 'c', label: 'Steng butikken', sub: 'Telefonene viser «Åpner straks»', done: 'Butikken er stengt' },
@@ -284,8 +285,10 @@
   function fillKeys() {
     const own = S.st?.keys || [];
     $('.kb-wrap', keySheet).innerHTML = `<h4>Dette lysbildet</h4><div class="kb-list">${own.length ? own.map((x) => kbBtn(x, true)).join('') : '<p class="kb-none">Ingen egne taster her.</p>'}</div>
-      <h4>Nullstill</h4><div class="kb-list">${RESETS.map((x) => kbBtn(x, false)).join('')}</div>`;
-    $$('.kb', keySheet).forEach((el) => {
+      <h4>Nullstill</h4><div class="kb-list">${RESETS.map((x) => kbBtn(x, false)).join('')}</div>
+      <h4>Telefonen</h4><div class="kb-list"><button class="kb kb-lock${autoLock ? ' on' : ''}" role="switch" aria-checked="${autoLock}"><kbd><i></i></kbd><span><b>Autolås</b><small>${autoLock ? 'Låser etter 15 sekunder uten berøring' : 'Av: skjermen låses ikke'}</small></span></button></div>`;
+    $('.kb-lock', keySheet).addEventListener('click', () => { setAutoLock(!autoLock); buzz(8); fillKeys(); });
+    $$('.kb[data-k]', keySheet).forEach((el) => {
       const k = el.dataset.k, x = own.find((o) => o.k === k) || RESETS.find((o) => o.k === k);
       const fire = () => { if (cmd('key', { k })) { buzz([10, 30, 10]); toast(x.done || `${k.toUpperCase()} er sendt`); keySheet.classList.remove('open'); } };
       if (!el.dataset.hold) { el.addEventListener('click', fire); return; }
@@ -369,7 +372,8 @@
   const lock = $('.lock');
   let idle = 0;
   const busy = () => $('.sheet.open') || document.activeElement?.tagName === 'INPUT' || gateNow;
-  function arm() { clearTimeout(idle); idle = setTimeout(() => { if (!busy()) lock.hidden = false; else arm(); }, 15000); }
+  function arm() { clearTimeout(idle); if (!autoLock) return; idle = setTimeout(() => { if (!busy()) lock.hidden = false; else arm(); }, 15000); }
+  function setAutoLock(on) { autoLock = on; store.set('remote-autolock', on ? '1' : '0'); if (!on) lock.hidden = true; arm(); }
   addEventListener('pointerdown', () => { if (lock.hidden) arm(); }, true);
   addEventListener('keydown', arm, true);
   lock.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); lock.hidden = true; buzz(8); arm(); });
