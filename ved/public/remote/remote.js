@@ -124,7 +124,7 @@
     if (m.type === 'remote-state') { const first = !S.st; const moved = !S.st || S.st.index !== m.index; S.st = m; setGate(null); render(moved, first); }
     if (m.type === 'remote-progress') { S.p = Number(m.p) || 0; S.done = !!m.done; renderProgress(); }
     if (m.type === 'remote-pause') { S.pause = { on: !!m.on, until: Number(m.until) || 0, game: m.game || '' }; renderPause(); }
-    if (m.type === 'remote-room') { S.room = m; renderRoom(); }
+    if (m.type === 'remote-room') { S.room = m; renderRoom(); tellFrame(); }
     if (m.type === 'room-live') { S.people = m.list || []; renderPeople(); }
   }
 
@@ -141,6 +141,8 @@
   // LIVE in the corner turns it off (the picture stays), and the choice is kept.
   const frame = $('.shot .slideframe'), lv = $('.shot .lv');
   let liveOn = store.get('remote-live') !== '0', ready = false, liveHash = '';
+  // the live slide has no line to the relay: pass it the room, as the order page does for the phones' copy
+  const tellFrame = () => { try { if (ready && S.room?.roster) frame.contentWindow.postMessage({ type: 'room', people: S.room.roster }, location.origin); } catch {} };
   const goHash = () => { const w = frame.contentWindow; if (w && w.location.hash !== liveHash) w.location.hash = liveHash; };
   function setLive() {
     lv.classList.toggle('on', liveOn);
@@ -152,7 +154,7 @@
     liveHash = h;
     const fresh = () => {
       ready = false;
-      frame.onload = () => { ready = true; frame.classList.add('on'); goHash(); };
+      frame.onload = () => { ready = true; frame.classList.add('on'); goHash(); tellFrame(); };
       frame.src = `/deck/?view=preview&t=${Date.now()}${h}`;
     };
     if (!frame.getAttribute('src')) { fresh(); return; }

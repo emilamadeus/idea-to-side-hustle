@@ -145,7 +145,8 @@ export const relayControl = control;
 
 // The phones' copy of the talk (?view=phone) has no line to the relay: the order page around it
 // passes the room in ({ type: 'room', people, theme }), so the zoom-out shows everyone by name.
-if (VIEW === 'phone' && typeof window !== 'undefined') {
+// The same holds for a preview with no key (the speaker's phone console shows the phones' copy live).
+if ((VIEW === 'phone' || (VIEW === 'preview' && !KEY)) && typeof window !== 'undefined') {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.data?.type !== 'room') return;
     const m = { type: 'room', people: Array.isArray(e.data.people) ? e.data.people : [] };
