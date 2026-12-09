@@ -40,9 +40,9 @@ export default {
   steps: 4,
   notes: [
     'Ny session i home-app-backend. «Sjekk GA.» Den vet ikke hva GA er, leter, og svarer langt. Du retter på den. Og det samme igjen i neste session.',
-    'Én fil i hjemmemappa: hvordan du vil ha svar, vanene dine, og kartet over prosjektene. Samme spørsmål: rett repo, kort svar, og den sier hva som ikke er testet.',
-    'Den leses først i hver session, i alle prosjekter. Prosjektets egen CLAUDE.md kommer i tillegg.',
-    'Når du retter den: «Legg det inn i CLAUDE.md, så det ikke skjer igjen.» Da gjelder det i alle sessions etterpå.',
+    'Alle regler som gjelder generelt, på tvers av alle prosjekter, bør ligge i den globale CLAUDE.md-filen.',
+    'Denne filen leses først i hver session, i alle prosjekter. Deretter kommer prosjektenes egne instruksjonsfiler i tillegg.',
+    'Hver gang du finner en oppførsel som bør endres generelt, be agenten oppdatere den globale CLAUDE.md-filen.',
   ],
 
   create(ctx) {

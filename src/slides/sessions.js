@@ -29,8 +29,8 @@ export default {
   title: 'Parallelle sessions',
   steps: 3,
   notes: [
-    'Én session får alt. Én oppgave ferdig, sju igjen, og du står i kø med dine egne meldinger.',
-    'Én session per oppgave. Master-sessionen snakker med de andre og vet hvem som venter på deg.',
+    'Dersom du bruker én session til flere oppgaver, blir oppgavene køet etter hverandre, og agenten blir mye mindre responsiv på spørsmål underveis.',
+    'Jeg anbefaler én session per oppgave, og gjerne en master-session som styrer og navigerer alle de andre, som du kan diskutere med uten å avbryte arbeidet.',
     'Du svarer der det trengs. Resten jobber parallelt.',
   ],
 
