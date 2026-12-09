@@ -41,10 +41,10 @@ export default {
   title: 'Mål, ikke vei',
   steps: 4,
   notes: [
-    'Du skal fra A til B. To måter å be om det på.',
-    'Du dikterer hver sving. Rundkjøringen tre ganger. Veiarbeid.',
-    'Forsøk 2, ny session. Du sier bare hvor du skal. Den finner en vei du ikke visste om.',
-    'Samme session, neste oppgave. Den setter kursen mot rundkjøringen igjen. Esc med en gang, si hvor den skal, ikke vent til den er ferdig.',
+    'Agenten er god på å følge instrukser. Du kan få en agent til å løse oppgaver på to måter:',
+    'Du kan gi den detaljerte instrukser for hvordan noe skal implementeres.',
+    'Eller du kan beskrive målet og få agenten til å foreslå den beste måten å nå målet på. Ofte på en bedre måte enn du selv klarer å se for deg.',
+    'Ser du at agenten tar beslutninger som fører den i feil retning, trykk Esc fremfor å la den forkludre konteksten med valg i feil retning.',
   ],
 
   create(ctx) {

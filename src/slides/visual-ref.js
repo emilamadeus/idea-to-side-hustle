@@ -69,9 +69,9 @@ export default {
   themed: true, // shows the design the room picked: the zoom-out picture follows it (thumbs/<id>-<theme>.jpg)
   steps: 3,
   notes: [
-    'En god, utfyllende beskrivelse av forsiden dere valgte. Og bildet du har i hodet.',
-    'Alle fire krav er oppfylt. Det ligner bare ikke på det du så for deg.',
-    'Forsøk 2, ny session. Bildet fra hodet ditt, laget i ChatGPT, sendt med. Nå treffer den.',
+    'En god, utfyllende beskrivelse av forsiden som ble valgt. Bildet av hvordan det skal se ut, har du kun i hodet.',
+    'Agenten sjekker av for alle krav, men den tar egne kreative valg og vet ikke hva du har sett for deg.',
+    'Derfor lønner det seg å lage og sende med referansebilder som agenten kan jobbe med. ChatGPT er god hjelp her. Resultatet blir mye mer likt det du ser for deg.',
   ],
 
   create(ctx) {
