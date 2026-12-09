@@ -325,7 +325,7 @@ export class Room {
       act = { kind: 'vote', title: v.phase === 'sudden' ? 'Hogg for favoritten' : 'Designet', n: Object.keys(v.votes).length, of: people.on, top: Object.entries(t).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n), close: v.phase === 'open' };
     }
     if (this.watchSheet != null && this.watchSheet === this.sheet?.n) act ??= { kind: 'watch', title: 'Vakta', n: Object.values(this.people).filter((p) => Number.isInteger(p.watch)).length };
-    const msg = JSON.stringify({ type: 'remote-room', people, act, roster: this.roster() }); // roster: the live slide on the phone shows who is here
+    const msg = JSON.stringify({ type: 'remote-room', people, act, roster: this.roster(), price: this.price, theme: this.theme }); // roster: the live slide on the phone shows who is here
     if (msg === this.remoteLast) return;
     this.remoteLast = msg;
     this.send('remote', msg);

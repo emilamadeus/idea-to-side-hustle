@@ -34,7 +34,9 @@ const subs = new Set();
 // theme is then ignored in this window
 const forcedTheme = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('theme') : null;
 export const relayState = { theme: forcedTheme || 'peis', vote: null, connected: false, people: [], awards: null, price: 129 };
-if (typeof window !== 'undefined') window.relayState = relayState; // handy from the devtools console (try other themes)
+if (typeof window !== 'undefined') window.relayState = relayState;
+// the speaker's phone console shows a keyless preview; it passes the room's price in the address (?price=)
+{ const pr = Number(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('price') : NaN); if (!KEY && pr > 0) relayState.price = pr; } // handy from the devtools console (try other themes)
 
 function connect() {
   if (!KEY || VIEW === 'phone') return null;
