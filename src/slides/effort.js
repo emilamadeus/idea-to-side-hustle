@@ -32,8 +32,8 @@ export default {
   title: 'Modell og effort',
   steps: 2,
   notes: [
-    'Opus 5.5 på medium. Rask og stødig. Broen står.',
-    'Samme oppgave på maks. Den tviler på en løsning som var ferdig. Til slutt henger den.',
+    'Effortnivået på agentene handler i hovedsak om hvor mange ganger agenten skal tvile på sine egne løsninger før den leverer. Opus 5.5 på medium er rask og stødig.',
+    'Høyere effortnivåer bruker ekstremt lang tid, og ofte ender den opp med å tvile på en løsning som allerede var ferdig. Til slutt sitter man med en overkomplisert løsning på noe som kunne vært ferdig for flere timer siden.',
   ],
 
   create(ctx) {

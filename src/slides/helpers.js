@@ -29,8 +29,8 @@ export default {
   title: 'Hjelpere',
   steps: 2,
   notes: [
-    'Leaden gjør jobben selv. Den har hele konteksten.',
-    'Hjelper til research: kort oppdrag, svar på sekunder. Gi den en hel jobb, og den kan bli ferdig uten å si fra. Det tar vakta på neste.',
+    'Jeg er lite fan av hjelpere (subagents). Det eneste jeg bruker dem til, er korte research-oppgaver for å planlegge fremtidige oppgaver.',
+    'Hjelpere bruker mye kontekst, er vanskelige å oppdatere med nye instrukser, og jobber «blindt» ut ifra konteksten leaden har gitt dem. Og ofte rapporterer de aldri tilbake.',
   ],
 
   create(ctx) {
