@@ -310,6 +310,7 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
       pop(tl, g, at, '100% 100%');
       g.rows = rows;
       g.chip = chip && { ...chip, y: chip.y - scroll };
+      g.top = label ? by - 20 : by;
       return g;
     },
     // room under the last message for something hung below it (reactions), so the next one clears it
@@ -340,6 +341,7 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
       const lines = str ? wrap(str, Math.floor((maxW - 28) / per)) : [];
       const listH = list ? list.length * (size + 14) + 6 : 0;
       const g = group(content);
+      g.top = cursor;
       const bw = Math.min(maxW, Math.max(widest(lines, g) + 34, list ? widest(list, g) + size + 44 : 0));
       const bh = 18 + lines.length * (size + 8) + listH;
       const bx = sx + pad;
@@ -361,6 +363,24 @@ export function chatPhone(parent, x, y, w, h, { app = 'Claude', compact = false,
       pop(tl, g, at, '0% 100%');
       g.ticks = ticks;
       return g;
+    },
+    // rewind (Esc Esc): the conversation goes back to just before `node` (a message from user()
+    // or reply()). That message and everything after it fold away, newest first, and the next
+    // message lands where `node` was. Same session: no sweep, no band of light.
+    rewind(tl, at, node, { gap = 0.12 } = {}) {
+      const kids = [...content.children];
+      const i = kids.indexOf(node);
+      if (i < 0) return at;
+      const gone = kids.slice(i).filter((n) => !n.classList.contains('chat-think')).reverse();
+      gone.forEach((n, k) => tl.to(n, { opacity: 0, y: 18, duration: 0.25, ease: 'power2.in' }, at + k * gap));
+      const end = at + gone.length * gap + 0.25;
+      tl.set(gone, { display: 'none' }, end);
+      const before = kids.slice(0, i).filter((n) => !n.classList.contains('chat-think'));
+      if (before.length) tl.to(before, { opacity: 1, duration: 0.3 }, end);
+      cursor = node.top;
+      const want = Math.max(0, cursor + 120 - bottom);
+      if (want < scroll) { scroll = want; tl.to(content, { y: -scroll, duration: 0.5, ease: 'power3.inOut' }, end); }
+      return end;
     },
     // a new conversation, which on these slides always means a new session: the old one dips,
     // is swept up and away, and a band of light runs down the empty screen (the same motion on

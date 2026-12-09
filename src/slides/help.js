@@ -52,6 +52,12 @@ export const HELP = {
     'Beskriv målet, så finner AI-en veier du ikke kjente til.',
     'Går den feil vei, trykk Esc med en gang og styr.',
   ],
+  rewind: [
+    'Agenten velger en vei du ikke ville ha.',
+    'Retter du i chatten, blir feilen liggende i konteksten.',
+    'Esc Esc spoler samtalen og koden tilbake.',
+    'Ny prompt fra rent bord, i samme session.',
+  ],
   'visual-ref': [
     'Selv en god beskrivelse får ikke med bildet du har i hodet.',
     'Alle krav er krysset av, men det er ikke det du så for deg.',

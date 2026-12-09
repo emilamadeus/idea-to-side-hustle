@@ -13,6 +13,7 @@ import visualRef from './visual-ref.js';
 import gameRef from './game-ref.js';
 import arena from './arena.js';
 import commits from './commits.js';
+import rewind from './rewind.js';
 import fullScope from './full-scope.js';
 import sideQuest from './side-quest.js';
 import alwaysWorking from './always-working.js';
@@ -59,7 +60,7 @@ import eyes from './eyes.js';
 const STAGED = [
   [validate, price],                            // Idé (the room sets the price)
   [spec, fullScope, interview, planning, mdFiles], // Plan (full scope says you need every requirement; the interview is how you get them)
-  [readyToBuild, prototypes, visualRef, goal, commits],  // Bygg
+  [readyToBuild, prototypes, visualRef, goal, rewind, commits],  // Bygg
   [selfCheck, eyes, heal, show, fails],         // Kvalitet (the room circles the bugs)
   [ship, goLive],                               // Lansering
 ];
