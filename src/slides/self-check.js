@@ -44,9 +44,9 @@ export default {
   steps: 3,
   thumbStep: 2,
   notes: [
-    'Du er ute og kjører ved. Den sier ferdig, du stopper, siden er ikke ferdig.',
-    'Stopp etter stopp. Siste kunde har stått og ventet.',
-    'Samme feil, men den finner dem selv. Du blir avbrutt én gang, og da er det ferdig.',
+    'Agenten kan gjøre feil, og det skjer gjerne ofte. Og irriterende ofte rapporterer den en uferdig løsning som ferdig.',
+    'Det skaper irritasjon og merarbeid om du må gå inn og verifisere hver enkelt jobb. Målet med å bruke AI var vel å få gjort mer med mindre innsats?',
+    'Derfor er det viktig å sette opp gode rutiner for hva agenten skal teste i sine egne resultater, og hvordan. Da blir du bare vist resultater agenten er overbevist om at er klare. Det handler ikke om å skape en garanti, men om å øke sannsynligheten for at den leverte jobben faktisk er ferdig.',
   ],
 
   create(ctx) {
