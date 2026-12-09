@@ -35,8 +35,8 @@ export default {
   title: 'Spol tilbake',
   steps: 4,
   notes: [
-    'Jeg ber om betaling. Den lager et eget kortskjema.',
-    'Jeg retter den i chatten. Skjemaet ligger fortsatt i konteksten, og den bygger videre på det.',
+    'Hvis agenten har begynt å gå i feil retning over lengre tid, spol tilbake i stedet for å rette opp. Iblant har man ikke lyst til å starte en ny session.',
+    'Hvis man retter i sessionen, blir feil kontekst liggende i konteksten og kan bli bygd videre på.',
     'Esc to ganger, velg meldingen. Samtalen og koden går tilbake til før den.',
     'Bedre prompt, samme session. Kommandoer og deploy spoles ikke tilbake. Derfor commit, neste ark.',
   ],
