@@ -113,9 +113,9 @@ export default {
     'Én fil: den får det til, men leser hele den lange CLAUDE.md hver gang. Dyrt.',
     'Nikita har 200k kontekst. CLAUDE.md-en hans er 240k. Claude Code advarer, API-et sier nei, og når Claude komprimerer, havner de viktige seksjonene i søpla.',
     'Flere filer: samme innhold, delt opp. En kort CLAUDE.md peker videre, tre filer i docs. CLAUDE.md i src/ lastes av seg selv når den går inn der.',
-    'Ny session: alt slukker, den husker ingenting. Den leser STATUS og HANDOFF og fortsetter.',
-    'STATUS er tre dager gammel. Den starter på pause, som er ferdig. «Du har helt rett!»',
-    'Derfor: oppdatering av filene er en del av oppgaven. Da stemmer de for neste session.',
+    'Når du starter en ny session med «fortsett», leser agenten STATUS og HANDOFF og fortsetter.',
+    'Dersom STATUS er utdatert, blir gammelt arbeid gjort på nytt.',
+    'Derfor: oppdatering av filene er en del av oppgaven. Da fortsetter agenten fra riktig sted neste session.',
   ],
 
   create(ctx) {
