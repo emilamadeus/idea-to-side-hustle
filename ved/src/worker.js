@@ -280,6 +280,8 @@ export class Room {
     server.send(JSON.stringify(role === 'deck'
       ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
       : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen, deckOpen: this.deckOpen, light: this.lightFor(voter) }));
+    // a deck that (re)connects learns whether the speaker's phone is already here
+    if (role === 'deck') server.send(JSON.stringify({ type: 'remote-on', n: this.ctx.getWebSockets('remote').length }));
     return new Response(null, { status: 101, webSocket: client });
   }
 

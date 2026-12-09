@@ -49,6 +49,8 @@ export function remoteBridge(deck, command) {
     if (m.type === 'remote-on') { const was = n; n = Number(m.n) || 0; if (n > was) all(); }
     if (m.type === 'remote-cmd') {
       if (m.action === 'state') { n = Math.max(n, 1); all(); return; }
+      // a command proves a phone is there, even if this page was reloaded after it connected
+      if (!n) { n = 1; all(); }
       command(m);
     }
   });
