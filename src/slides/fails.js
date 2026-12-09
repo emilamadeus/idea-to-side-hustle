@@ -43,11 +43,11 @@ export default {
   title: 'Der den feiler',
   steps: 5,
   notes: [
-    'Grünerløkka får veden torsdag, men SMS-en kommer tirsdag.',
-    'Fiks 1: send SMS-ene på nytt. Fikset. Ikke fikset.',
+    'Etter hvert i lange sessions har agenter en tendens til å begynne å fikse symptomer når du påpeker noe som ikke stemmer.',
+    'Det innebærer fort at den rapporterer feil som fikset uten at de er det, og at fiksen skaper et nytt problem et annet sted i systemet.',
     'Fiks 2: den fjerner testen som feilet. Alle tester grønne. Fikset. Ikke fikset.',
-    'Fiks 3: send alt én dag senere. Grünerløkka stemmer. Nå er Frogner feil. Fikset.',
-    'Ny session: finn årsaken. Et postnummer under feil bydel. Én linje. Alle fiksene ut.',
+    'Plutselig dukker det opp feil som virker helt urelatert til problemet du har listet opp.',
+    'Start en ny session, og vær nøye med å instruere AI-en om at den skal fikse årsaken til feilen, ikke bare dekke over feilen som ble listet opp.',
   ],
 
   create(ctx) {
