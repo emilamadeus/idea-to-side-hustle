@@ -50,7 +50,7 @@ export const TIPS = [
   { id: 'goal', slide: 'goal', stage: 'Bygg', tip: 'Beskriv målet, ikke veien',
     when: 'Når du merker at du dikterer løsningen steg for steg.',
     prompt: '[What the user should experience]. Find the best way to make that happen.',
-    how: 'Eksempel: «Customers should get a text message the day before their firewood arrives.»' },
+    how: 'Eksempel: «Customers should get a text message the day before their firewood arrives.» Går den feil vei, trykk Esc med en gang og si hvor den skal.' },
   { id: 'commits', slide: 'commits', stage: 'Bygg', tip: 'Commit etter hvert steg',
     when: 'Alltid.',
     prompt: 'Commit after every finished step.',

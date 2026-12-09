@@ -50,6 +50,7 @@ export const HELP = {
     'Du dikterer hver teknisk beslutning.',
     'AI-en gjør som du sier, også når veien er dårlig.',
     'Beskriv målet, så finner AI-en veier du ikke kjente til.',
+    'Går den feil vei, trykk Esc med en gang og styr.',
   ],
   'visual-ref': [
     'Selv en god beskrivelse får ikke med bildet du har i hodet.',

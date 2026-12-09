@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import * as D from '../engine/draw.js';
 import { chatPhone, attempt, FILL } from '../engine/props.js';
 import { onRelay, relaySend } from '../engine/relay.js';
-import { glow, lit, burst } from '../engine/juice.js';
+import { glow, lit, burst, slam } from '../engine/juice.js';
 
 /*
   Tip: describe the goal, not the route. A city map and a navigation app.
@@ -13,6 +13,9 @@ import { glow, lit, burst } from '../engine/juice.js';
        has the delivery days). When the car arrives, the SMS goes out for real: one person in
        the room gets it on their phone ("Hei Kari! Veden kommer i morgen."), and a card at B
        shows who. No phones on the line: the card says "Kunden".
+    3. Interrupt early: same session, the next job (a reminder a week before). The agent heads
+       for the roundabout again; Esc lands after a few metres, the car stops, you point it at the
+       route plan, and it turns round and takes the bridge.
 
 
   Layout zones (svg units):
@@ -21,6 +24,7 @@ import { glow, lit, burst } from '../engine/juice.js';
     attempt    x 560–900, y 106–140
     map        x 560–1480, y 150–770 (title block x ≥ 1160 only below y 790)
     sms card   x 1226–1470, y 330–440 (step 2, under B and the road works, right of the new route)
+    esc key    x 640–736, y 644–704 (step 3, in the block right of the car where it stops)
 */
 
 const ROADS_V = [600, 760, 920, 1080, 1240, 1400];
@@ -35,11 +39,12 @@ const DICTATED = ['1. Hent alle bestillinger hver natt.', '2. Lagre dem i en ny 
 export default {
   id: 'goal',
   title: 'Mål, ikke vei',
-  steps: 3,
+  steps: 4,
   notes: [
     'Du skal fra A til B. To måter å be om det på.',
     'Du dikterer hver sving. Rundkjøringen tre ganger. Veiarbeid.',
     'Forsøk 2, ny session. Du sier bare hvor du skal. Den finner en vei du ikke visste om.',
+    'Samme session, neste oppgave. Den setter kursen mot rundkjøringen igjen. Esc med en gang, si hvor den skal, ikke vent til den er ferdig.',
   ],
 
   create(ctx) {
@@ -212,7 +217,46 @@ export default {
         if (P.smsGot) smsName(P.smsGot);
         if (live) tl.call(() => relaySend({ type: 'sms', text: `Hei {name}! ${SMS} 🪵` }), null, T + 2.4);
         tl.fromTo(P.sms.g, { opacity: 0, scale: 0.4, svgOrigin: '1348 330' }, { opacity: 1, scale: 1, svgOrigin: '1348 330', duration: 0.8, ease: 'elastic.out(1.1, 0.5)' }, T + 2.9);
+        P.second = [r2, c2, P.sms.g];
         ctx.focus(tl, [r2, c2, P.short, P.bridge, P.pinA, P.pinB, P.chat.root, P.att.g, P.sms.g], T);
+      }
+
+      if (i === 3) {
+        // interrupt early: the next job in the same session heads the wrong way; Esc after a few metres
+        tl.to(P.second, { opacity: 0, duration: 0.4 }, 0);
+        P.chat.user(tl, 'Send også en påminnelse en uke før.', 0.4);
+        const T = P.chat.think(tl, 1.0, 1.2);
+        P.chat.reply(tl, 'Lager en egen jobb for påminnelser.', T);
+        // the plan it set off on: the old dictated route, round the roundabout to the road works
+        const r3 = D.p(svg, ROUTE1, '', { style: 'fill: none; stroke: #ff7a2f', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '18 10' });
+        tl.fromTo(r3, { opacity: 0 }, { opacity: 1, duration: 0.4 }, T + 0.2);
+        const c3 = car(svg, '#ff5a1f');
+        drive(c3, r3, 0);
+        tl.fromTo(c3, { opacity: 0 }, { opacity: 1, duration: 0.3 }, T + 0.2);
+        const s = { p: 0 };
+        const STOP = 140 / r3.getTotalLength(); // a few metres up the first road
+        tl.to(s, { p: STOP, duration: 0.9, ease: 'power1.in', onUpdate: () => drive(c3, r3, s.p) }, T + 0.6);
+        // Esc: the key slams down beside the car, the car stops dead, the rest of the plan goes
+        const key = D.g(svg, { 'data-unit': '', opacity: 0 });
+        D.el('rect', { x: 644, y: 650, width: 96, height: 60, rx: 12, style: 'fill: #000; opacity: .5; filter: blur(5px)', 'data-bg': '' }, key);
+        D.el('rect', { x: 640, y: 644, width: 96, height: 60, rx: 12, style: `fill: ${lit(svg, '#fff3e3', { hi: 0.35 })}; stroke: #1a120c`, 'stroke-width': 2.5 }, key);
+        D.text(key, 688, 684, 'esc', 'esc', { 'text-anchor': 'middle', style: 'font: 800 26px var(--font-mono); fill: #1a120c' });
+        const hit = slam(tl, key, 688, 674, T + 1.4, { burst: null, milestone: 0, shake: c3 });
+        tl.to(r3, { opacity: 0.12, duration: 0.4 }, hit);
+        const u2 = hit + 0.5;
+        P.chat.user(tl, 'Nei. Bruk ruteplanen, som SMS-en.', u2);
+        const T2 = P.chat.think(tl, u2 + 0.6, 1.0);
+        P.chat.reply(tl, 'Ok. Legger påminnelsen i ruteplanen.', T2);
+        tl.to(key, { opacity: 0, duration: 0.3 }, T2);
+        tl.to(r3, { opacity: 0, duration: 0.3 }, T2);
+        // it turns round and takes the bridge
+        const r4 = D.p(svg, 'M600 580 V720 H760 L1240 240 H1400', '', { style: 'fill: none; stroke: #8fe3a2', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '18 10' });
+        tl.add(D.drawOn(r4, { duration: 0.9 }), T2 + 0.2);
+        const s2 = { p: 0 };
+        tl.to(s2, { p: 1, duration: 2.0, ease: 'power2.inOut', onUpdate: () => drive(c3, r4, s2.p) }, T2 + 0.5);
+        tl.to(P.pinB, { y: -14, duration: 0.18, yoyo: true, repeat: 3, ease: 'power2.out' }, T2 + 2.5);
+        if (!instant && !ctx.deck?.instant) burst(tl, svg, B[0], B[1] - 30, T2 + 2.5, { n: 16, coins: 0, spread: 180, colors: ['#8fe3a2', '#fff3e3'], ring: '#8fe3a2' });
+        ctx.focus(tl, [r3, c3, key, r4, P.short, P.bridge, P.pinA, P.pinB, P.chat.root, P.att.g], T);
       }
       return tl;
     };
