@@ -41,8 +41,8 @@ export default {
   pocket: true, // its tip goes to the phones' list (see deck.js)
   thumbStep: 1,
   notes: [
-    'Den skal gjøre siden lik referansen. Den leser koden og sier at den stemmer. Den har aldri sett siden.',
-    'Be den ta skjermbilde selv, sammenligne og rette. Runde for runde. Den ser til og med feilen den lagde selv.',
+    'Agenten skal gjøre siden lik referansen. Den leser over koden, har et referansebilde å jobbe ut ifra, og leverer ut ifra sine begrensninger.',
+    'Gi agenten tilgang til å ta og vurdere skjermbilder og navigere i det faktiske produktet som utvikles, og plutselig har den et mye bedre utgangspunkt for å plukke opp feil og mangler underveis.',
   ],
 
   create(ctx) {
