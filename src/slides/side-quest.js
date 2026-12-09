@@ -71,7 +71,7 @@ export default {
     'Under utviklingen av ressurs-pipelinen finner jeg fort ut at ressursene trenger teksturer.',
     'Så jeg lager en ny pipeline som masseproduserer teksturer. Lanseringen blir nok en gang utsatt.',
     'Jeg har i praksis selv gjort det jeg vil at agenten skal unngå: overengineert en løsning.',
-    'Et behov for 200–300 ressurser til spillet ble til over 20 000 ressurser og over 500 teksturer. Silver liningen er at asset-pipelinen ble publisert.',
+    'Et behov for 50 ressurser til spillet ble til over 20 000 ressurser og over 500 teksturer. Silver liningen er at asset-pipelinen ble publisert.',
     'Tilbake til spillet, som står på ca. 80 %, der motivasjonen startet med en lansering for lenge siden. Men nå har jeg et nytt problem.',
     'Jeg har nå tre pipelines, men bare maskinkraft til å kjøre én av dem om gangen.',
     'Den naturlige løsningen: en pipeline som velger pipeline.',
