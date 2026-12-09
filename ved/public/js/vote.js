@@ -20,7 +20,22 @@ function shot(key, crop = false) {
   const g = document.createElementNS(NS, 'g');
   svg.append(g);
   byKey[key].draw(g, 0, 0, 840, 472, crop ? { chip: false, art: true } : undefined); // the hero: picture only, it has its own 'Neste levering'
+  ownIds(svg);
   return svg;
+}
+// Every picture of a design defines its gradients and clips under the same ids. Ids are page-wide, so a
+// picture could paint with the copy in a hidden card (the vote, once it closes), and a hidden gradient
+// paints nothing: the winner came out see-through. Each picture gets ids of its own.
+let idSeq = 0;
+function ownIds(svg) {
+  const map = new Map(), tag = `-s${++idSeq}`;
+  svg.querySelectorAll('[id]').forEach((el) => { map.set(el.id, el.id + tag); el.id += tag; });
+  if (!map.size) return;
+  const fix = (v) => v.replace(/url\(#([^)]+)\)/g, (m, id) => (map.has(id) ? `url(#${map.get(id)})` : m));
+  svg.querySelectorAll('*').forEach((el) => {
+    for (const a of ['style', 'fill', 'stroke', 'clip-path', 'mask', 'filter']) { const v = el.getAttribute(a); if (v && v.includes('url(#')) el.setAttribute(a, fix(v)); }
+    const h = el.getAttribute('href'); if (h?.startsWith('#') && map.has(h.slice(1))) el.setAttribute('href', `#${map.get(h.slice(1))}`);
+  });
 }
 
 // ---------- the site's look ----------

@@ -52,9 +52,9 @@ export default {
   title: 'Prototyper',
   steps: 4,
   notes: [
-    'Fire ekte forslag til nettsiden for vedabonnementet, i stedet for et møte om ett.',
+    'Be agenten gi deg designforslag før du starter. Her har vi bedt om fire forslag.',
     'Skog, Nordisk enkel, Rask levering, Varm peis.',
-    'Nå velger dere. Stem på telefonen: den som vinner, blir den ekte siden. (S: rett til utslagsrunde for alle fire.)',
+    'Stem på telefonen. Vinneren avgjør designretningen for produktet vi lager.',
     'Stengt. Uavgjort gir utslagsrunde: hogg i 15 sekunder. Så kastes resten.',
   ],
 
