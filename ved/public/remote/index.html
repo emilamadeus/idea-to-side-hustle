@@ -45,8 +45,9 @@
   .pos { display: flex; align-items: baseline; gap: 5px; font-family: var(--font-mono); flex: none; white-space: nowrap; }
   .pos b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
   .pos span { font-size: 13px; color: var(--muted); }
-  .part { font: 700 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); padding: 5px 9px; min-width: 0;
-    border: 2px solid var(--line); border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; flex: 0 1 auto; }
+  .part { font: 700 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .part:empty { display: none; }
   .bar .grow { flex: 1; }
   /* a smaller phone than the one it is made for: the part goes (Gå til still shows it) rather than shrink to a letter */
   @media (max-width: 400px) { .part { display: none; } }
@@ -99,7 +100,8 @@
   /* the title sits under the picture, never on it (the picture has its own text) */
   .meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .meta b { font: 800 clamp(19px, 2.7svh, 22px)/1.1 var(--font-display); letter-spacing: -.02em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta em { flex: none; font: 700 10px var(--font-mono); letter-spacing: .16em; font-style: normal; color: var(--accent-2); padding: 4px 8px; border-radius: 7px; border: 2px solid currentColor; }
+  .meta em { flex: none; display: flex; align-items: center; gap: 6px; font: 700 10px var(--font-mono); letter-spacing: .16em; font-style: normal; color: var(--accent-2); }
+  .meta em::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } /* a label, not a button */
   /* the slide itself, live (its own class: .live is the connection dot) (the phones' copy of the talk, following step by step); the picture shows until it is ready */
   .shot .slideframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease); background: transparent; }
   .shot .slideframe.on { opacity: 1; }
@@ -172,7 +174,7 @@
   .tool .hold { position: absolute; inset: 0; background: rgba(255, 210, 63, .18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
 
   /* ---- the drive ---- */
-  .drive { display: grid; grid-template-columns: 1fr 2.4fr; gap: 10px; }
+  .drive { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; } /* back is the rare one: Neste gets the room */
   .drive button { position: relative; overflow: hidden; border-radius: 22px; min-height: clamp(68px, 11.5svh, 96px); display: grid; place-items: center; transition: transform .12s var(--ease), box-shadow .2s; }
   .drive button:active { transform: scale(.97); }
   .back { background: var(--bg-2); border: 2px solid var(--line); color: var(--soft); }

@@ -171,7 +171,7 @@
     const st = S.st;
     $('.cur-n').textContent = String(st.index + 1).padStart(2, '0');
     $('.tot').textContent = String(st.total).padStart(2, '0');
-    $('.part').textContent = st.part || 'Foredraget';
+    $('.part').textContent = st.part || ''; // the stage, short; nothing before the journey starts
     $('.title').textContent = st.title || st.id;
     $('.room').hidden = !st.room;
     $('.shot').classList.toggle('dark', !!st.black);
@@ -183,7 +183,7 @@
       if (!first) { const f = $('.flip'); f.animate([{ opacity: .55 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
     }
     // the steps
-    $('.steps').innerHTML = `<small>STEG</small>${Array.from({ length: st.steps }, (_, k) => `<i class="${k < st.step ? 'past' : k === st.step ? 'cur' : ''}"></i>`).join('')}<span class="state"></span>`;
+    $('.steps').innerHTML = `<small>STEG</small>${Array.from({ length: st.steps }, (_, k) => `<i class="${k < st.step ? 'past' : k === st.step ? 'cur' : ''}"></i>`).join('')}`;
     // the notes: every step's, the current one large
     const notes = st.notes?.length ? st.notes : [''];
     $('.notes').innerHTML = notes.map((n, k) => `<p class="${k === st.step ? 'on' : k < st.step ? 'past' : ''}"><span class="k">STEG ${k + 1}</span>${n ? esc(n) : '<span class="empty">Ingen notat</span>'}</p>${k === st.step && st.help ? `<div class="help">På skjermen: ${esc(st.help)}</div>` : ''}`).join('');
