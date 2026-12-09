@@ -186,7 +186,7 @@
     $('.steps').innerHTML = `<small>STEG</small>${Array.from({ length: st.steps }, (_, k) => `<i class="${k < st.step ? 'past' : k === st.step ? 'cur' : ''}"></i>`).join('')}`;
     // the notes: only the current step's (what comes next is on the NESTE card)
     const n = (st.notes || [])[st.step] || '';
-    $('.notes').innerHTML = `<p class="on"><span class="k">STEG ${st.step + 1} AV ${st.steps}</span>${n ? esc(n) : '<span class="empty">Ingen notat</span>'}</p>${st.help ? `<div class="help">På skjermen: ${esc(st.help)}</div>` : ''}`;
+    $('.notes').innerHTML = `<p class="on">${n ? esc(n) : '<span class="empty">Ingen notat</span>'}</p>${st.help ? `<div class="help">På skjermen: ${esc(st.help)}</div>` : ''}`;
     const on = $('.notes p.on');
     if (on) $('.notes').scrollTo({ top: 0, behavior: 'auto' });
     // what is next
