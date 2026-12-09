@@ -43,16 +43,16 @@ export default {
   title: 'Jeg kjenner en som kan det',
   steps: 3,
   notes: [
-    'Før: jeg kjente backend. Resten var tåke.',
-    'Hvert prosjekt rydder et område: 3D, spillmotor, Blender, bildegenerering, webapper, smarthjem.',
-    'Nå kommer spørsmålene til meg. Nesten alle.',
+    'For hvert sideprosjekt lærer man om nye ting man ikke kjente til. Det gir inspirasjon og ideer til nye prosjekter, og nyttige ting du kan bruke i jobben din.',
+    'Jeg vil anslå at ca. 90 % av min tekniske utvikling kommer fra personlige prosjekter, 2 % fra universitetet og 3 % fra jobb.',
+    'Plutselig kan man opptre med mange forskjellige «hatter» (om man kjenner til Arne fra Webstep). Det gjør deg mer selvstendig og mindre avhengig av andre.',
   ],
 
   create(ctx) {
     const { el, stage, shapes, fx } = ctx;
     el.innerHTML = `
       <div class="pin-tl label">Sideprosjekter</div>
-      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Sideprosjekter<br>gjør deg til<br><em>den man spør</em>.</h2>`;
+      <h2 class="tip" style="position:absolute;left:var(--pad);top:calc(var(--u)*7);font-size:calc(var(--u)*3.2)">Sideprosjekter<br>gjør deg kjent med<br><em>det som fins</em>.</h2>`;
     const svg = D.stage(el);
     glow(svg, { cx: 1020, cy: 460 });
     const tip = ctx.$('.tip');
