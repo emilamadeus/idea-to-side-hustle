@@ -49,13 +49,13 @@ export default {
   title: 'Vakta',
   steps: 7,
   notes: [
-    'Bare be om det i master-sessionen: sjekk alle sessions hvert 10. minutt. Så går natta.',
+    'For å unngå at agenten slutter å jobbe, start en vakt som sjekker inn hvert 10. minutt. Start den i master-sessionen, så håndterer den alle de andre.',
     'To sessions venter på hverandre. Master bryter låsen.',
     'En session har stoppet uten å si fra. Den får beskjed om å fortsette.',
     'RAM-lås: testene får ikke kjøre, ferdige sessions holder fortsatt dev-servere. Master stopper dem.',
     'Konteksten fylles. Auto-compact ved 400k i stedet for ny session.',
     'Hjelperen ble ferdig uten å si fra. Master sier fra til leaden.',
-    'Morgen. Alt er ferdig.',
+    'Med vakta gående kan du trygt legge deg uten å være redd for at agenten ikke har jobbet gjennom natten. Om det ikke var for den automatiske oppdateringen som startet ti minutter etter at du tok kvelden.',
   ],
 
   create(ctx) {
