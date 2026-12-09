@@ -184,11 +184,11 @@
     }
     // the steps
     $('.steps').innerHTML = `<small>STEG</small>${Array.from({ length: st.steps }, (_, k) => `<i class="${k < st.step ? 'past' : k === st.step ? 'cur' : ''}"></i>`).join('')}`;
-    // the notes: every step's, the current one large
-    const notes = st.notes?.length ? st.notes : [''];
-    $('.notes').innerHTML = notes.map((n, k) => `<p class="${k === st.step ? 'on' : k < st.step ? 'past' : ''}"><span class="k">STEG ${k + 1}</span>${n ? esc(n) : '<span class="empty">Ingen notat</span>'}</p>${k === st.step && st.help ? `<div class="help">På skjermen: ${esc(st.help)}</div>` : ''}`).join('');
+    // the notes: only the current step's (what comes next is on the NESTE card)
+    const n = (st.notes || [])[st.step] || '';
+    $('.notes').innerHTML = `<p class="on"><span class="k">STEG ${st.step + 1} AV ${st.steps}</span>${n ? esc(n) : '<span class="empty">Ingen notat</span>'}</p>${st.help ? `<div class="help">På skjermen: ${esc(st.help)}</div>` : ''}`;
     const on = $('.notes p.on');
-    if (on) $('.notes').scrollTo({ top: Math.max(0, on.offsetTop - 8), behavior: first ? 'auto' : 'smooth' });
+    if (on) $('.notes').scrollTo({ top: 0, behavior: 'auto' });
     // what is next
     const nx = st.next, box = $('.next');
     box.classList.toggle('end', !nx);
