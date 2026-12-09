@@ -354,7 +354,7 @@
   const ACT = { price: 'PRISEN', react: 'REAKSJONER', pick: 'VALGET', heal: 'FINN FEILENE', clicker: 'FJERNKONTROLLEN', frame: 'NETTSIDEN', vote: 'AVSTEMNING', arena: 'ARENAEN', tio: 'TOKEN.IO', mc: 'MERGE CONFLICT', watch: 'VAKTA' };
   function renderRoom() {
     const r = S.room || {}, p = r.people || { joined: 0, on: 0, room: 0 }, a = r.act;
-    $('.ppl b').textContent = p.on ?? '–';
+    $('.ppl b').textContent = p.joined ?? '–'; // everyone who joined, as the console's Salen count
     $('.ppl').title = `${p.on} tilkoblet · ${p.room} i salen · ${p.joined} har vært med`;
     if ($('.room-sheet').classList.contains('open')) renderPeople();
     const box = $('.act');
