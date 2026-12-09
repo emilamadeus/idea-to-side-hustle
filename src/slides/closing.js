@@ -37,8 +37,8 @@ export default {
   room: true, // the questions come from the phones
   steps: 2,
   notes: [
-    'Takk. Spørsmål? Tallene er det salen gjorde i dag. Sjekk telefonen: der står kvelden din.',
-    'Dette er spørsmålene dere sendte underveis. Vi starter der.',
+    'Spørsmål kan fortsatt sendes inn via telefonene deres, ellers kan jeg ta dem live. På telefonen står også statistikken deres fra presentasjonen.',
+    'Spørsmålene fra kvelden: gå gjennom.',
   ],
 
   create(ctx) {

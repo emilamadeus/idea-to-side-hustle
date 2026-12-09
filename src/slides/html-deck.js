@@ -40,9 +40,9 @@ export default {
   title: 'En nettside',
   steps: 4,
   notes: [
-    'Et vanlig lysbilde prøver det denne har gjort.',
-    'Denne presentasjonen er en nettside. Her er den, inni seg selv. Og telefonene deres lyser nå.',
-    'Og den er tekst. Claude Code skriver og endrer alt.',
+    'Et vanlig lysbilde følger et avgrenset sett med regler, altså: …',
+    'Denne presentasjonen er en applikasjon. Kun fantasien setter grenser.',
+    'En applikasjon er kode, og kan lages og justeres av agenten.',
     'Og alt dette er én nettside. Her er hele foredraget, og nå ligger det på telefonene deres. Navnene deres er med. Klikk videre for spørsmål.',
   ],
 
