@@ -82,7 +82,7 @@ function renderKveld() {
     <p class="sub">Nr. ${f.n || '–'} av ${f.total || '–'} i salen</p>
     ${f.awards?.length ? `<div class="medals">${f.awards.map((a) => `<span><i></i>${esc(a)}</span>`).join('')}</div>` : ''}
     ${ls.length ? `<ul>${ls.join('')}</ul>` : ''}
-    ${picked ? `<a class="chosen" href="#${picked.id}"><span><small>Grepet du valgte</small><b>${esc(picked.tip)}</b></span>${ICON.arrow}</a>` : ''}
+    ${picked ? `<a class="chosen" href="#${picked.id}"><span><small>Grepet du valgte</small><b>${esc(picked.do || picked.tip)}</b></span>${ICON.arrow}</a>` : ''}
   </div>`;
 }
 
@@ -96,10 +96,10 @@ function card(t) {
       <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}Se sliden</span>
     </button>
     <div class="body">
-      <h3>${esc(t.tip)}</h3>
+      <h3>${esc(t.do || t.tip)}</h3>
       <p class="when"><span class="label">Når</span><span>${esc(t.when)}</span></p>
       ${t.prompt ? `<div class="prompt"><span class="label">Skriv</span><pre>${promptHtml(t.prompt)}</pre>
-        <button class="copy" type="button" data-id="${t.id}">${ICON.sheets}${ICON.tick}<span>Kopier</span></button></div>` : ''}
+        <button class="copy" type="button" data-id="${t.id}">${ICON.sheets}${ICON.tick}<span>${t.copy ? 'Kopier hele prompten' : 'Kopier'}</span></button></div>` : ''}
       ${t.how ? `<p class="how">${ICON.pencil}<span>${esc(t.how)}</span></p>` : ''}
     </div>
   </article>`;
@@ -123,18 +123,20 @@ function toast(text) {
 }
 async function copy(btn) {
   const t = TIPS.find((x) => x.id === btn.dataset.id);
+  const text = t.copy || t.prompt; // the card shows the short version; the copy is the full prompt
+  const label = (btn.dataset.label ||= btn.querySelector('span').textContent);
   let ok = false;
-  try { await navigator.clipboard.writeText(t.prompt); ok = true; } catch {
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
     // older browsers: a hidden field and the copy command
     const a = document.createElement('textarea');
-    a.value = t.prompt; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
+    a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
     document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove();
   }
   if (!ok) { toast('Hold fingeren på teksten for å kopiere'); return; }
   vibrate(12);
   btn.classList.add('done'); btn.querySelector('span').textContent = 'Kopiert';
-  toast(t.prompt.includes('[') ? 'Kopiert. Fyll inn det som står i klammer.' : 'Kopiert');
-  clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = 'Kopier'; }, 2200);
+  toast(text.includes('[') ? 'Kopiert. Fyll inn det som står i klammer.' : 'Kopiert');
+  clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = label; }, 2200);
 }
 
 // ---------- a sheet of the talk ----------
