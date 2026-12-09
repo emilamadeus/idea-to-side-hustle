@@ -63,9 +63,9 @@ export default {
   title: 'Lanser før det er perfekt',
   steps: 3,
   notes: [
-    'AI-en tar lanseringslista. Ønskene dine venter til etter lansering.',
-    'Slik gjør du det, ikke slik Ved. kjører: tre tjenester, gratis å starte. Telefonene har oppskriften nå.',
-    'Du betaler for domenet. Telefonkortet lukkes av seg selv når vi går videre.',
+    'Jo nærmere man kommer lansering, jo saktere går fremgangen. Det dukker opp en haug med kjedelige ting man ikke har tenkt på under utviklingen av produktet, som personvern, vilkår, accessibility og kontaktsider. I tillegg kommer du alltid på en liten ting til som ville gjort produktet «enda» bedre. Et ok produkt som selger i dag, er bedre enn et perfekt produkt som selger om fem år. Lanser derfor før det er perfekt, og la AI ta seg av det kjedelige. Fokuser på need-to-haves, og ta nice-to-haves etter lansering.',
+    'Lansering krever plutselig mer enn bare en lokal datamaskin. Her er tre tjenester som gjør at du kan lansere et produkt, der gratisnivåene fort holder til ganske mange betalende kunder: Cloudflare for hosting, Supabase for database og innlogging, og Resend for å sende e-post.',
+    'Du betaler for domenet og agenten din, og plutselig har du et lansert produkt for 150 kr i året.',
   ],
 
   create(ctx) {
