@@ -30,9 +30,9 @@ export default {
   title: 'Vis feilen',
   steps: 3,
   notes: [
-    'Beskrevet med ord. Den flytter feil knapp, og sier fikset.',
-    'Ny session, med skjermbilde og en sirkel. Riktig knapp.',
-    'Når du ikke klarer å forklare: skjermbilde til en ny session. Den lister problemene som prompts du kan lime inn.',
+    'Dersom en feil kan vises visuelt, ta et skjermbilde og marker området der feilen er, fremfor å sende en beskrivelse av hva som er galt. Et bilde kan si mer enn tusen ord.',
+    'Hvis du har forsøkt å forklare feilen med ord og agenten ikke plukker opp hva du faktisk mener, start en ny session med et skjermbilde og en sirkel rundt feilen.',
+    'Om du ikke selv klarer å forklare hva som er galt på skjermbildet: send bildet til en ny session og be den forklare hva som er galt, formulert som en liste med konsise prompts du kan velge fra og lime inn i sessionen der du vil fikse feilen.',
   ],
 
   create(ctx) {
