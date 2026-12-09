@@ -124,7 +124,9 @@
     if (m.type === 'remote-state') { const first = !S.st; const moved = !S.st || S.st.index !== m.index; S.st = m; setGate(null); render(moved, first); }
     if (m.type === 'remote-progress') { S.p = Number(m.p) || 0; S.done = !!m.done; renderProgress(); }
     if (m.type === 'remote-pause') { S.pause = { on: !!m.on, until: Number(m.until) || 0, game: m.game || '' }; renderPause(); }
-    if (m.type === 'remote-room') { S.room = m; renderRoom(); tellFrame(); roomChanged(); }
+    if (m.type === 'remote-room') { S.room = m; renderRoom(); }
+    if (m.type === 'mirror') tellFrame(m.m);
+    if (m.type === 'mirror-snap') gotSnap(m.m);
     if (m.type === 'room-live') { S.people = m.list || []; renderPeople(); }
   }
 
@@ -141,20 +143,27 @@
   // LIVE in the corner turns it off (the picture stays), and the choice is kept.
   const frame = $('.shot .slideframe'), lv = $('.shot .lv');
   let liveOn = store.get('remote-live') !== '0', ready = false, liveHash = '';
-  // the live slide has no line to the relay: pass it the room, as the order page does for the phones' copy
-  const tellFrame = () => { try { if (ready && S.room?.roster) frame.contentWindow.postMessage({ type: 'room', people: S.room.roster }, location.origin); } catch {} };
+  // the live slide has no line to the relay: it gets what the TV gets, mirrored (src/engine/relay.js)
+  const tellFrame = (m) => { try { if (ready) frame.contentWindow.postMessage({ type: 'mirror', m }, location.origin); } catch {} };
   const goHash = () => { const w = frame.contentWindow; if (w && w.location.hash !== liveHash) w.location.hash = liveHash; };
-  // the copy has no line to the relay: the room's price and design go in its address, and it loads again if they change
-  let frameKey = '';
-  const roomKey = () => `${S.room?.price ?? ''}|${S.room?.theme ?? ''}`;
+  // a (re)load: first the relay's snapshot (price, design, people, orders …) into sessionStorage, where the copy
+  // reads it before its first slide renders; then the page. No answer within 1.5 s: load anyway.
+  let snapWait = 0;
   function fresh() {
     ready = false;
-    frameKey = roomKey();
-    const q = `${S.room?.price ? `&price=${S.room.price}` : ''}${S.room?.theme ? `&theme=${encodeURIComponent(S.room.theme)}` : ''}`;
-    frame.onload = () => { ready = true; frame.classList.add('on'); goHash(); tellFrame(); };
-    frame.src = `/deck/?view=preview${q}&t=${Date.now()}${liveHash}`;
+    clearTimeout(snapWait);
+    if (!send({ type: 'mirror-snap' }, true)) { load(); return; }
+    snapWait = setTimeout(load, 1500);
   }
-  function roomChanged() { if (liveOn && frame.getAttribute('src') && roomKey() !== frameKey) fresh(); }
+  function gotSnap(snap) {
+    try { sessionStorage.setItem('remote-snap', JSON.stringify(snap)); } catch {}
+    if (snapWait) { clearTimeout(snapWait); load(); }
+  }
+  function load() {
+    snapWait = 0;
+    frame.onload = () => { ready = true; frame.classList.add('on'); goHash(); };
+    frame.src = `/deck/?view=preview&t=${Date.now()}${liveHash}`;
+  }
   function setLive() {
     lv.classList.toggle('on', liveOn);
     if (!liveOn || !S.st) return;

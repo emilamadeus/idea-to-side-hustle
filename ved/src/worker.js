@@ -278,7 +278,7 @@ export class Room {
     server.serializeAttachment({ voter, chopT: 0, chopN: 0, vis: true });
     if (role !== 'deck') this.liveSoon();
     server.send(JSON.stringify(role === 'deck'
-      ? { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }
+      ? this.deckSnapshot()
       : { type: 'state', open: this.open, theme: this.theme, vote: this.public(voter), me: this.people[voter] ? this.person(voter) : null, room: this.roster(), where: this.where, price: this.price, talk: this.talk, tips: this.tips, sheet: this.sheet, pause: this.pauseFor(), game: this.gameFor(voter), recap: this.recapOn && this.people[voter] ? this.recapFor(voter) : null, roomGen: this.roomGen, shopGen: this.shopGen, deckOpen: this.deckOpen, light: this.lightFor(voter) }));
     // a deck that (re)connects learns whether the speaker's phone is already here
     if (role === 'deck') server.send(JSON.stringify({ type: 'remote-on', n: this.ctx.getWebSockets('remote').length }));
@@ -325,13 +325,14 @@ export class Room {
       act = { kind: 'vote', title: v.phase === 'sudden' ? 'Hogg for favoritten' : 'Designet', n: Object.keys(v.votes).length, of: people.on, top: Object.entries(t).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n), close: v.phase === 'open' };
     }
     if (this.watchSheet != null && this.watchSheet === this.sheet?.n) act ??= { kind: 'watch', title: 'Vakta', n: Object.values(this.people).filter((p) => Number.isInteger(p.watch)).length };
-    const msg = JSON.stringify({ type: 'remote-room', people, act, roster: this.roster(), price: this.price, theme: this.theme }); // roster: the live slide on the phone shows who is here
+    const msg = JSON.stringify({ type: 'remote-room', people, act });
     if (msg === this.remoteLast) return;
     this.remoteLast = msg;
     this.send('remote', msg);
   }
   async fromRemote(ws, m) {
     if (m.type === 'ping') { ws.send('{"type":"pong"}'); return; }
+    if (m.type === 'mirror-snap') { ws.send(JSON.stringify({ type: 'mirror-snap', m: this.deckSnapshot() })); return; }
     // the console's Salen panel, from the phone (the same handling as from the deck)
     if (['room-live', 'person-away', 'spotlight', 'person-rename', 'person-remove'].includes(m.type)) {
       await this.fromDeck(m, JSON.stringify(m)); // room-live answers to the deck and the phone (sendLive)
@@ -1186,5 +1187,13 @@ export class Room {
   send(tag, msg) {
     const s = typeof msg === 'string' ? msg : JSON.stringify(msg);
     for (const ws of this.ctx.getWebSockets(tag)) { try { ws.send(s); } catch {} }
+    // the speaker's phone console shows a copy of the talk with no line of its own: it gets what the TV gets
+    // (not the game streams, which only the pause sheet shows, nor the console's own traffic)
+    if (tag === 'deck') {
+      const type = typeof msg === 'string' ? (msg.match(/"type":"([^"]+)"/) || [])[1] : msg.type;
+      if (type && !/^(remote-|arena-state|tio-state|tio-tok|mc-state)/.test(type)) this.send('remote', `{"type":"mirror","m":${s}}`);
+    }
   }
+  // what a deck gets when it connects (and the phone console's copy, mirrored)
+  deckSnapshot() { return { type: 'snapshot', open: this.open, orders: this.orders, theme: this.theme, vote: this.public(), people: this.roster(), price: this.price, questions: this.questions }; }
 }

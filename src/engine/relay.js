@@ -34,9 +34,7 @@ const subs = new Set();
 // theme is then ignored in this window
 const forcedTheme = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('theme') : null;
 export const relayState = { theme: forcedTheme || 'peis', vote: null, connected: false, people: [], awards: null, price: 129 };
-if (typeof window !== 'undefined') window.relayState = relayState;
-// the speaker's phone console shows a keyless preview; it passes the room's price in the address (?price=)
-{ const pr = Number(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('price') : NaN); if (!KEY && pr > 0) relayState.price = pr; } // handy from the devtools console (try other themes)
+if (typeof window !== 'undefined') window.relayState = relayState; // handy from the devtools console (try other themes)
 
 function connect() {
   if (!KEY || VIEW === 'phone') return null;
@@ -53,6 +51,14 @@ function connect() {
     if (e.data === 'pong') { unacked = unacked.filter((u) => u.q > pingMark); pingAt = 0; return; }
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
+    receive(m);
+  };
+  ws.onclose = () => { relayState.connected = false; ws = null; clearTimeout(timer); timer = setTimeout(connect, 2000); };
+  if (!beat) beat = setInterval(heartbeat, 5000);
+  return ws;
+}
+// every message from the relay (or, in the phone console's copy, mirrored to it): keep the state, then tell the slides
+function receive(m) {
     if (m.theme && !forcedTheme) relayState.theme = m.theme;
     if (m.theme && forcedTheme) m = { ...m, theme: forcedTheme };
     if (m.vote) relayState.vote = m.vote;
@@ -73,10 +79,6 @@ function connect() {
     // a sudden death ends by itself on the relay; the clicker ends when the holder clicks
     if ((m.type === 'vote-state' && m.vote?.phase === 'closed') || m.type === 'clicker-next') roomCue(false);
     subs.forEach((fn) => { try { fn(m); } catch (err) { console.error(err); } });
-  };
-  ws.onclose = () => { relayState.connected = false; ws = null; clearTimeout(timer); timer = setTimeout(connect, 2000); };
-  if (!beat) beat = setInterval(heartbeat, 5000);
-  return ws;
 }
 function heartbeat() {
   if (!ws || ws.readyState !== 1) return;
@@ -147,8 +149,7 @@ export const relayControl = control;
 
 // The phones' copy of the talk (?view=phone) has no line to the relay: the order page around it
 // passes the room in ({ type: 'room', people, theme }), so the zoom-out shows everyone by name.
-// The same holds for a preview with no key (the speaker's phone console shows the phones' copy live).
-if ((VIEW === 'phone' || (VIEW === 'preview' && !KEY)) && typeof window !== 'undefined') {
+if (VIEW === 'phone' && typeof window !== 'undefined') {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.data?.type !== 'room') return;
     const m = { type: 'room', people: Array.isArray(e.data.people) ? e.data.people : [] };
@@ -156,4 +157,13 @@ if ((VIEW === 'phone' || (VIEW === 'preview' && !KEY)) && typeof window !== 'und
     relayState.people = m.people;
     relayLocal(m);
   });
+}
+
+// The speaker's phone console shows this copy live (?view=preview, no key, so no line of its own).
+// The console mirrors everything the relay tells the TV: first the snapshot, left in sessionStorage
+// before this page loads (so slides render with the room's price, design and people from the start),
+// then each message as it happens, posted in ({ type: 'mirror', m }). It sends nothing.
+if (VIEW === 'preview' && !KEY && typeof window !== 'undefined') {
+  try { const snap = JSON.parse(sessionStorage.getItem('remote-snap') || 'null'); if (snap) receive(snap); } catch {}
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'mirror' && e.data.m) receive(e.data.m); });
 }
