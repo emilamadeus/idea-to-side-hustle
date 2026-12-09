@@ -66,15 +66,15 @@ export default {
   steps: 9,
   helpAt: 'top', // the bottom edge is the developer portrait and the deadline
   notes: [
-    'Spillet. Tre måneder. Ved 40 % stopper det: jeg trenger 50 ødeleggbare assets, og de finnes ikke.',
-    'Så jeg lager en pipeline for det. Lanseringen skyves ut.',
-    'Asset-pipelinen stopper ved 20 %: den trenger 20 teksturer. Teksturer er dyre.',
-    'Ny pipeline. Lanseringen skyves ut igjen.',
-    'Jeg trengte 20 teksturer.',
-    'Jeg trengte 50 assets. Den ble et produkt på Fab.',
-    'Tilbake til spillet. 80 %. Og der står det.',
-    'Tre pipelines, én utvikler. Hvilken kjører jeg nå?',
-    'Løsningen: en pipeline som velger pipeline.',
+    'Når man starter et prosjekt, ser man som regel for seg en deadline, en dato da ting skal være klart. Jeg ville lage et spill. Etter å ha begynt finner jeg ut at jeg trenger ressurser til spillet.',
+    'I stedet for å lage ressursene jeg trenger, tenker jeg: «Det er sikkert andre i samme situasjon.» Så jeg lager et eget produkt som kan masseprodusere slike ressurser. Lanseringen av spillet blir skjøvet ut.',
+    'Under utviklingen av ressurs-pipelinen finner jeg fort ut at ressursene trenger teksturer.',
+    'Så jeg lager en ny pipeline som masseproduserer teksturer. Lanseringen blir nok en gang utsatt.',
+    'Jeg har i praksis selv gjort det jeg vil at agenten skal unngå: overengineert en løsning.',
+    'Et behov for 200–300 ressurser til spillet ble til over 20 000 ressurser og over 500 teksturer. Silver liningen er at asset-pipelinen ble publisert.',
+    'Tilbake til spillet, som står på ca. 80 %, der motivasjonen startet med en lansering for lenge siden. Men nå har jeg et nytt problem.',
+    'Jeg har nå tre pipelines, men bare maskinkraft til å kjøre én av dem om gangen.',
+    'Den naturlige løsningen: en pipeline som velger pipeline.',
   ],
 
   create(ctx) {
