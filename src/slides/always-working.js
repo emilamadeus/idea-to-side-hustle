@@ -93,7 +93,7 @@ export default {
     '«Gymbro spurte om jeg ville henge.» «2 sek.»',
     'Hun går. «Ferdig!»',
     'Natten: 03:12, 04:37, 05:58. Vekket, svarer, sover videre. Hun våkner også. 06:00: vekkerklokka. Spilles av uten klikk.',
-    'Uka.',
+    'Plutselig ser kalenderen slik ut.',
   ],
 
   create(ctx) {
