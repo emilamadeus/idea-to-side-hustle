@@ -355,6 +355,9 @@ export class Room {
   }
 
   async webSocketMessage(ws, raw) {
+    // the room ticker for the speaker's phone is a plain timer: it does not survive the object
+    // sleeping or restarting while the phone stays connected, so any message starts it again
+    if (!this.remoteTick && this.ctx.getWebSockets('remote').length) { this.remoteLast = ''; this.remoteTick = setInterval(() => this.remoteRoom(), 1000); }
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     if (this.ctx.getTags(ws).includes('remote')) { await this.fromRemote(ws, m); return; }
