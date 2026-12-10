@@ -15,6 +15,41 @@ const stages = STAGES_ORDER.filter((s) => TIPS.some((t) => t.stage === s));
 const slug = (s) => s.toLowerCase().replace(/[^a-zæøå0-9]+/g, '-');
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch {} };
 
+// ---------- language: Norwegian by default, English with the switch in the header (kept per phone) ----------
+let lang = (() => { try { return localStorage.getItem('grepene-lang') === 'en' ? 'en' : 'no'; } catch { return 'no'; } })();
+const L = {
+  no: { eye: 'Fra idé til lansering, med AI', lead: 'Hvert grep fra foredraget: når du bruker det, og hva du skriver.', date: '10.12.2026',
+    share: 'Del grepene', note: 'Lagre siden. Den ligger her etter foredraget også.', count: (n) => `${n} grep`,
+    when: 'Når', write: 'Skriv', copyAll: 'Kopier hele prompten', copy: 'Kopier', copied: 'Kopiert', fill: 'Kopiert. Fyll inn det som står i klammer.',
+    hold: 'Hold fingeren på teksten for å kopiere', link: 'Lenken er kopiert', mine: 'Du valgte denne', seeSlide: 'Se sliden', seeAria: 'Se lysbildet fra foredraget',
+    close: 'Lukk', slideTitle: 'Sliden fra foredraget', shareText: 'Grepene fra «Fra idé til lansering, med AI».', route: 'Delene i foredraget',
+    evening: 'Din kveld', guest: 'Gjest', nr: (n, t) => `Nr. ${n} av ${t} i salen`, picked: 'Grepet du valgte',
+    voted: (v, won, room) => `Du stemte på <b>${v}</b>.${won ? ' Den vant.' : ` Salen valgte ${room}.`}`,
+    price: (p, r) => `Du satte prisen til <b>${p} kr</b>. Salen landet på ${r} kr.`,
+    order: (n, sted) => `Du bestilte <b>${n} ${n === 1 ? 'sekk' : 'sekker'}</b> ved${sted ? ` til ${sted}` : ''}.`,
+    heal: (s) => `Du fant en feil på <b>${s.replace('.', ',')} s</b>.`, trust: 'Du stolte på AI-en da den sa «Alt fungerer».',
+    arena: (r) => (r === 1 ? '<b>Du vant arenaen.</b>' : `<b>${r}. plass</b> i arenaen.`),
+    stage: (s) => s, theme: { skog: 'Skog', nordisk: 'Nordisk enkel', rask: 'Rask levering', peis: 'Varm peis' } },
+  en: { eye: 'From idea to launch, with AI', lead: 'Every tip from the talk: when to use it, and what to write.', date: '10 Dec 2026',
+    share: 'Share the tips', note: 'Save the page. It stays here after the talk.', count: (n) => `${n} tips`,
+    when: 'When', write: 'Write', copyAll: 'Copy the full prompt', copy: 'Copy', copied: 'Copied', fill: 'Copied. Fill in what is in brackets.',
+    hold: 'Press and hold the text to copy it', link: 'Link copied', mine: 'You picked this', seeSlide: 'See the slide', seeAria: 'See the slide from the talk',
+    close: 'Close', slideTitle: 'The slide from the talk', shareText: 'The tips from "From idea to launch, with AI".', route: 'The parts of the talk',
+    evening: 'Your evening', guest: 'Guest', nr: (n, t) => `No. ${n} of ${t} in the room`, picked: 'The tip you picked',
+    voted: (v, won, room) => `You voted for <b>${v}</b>.${won ? ' It won.' : ` The room picked ${room}.`}`,
+    price: (p, r) => `You set the price to <b>${p} NOK</b>. The room landed on ${r} NOK.`,
+    order: (n, sted) => `You ordered <b>${n} ${n === 1 ? 'sack' : 'sacks'}</b> of firewood${sted ? ` to ${sted}` : ''}.`,
+    heal: (s) => `You found a bug in <b>${s} s</b>.`, trust: 'You trusted the AI when it said "Everything works".',
+    arena: (r) => (r === 1 ? '<b>You won the arena.</b>' : `<b>${r}${['th', 'st', 'nd', 'rd'][(r % 100 > 10 && r % 100 < 14) ? 0 : Math.min(r % 10, 4) % 4] || 'th'} place</b> in the arena.`),
+    stage: (s) => ({ 'Idé': 'Idea', Plan: 'Plan', Bygg: 'Build', Kvalitet: 'Quality', Lansering: 'Launch', Arbeidsflyt: 'Workflow', 'Bak kulissene': 'Behind the scenes' })[s] || s,
+    theme: { skog: 'Forest', nordisk: 'Nordic simple', rask: 'Fast delivery', peis: 'Warm fireplace' },
+    // the awards on 49 awards (src/slides/awards.js)
+    award: { 'Først inne': 'First in', 'Stolte på AI-en': 'Trusted the AI', 'Skarpeste øye': 'Sharpest eye', 'Første kunde': 'First customer', 'Lengst unna': 'Farthest away', 'Mest ved': 'Most firewood', 'Sist igjen': 'Last one standing' } },
+};
+const T = () => L[lang];
+// a tip's text in the chosen language (the Norwegian card is the fallback)
+const tx = (t, k) => (lang === 'en' && t.en && k in t.en ? t.en[k] : t[k]);
+
 const ICON = {
   sheets: '<svg class="sheets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8"/></svg>',
   tick: '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>',
@@ -64,25 +99,25 @@ const numbers = fetch('/deck/thumbs/index.json').then((r) => r.json()).then((ids
 // ---------- the evening ----------
 function renderKveld() {
   if (!kveld) return;
-  const THEME = { skog: 'Skog', nordisk: 'Nordisk enkel', rask: 'Rask levering', peis: 'Varm peis' };
+  const t = T();
   const dot = (c) => `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="${c}" stroke="#1a120c" stroke-width="2"/></svg>`;
   const ls = [];
   const add = (c, html) => ls.push(`<li>${dot(c)}<span>${html}</span></li>`);
   const f = kveld;
-  if (f.vote) add('#a8d08d', `Du stemte på <b>${esc(THEME[f.vote] || f.vote)}</b>.${f.theme && f.theme !== f.vote ? ` Salen valgte ${esc(THEME[f.theme] || f.theme)}.` : ' Den vant.'}`);
-  if (f.price) add('#ffd23f', `Du satte prisen til <b>${f.price} kr</b>. Salen landet på ${f.roomPrice} kr.`);
-  if (f.orders) add('#c89a5b', `Du bestilte <b>${f.orders.sacks} ${f.orders.sacks === 1 ? 'sekk' : 'sekker'}</b> ved${f.orders.sted ? ` til ${esc(f.orders.sted)}` : ''}.`);
-  if (f.healMs) add('#8fe3a2', `Du fant en feil på <b>${(f.healMs / 1000).toFixed(1).replace('.', ',')} s</b>.`);
-  if (f.trust) add('#ff8fb1', 'Du stolte på AI-en da den sa «Alt fungerer».');
-  if (f.arena) add('#7fd0ff', f.arena.rank === 1 ? '<b>Du vant arenaen.</b>' : `<b>${f.arena.rank}. plass</b> i arenaen.`);
-  const picked = f.pick && TIPS.find((t) => t.tip === f.pick);
+  if (f.vote) add('#a8d08d', t.voted(esc(t.theme[f.vote] || f.vote), !f.theme || f.theme === f.vote, esc(t.theme[f.theme] || f.theme)));
+  if (f.price) add('#ffd23f', t.price(f.price, f.roomPrice));
+  if (f.orders) add('#c89a5b', t.order(f.orders.sacks, f.orders.sted ? esc(f.orders.sted) : ''));
+  if (f.healMs) add('#8fe3a2', t.heal((f.healMs / 1000).toFixed(1)));
+  if (f.trust) add('#ff8fb1', t.trust);
+  if (f.arena) add('#7fd0ff', t.arena(f.arena.rank));
+  const picked = f.pick && TIPS.find((x) => x.tip === f.pick);
   $('#kveld').innerHTML = `<div class="kveld">
-    <p class="eye">Din kveld</p>
-    <h2>${esc(f.name || 'Gjest')}</h2>
-    <p class="sub">Nr. ${f.n || '–'} av ${f.total || '–'} i salen</p>
-    ${f.awards?.length ? `<div class="medals">${f.awards.map((a) => `<span><i></i>${esc(a)}</span>`).join('')}</div>` : ''}
+    <p class="eye">${t.evening}</p>
+    <h2>${esc(f.name || t.guest)}</h2>
+    <p class="sub">${t.nr(f.n || '–', f.total || '–')}</p>
+    ${f.awards?.length ? `<div class="medals">${f.awards.map((a) => `<span><i></i>${esc(t.award?.[a] || a)}</span>`).join('')}</div>` : ''}
     ${ls.length ? `<ul>${ls.join('')}</ul>` : ''}
-    ${picked ? `<a class="chosen" href="#${picked.id}"><span><small>Grepet du valgte</small><b>${esc(picked.do || picked.tip)}</b></span>${ICON.arrow}</a>` : ''}
+    ${picked ? `<a class="chosen" href="#${picked.id}"><span><small>${t.picked}</small><b>${esc(tx(picked, 'do') || picked.tip)}</b></span>${ICON.arrow}</a>` : ''}
   </div>`;
 }
 
@@ -90,27 +125,32 @@ function renderKveld() {
 function card(t) {
   const mine = kveld?.pick && kveld.pick === t.tip;
   return `<article class="card" id="${t.id}">
-    ${mine ? '<span class="mine">Du valgte denne</span>' : ''}
-    <button class="shot" type="button" data-slide="${t.slide}" aria-label="Se lysbildet fra foredraget">
+    ${mine ? `<span class="mine">${T().mine}</span>` : ''}
+    <button class="shot" type="button" data-slide="${t.slide}" aria-label="${T().seeAria}">
       <img src="/deck/thumbs/${t.slide}.jpg" alt="" loading="lazy" decoding="async">
-      <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}Se sliden</span>
+      <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}${T().seeSlide}</span>
     </button>
     <div class="body">
-      <h3>${esc(t.do || t.tip)}</h3>
-      <p class="when"><span class="label">Når</span><span>${esc(t.when)}</span></p>
-      ${t.prompt ? `<div class="prompt"><span class="label">Skriv</span><pre>${promptHtml(t.prompt)}</pre>
-        <button class="copy" type="button" data-id="${t.id}">${ICON.sheets}${ICON.tick}<span>${t.copy ? 'Kopier hele prompten' : 'Kopier'}</span></button></div>` : ''}
-      ${t.how ? `<p class="how">${ICON.pencil}<span>${esc(t.how)}</span></p>` : ''}
+      <h3>${esc(tx(t, 'do') || t.tip)}</h3>
+      <p class="when"><span class="label">${T().when}</span><span>${esc(tx(t, 'when'))}</span></p>
+      ${t.prompt ? `<div class="prompt"><span class="label">${T().write}</span><pre>${promptHtml(t.prompt)}</pre>
+        <button class="copy" type="button" data-id="${t.id}">${ICON.sheets}${ICON.tick}<span>${t.copy ? T().copyAll : T().copy}</span></button></div>` : ''}
+      ${tx(t, 'how') ? `<p class="how">${ICON.pencil}<span>${esc(tx(t, 'how'))}</span></p>` : ''}
     </div>
   </article>`;
 }
 function render() {
-  $('#count').textContent = `${TIPS.length} grep`;
+  const t = T();
+  document.documentElement.lang = lang === 'en' ? 'en' : 'nb';
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
+  document.querySelectorAll('.lang button').forEach((b) => { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', String(b.dataset.l === lang)); });
+  $('.route')?.setAttribute('aria-label', t.route);
+  $('#count').textContent = t.count(TIPS.length);
   $('#cards').innerHTML = stages.map((s) => {
     const list = TIPS.filter((t) => t.stage === s);
-    return `<section id="del-${slug(s)}" data-stage="${esc(s)}"><div class="stage"><h2>${esc(s)}</h2><span>${list.length} grep</span></div>${list.map(card).join('')}</section>`;
+    return `<section id="del-${slug(s)}" data-stage="${esc(s)}"><div class="stage"><h2>${esc(t.stage(s))}</h2><span>${t.count(list.length)}</span></div>${list.map(card).join('')}</section>`;
   }).join('');
-  $('.stops').innerHTML = stages.map((s) => `<button class="stop" type="button" data-stage="${esc(s)}" aria-label="${esc(s)}"><i></i><span>${esc(s)}</span></button>`).join('');
+  $('.stops').innerHTML = stages.map((s) => `<button class="stop" type="button" data-stage="${esc(s)}" aria-label="${esc(t.stage(s))}"><i></i><span>${esc(t.stage(s))}</span></button>`).join('');
   numbers.then(() => document.querySelectorAll('[data-ark]').forEach((el) => { const n = sheetOf[el.dataset.ark]; if (n) el.textContent = `Slide ${String(n).padStart(2, '0')}`; }));
 }
 
@@ -132,10 +172,10 @@ async function copy(btn) {
     a.value = text; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
     document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove();
   }
-  if (!ok) { toast('Hold fingeren på teksten for å kopiere'); return; }
+  if (!ok) { toast(T().hold); return; }
   vibrate(12);
-  btn.classList.add('done'); btn.querySelector('span').textContent = 'Kopiert';
-  toast(text.includes('[') ? 'Kopiert. Fyll inn det som står i klammer.' : 'Kopiert');
+  btn.classList.add('done'); btn.querySelector('span').textContent = T().copied;
+  toast(text.includes('[') ? T().fill : T().copied);
   clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = label; }, 2200);
 }
 
@@ -143,7 +183,7 @@ async function copy(btn) {
 function openSheet(slide) {
   const s = document.createElement('div');
   s.className = 'sheet';
-  s.innerHTML = `<iframe title="Sliden fra foredraget" src="/deck/?view=phone&open=${encodeURIComponent(slide)}"></iframe><button type="button">Lukk</button>`;
+  s.innerHTML = `<iframe title="${T().slideTitle}" src="/deck/?view=phone&open=${encodeURIComponent(slide)}"></iframe><button type="button">${T().close}</button>`;
   s.querySelector('button').addEventListener('click', () => { s.remove(); document.documentElement.classList.remove('sheet-on'); });
   s.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   document.documentElement.classList.add('sheet-on');
@@ -152,13 +192,14 @@ function openSheet(slide) {
 
 // ---------- the route: lights the stage you are in, the truck follows the scroll ----------
 function route() {
-  const secs = [...document.querySelectorAll('section[data-stage]')];
-  const stops = [...document.querySelectorAll('.stop')];
+  // sections and stops are looked up each time: switching language draws them again
+  const all = () => [[...document.querySelectorAll('section[data-stage]')], [...document.querySelectorAll('.stop')]];
   const track = $('.route-track'), truck = $('.truck'), done = $('.route-done');
   const navH = () => $('.route').offsetHeight + 8;
   let raf = 0;
   const update = () => {
     raf = 0;
+    const [secs, stops] = all();
     const y = window.scrollY + navH() + window.innerHeight * 0.25;
     let k = 0;
     secs.forEach((s, i) => { if (s.offsetTop <= y) k = i; });
@@ -177,7 +218,12 @@ function route() {
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', update);
-  stops.forEach((b, i) => b.addEventListener('click', () => { secs[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); vibrate(6); }));
+  $('.stops').addEventListener('click', (e) => {
+    const b = e.target.closest('.stop'); if (!b) return;
+    const [secs, stops] = all();
+    secs[stops.indexOf(b)]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); vibrate(6);
+  });
+  route.update = update;
   update();
 }
 
@@ -190,9 +236,9 @@ function reveal() {
 
 // ---------- share ----------
 async function share() {
-  const data = { title: 'Grepene', text: 'Grepene fra «Fra idé til lansering, med AI».', url: `${location.origin}/grepene/` };
+  const data = { title: 'Grepene', text: T().shareText, url: `${location.origin}/grepene/` };
   if (navigator.share) { try { await navigator.share(data); } catch {} return; }
-  try { await navigator.clipboard.writeText(data.url); toast('Lenken er kopiert'); } catch { toast(data.url); }
+  try { await navigator.clipboard.writeText(data.url); toast(T().link); } catch { toast(data.url); }
 }
 
 render();
@@ -202,6 +248,19 @@ document.addEventListener('click', (e) => {
   const s = e.target.closest('.shot'); if (s) return openSheet(s.dataset.slide);
 });
 $('#share').addEventListener('click', share);
+// the language switch: everything is drawn again in the other language, at the same place on the page
+document.querySelector('.lang').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-l]'); if (!b || b.dataset.l === lang) return;
+  const anchor = [...document.querySelectorAll('.card')].find((c) => c.getBoundingClientRect().bottom > 120);
+  const off = anchor ? anchor.getBoundingClientRect().top : 0, id = anchor?.id;
+  lang = b.dataset.l;
+  try { localStorage.setItem('grepene-lang', lang); } catch {}
+  render(); renderKveld();
+  document.querySelectorAll('.card').forEach((c) => c.classList.add('in'));
+  if (id) { const c = document.getElementById(id); if (c) window.scrollBy(0, c.getBoundingClientRect().top - off); }
+  route.update?.();
+  vibrate(8);
+});
 route();
 reveal();
 // a link to one tip (#interview) lands on it and lights it for a moment
