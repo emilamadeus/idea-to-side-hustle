@@ -19,7 +19,7 @@ import { figure } from '../engine/characters.js';
 
 // Nikita as he looks: short dark hair swept back, a short dark beard going grey on the chin, an open
 // black zip hoodie over a grey T-shirt
-const LOOK = { hair: 'swept', hairColor: '#2e231c', beard: '#33271f', beardGrey: '#7d756d', skin: '#e8bf9c', outfit: 'hoodie', color: '#1c1a19', inner: '#6e6e72', slim: true };
+const LOOK = { hair: 'swept', hairColor: '#2e231c', beard: '#33271f', beardGrey: '#7d756d', skin: '#e8bf9c', outfit: 'blazer', color: '#2a3d68', pants: '#4f74a6', slim: true }; // a blue suit jacket, white shirt, blue jeans
 const S = 0.7, FLOOR = 780, NECK = FLOOR - 252 * S; // a standing figure's neck, feet on the floor
 const TX = 1000, TY = 290, TW = 440, TH = 400;
 const INK = '#1a120c';

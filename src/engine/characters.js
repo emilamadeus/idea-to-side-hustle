@@ -20,6 +20,7 @@ import { paint } from './props.js';
     glasses       boolean
     beard         a colour: a very short beard and moustache (none when left out); beardGrey greys the chin
     inner         a colour: a hoodie zipped halfway, the T-shirt showing in a V at the top
+    pants         the trousers' colour when standing (default navy)
     slim          narrower body and arms
     lashes        eyelashes and a touch of blush
     flip          mirror horizontally (faces the other way for 'point')
@@ -116,10 +117,16 @@ function outfit(g, kind, color, skin, inner) {
     } else path(g, 'M-8 2 v26 M8 2 v26', '', { ...INK, 'stroke-width': 2 });
     path(g, 'M-30 84 H30 L24 108 H-24 Z', '', { ...fillInk('none'), 'stroke-width': 2 });
   }
-  if (kind === 'shirt' || kind === 'blazer') {
+  if (kind === 'blazer') {
+    // worn open: the white shirt shows all the way down between the two fronts, buttoned down the middle
+    path(g, 'M-14 -8 C-6 -3 6 -3 14 -8 L22 40 L20 124 H-20 L-22 40 Z', '', fillInk('#efe8dc'));
+    for (const y of [16, 40, 64, 88, 110]) el('circle', { cx: 0, cy: y, r: 1.8, style: 'fill: #b9b0a2' }, g);
+    // the lapels fold back from the collar to the open front
+    path(g, 'M-14 -8 L-34 26 L-22 40 M14 -8 L34 26 L22 40', '', { ...fillInk('none'), 'stroke-width': 2 });
+  }
+  if (kind === 'shirt') {
     path(g, 'M-12 -8 L0 10 L12 -8', '', fillInk('#e9e2d6'));
-    if (kind === 'blazer') path(g, 'M-12 -8 L-4 40 L-26 120 M12 -8 L4 40 L26 120', '', { ...fillInk('none'), 'stroke-width': 2 });
-    else path(g, 'M0 12 V120', '', { ...INK, 'stroke-width': 1.6 });
+    path(g, 'M0 12 V120', '', { ...INK, 'stroke-width': 1.6 });
   }
   if (kind === 'sweater') path(g, 'M-14 -8 Q0 10 14 -8 M-50 112 H50', '', { ...fillInk('none'), 'stroke-width': 2 });
   if (kind === 'dress') {
@@ -225,6 +232,7 @@ export function figure(parent, opts = {}) {
     hairColor = PALETTE.hair.dark, skin = PALETTE.skin[0], outfit: kind = 'shirt',
     color = PALETTE.cloth.slate, glasses = false, flip = false, slim = false, lashes = false,
     eyes = 'open', mouth = 'neutral', brows = 'neutral', beard = null, beardGrey = null, inner = null,
+    pants = PALETTE.cloth.navy,
   } = opts;
   lifeStyle();
   const K = paint(parent);
@@ -238,8 +246,8 @@ export function figure(parent, opts = {}) {
   hairBack(back, hair, hairColor);
   const body = group(breath, slim ? { transform: 'scale(0.84 1)' } : {});
   if (pose === 'stand') {
-    limb(body, 'M-20 118 L-24 246', PALETTE.cloth.navy, 24);
-    limb(body, 'M20 118 L24 246', PALETTE.cloth.navy, 24);
+    limb(body, 'M-20 118 L-24 246', pants, 24);
+    limb(body, 'M20 118 L24 246', pants, 24);
     el('ellipse', { cx: -30, cy: 252, rx: 18, ry: 8, ...fillInk('#1a120c') }, body);
     el('ellipse', { cx: 30, cy: 252, rx: 18, ry: 8, ...fillInk('#1a120c') }, body);
   }
