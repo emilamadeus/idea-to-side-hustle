@@ -1,7 +1,7 @@
 // Grepene (ved.atladeus.com/grepene): the talk's tips as cards to keep. The cards come from
 // js/tips.js (the talk's src/engine/tips.js, copied by npm run ved:sync), each with the sheet's
-// picture from the phones' copy of the talk (/deck/thumbs/<slide>.jpg). A tap on a picture opens
-// that sheet of the talk itself (/deck/?view=phone&open=<slide>).
+// picture from the phones' copy of the talk (/deck/thumbs/<slide>.jpg). The pictures are not links:
+// the slides themselves are not reachable from this page. The idea check is left out here.
 // The evening ("Din kveld") shows on top when the talk delivered this phone its parcel: the order
 // page keeps it in localStorage ('ved-kveld'); the tip picked on 47 takeaways is marked on its card.
 // It needs nothing from the relay, so it works after the talk.
@@ -11,7 +11,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const kveld = read('ved-kveld');
-const stages = STAGES_ORDER.filter((s) => TIPS.some((t) => t.stage === s));
+// the cards on this page: every tip except the idea check (kept for the talk's own takeaways sheet)
+const CARDS = TIPS.filter((t) => t.id !== 'validate');
+const stages = STAGES_ORDER.filter((s) => CARDS.some((t) => t.stage === s));
 const slug = (s) => s.toLowerCase().replace(/[^a-zæøå0-9]+/g, '-');
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch {} };
 
@@ -21,8 +23,8 @@ const L = {
   no: { eye: 'Fra idé til lansering, med AI', lead: 'Hvert grep fra foredraget: når du bruker det, og hva du skriver.', date: '10.12.2026',
     share: 'Del grepene', note: 'Lagre siden. Den ligger her etter foredraget også.', count: (n) => `${n} grep`,
     when: 'Når', write: 'Skriv', copyAll: 'Kopier hele prompten', copy: 'Kopier', copied: 'Kopiert', fill: 'Kopiert. Fyll inn det som står i klammer.',
-    hold: 'Hold fingeren på teksten for å kopiere', link: 'Lenken er kopiert', mine: 'Du valgte denne', seeSlide: 'Se sliden', seeAria: 'Se lysbildet fra foredraget',
-    close: 'Lukk', slideTitle: 'Sliden fra foredraget', shareText: 'Grepene fra «Fra idé til lansering, med AI».', route: 'Delene i foredraget',
+    hold: 'Hold fingeren på teksten for å kopiere', link: 'Lenken er kopiert', mine: 'Du valgte denne',
+    shareText: 'Grepene fra «Fra idé til lansering, med AI».', route: 'Delene i foredraget',
     evening: 'Din kveld', guest: 'Gjest', nr: (n, t) => `Nr. ${n} av ${t} i salen`, picked: 'Grepet du valgte',
     voted: (v, won, room) => `Du stemte på <b>${v}</b>.${won ? ' Den vant.' : ` Salen valgte ${room}.`}`,
     price: (p, r) => `Du satte prisen til <b>${p} kr</b>. Salen landet på ${r} kr.`,
@@ -33,8 +35,8 @@ const L = {
   en: { eye: 'From idea to launch, with AI', lead: 'Every tip from the talk: when to use it, and what to write.', date: '10 Dec 2026',
     share: 'Share the tips', note: 'Save the page. It stays here after the talk.', count: (n) => `${n} tips`,
     when: 'When', write: 'Write', copyAll: 'Copy the full prompt', copy: 'Copy', copied: 'Copied', fill: 'Copied. Fill in what is in brackets.',
-    hold: 'Press and hold the text to copy it', link: 'Link copied', mine: 'You picked this', seeSlide: 'See the slide', seeAria: 'See the slide from the talk',
-    close: 'Close', slideTitle: 'The slide from the talk', shareText: 'The tips from "From idea to launch, with AI".', route: 'The parts of the talk',
+    hold: 'Press and hold the text to copy it', link: 'Link copied', mine: 'You picked this',
+    shareText: 'The tips from "From idea to launch, with AI".', route: 'The parts of the talk',
     evening: 'Your evening', guest: 'Guest', nr: (n, t) => `No. ${n} of ${t} in the room`, picked: 'The tip you picked',
     voted: (v, won, room) => `You voted for <b>${v}</b>.${won ? ' It won.' : ` The room picked ${room}.`}`,
     price: (p, r) => `You set the price to <b>${p} NOK</b>. The room landed on ${r} NOK.`,
@@ -53,7 +55,6 @@ const tx = (t, k) => (lang === 'en' && t.en && k in t.en ? t.en[k] : t[k]);
 const ICON = {
   sheets: '<svg class="sheets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8"/></svg>',
   tick: '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>',
-  play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg>',
   pencil: '<svg viewBox="0 0 16 16" fill="none" stroke="#ff8fb1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5zM9.5 4l2.5 2.5"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
 };
@@ -110,7 +111,7 @@ function renderKveld() {
   if (f.healMs) add('#8fe3a2', t.heal((f.healMs / 1000).toFixed(1)));
   if (f.trust) add('#ff8fb1', t.trust);
   if (f.arena) add('#7fd0ff', t.arena(f.arena.rank));
-  const picked = f.pick && TIPS.find((x) => x.tip === f.pick);
+  const picked = f.pick && CARDS.find((x) => x.tip === f.pick);
   $('#kveld').innerHTML = `<div class="kveld">
     <p class="eye">${t.evening}</p>
     <h2>${esc(f.name || t.guest)}</h2>
@@ -126,10 +127,10 @@ function card(t) {
   const mine = kveld?.pick && kveld.pick === t.tip;
   return `<article class="card" id="${t.id}">
     ${mine ? `<span class="mine">${T().mine}</span>` : ''}
-    <button class="shot" type="button" data-slide="${t.slide}" aria-label="${T().seeAria}">
+    <div class="shot">
       <img src="/deck/thumbs/${t.slide}.jpg" alt="" loading="lazy" decoding="async">
-      <span class="ark" data-ark="${t.slide}"></span><span class="play">${ICON.play}${T().seeSlide}</span>
-    </button>
+      <span class="ark" data-ark="${t.slide}"></span>
+    </div>
     <div class="body">
       <h3>${esc(tx(t, 'do') || t.tip)}</h3>
       <p class="when"><span class="label">${T().when}</span><span>${esc(tx(t, 'when'))}</span></p>
@@ -145,9 +146,9 @@ function render() {
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
   document.querySelectorAll('.lang button').forEach((b) => { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', String(b.dataset.l === lang)); });
   $('.route')?.setAttribute('aria-label', t.route);
-  $('#count').textContent = t.count(TIPS.length);
+  $('#count').textContent = t.count(CARDS.length);
   $('#cards').innerHTML = stages.map((s) => {
-    const list = TIPS.filter((t) => t.stage === s);
+    const list = CARDS.filter((t) => t.stage === s);
     return `<section id="del-${slug(s)}" data-stage="${esc(s)}"><div class="stage"><h2>${esc(t.stage(s))}</h2><span>${t.count(list.length)}</span></div>${list.map(card).join('')}</section>`;
   }).join('');
   $('.stops').innerHTML = stages.map((s) => `<button class="stop" type="button" data-stage="${esc(s)}" aria-label="${esc(t.stage(s))}"><i></i><span>${esc(t.stage(s))}</span></button>`).join('');
@@ -177,17 +178,6 @@ async function copy(btn) {
   btn.classList.add('done'); btn.querySelector('span').textContent = T().copied;
   toast(text.includes('[') ? T().fill : T().copied);
   clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('done'); btn.querySelector('span').textContent = label; }, 2200);
-}
-
-// ---------- a sheet of the talk ----------
-function openSheet(slide) {
-  const s = document.createElement('div');
-  s.className = 'sheet';
-  s.innerHTML = `<iframe title="${T().slideTitle}" src="/deck/?view=phone&open=${encodeURIComponent(slide)}"></iframe><button type="button">${T().close}</button>`;
-  s.querySelector('button').addEventListener('click', () => { s.remove(); document.documentElement.classList.remove('sheet-on'); });
-  s.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  document.documentElement.classList.add('sheet-on');
-  document.body.append(s);
 }
 
 // ---------- the route: lights the stage you are in, the truck follows the scroll ----------
@@ -245,7 +235,6 @@ render();
 renderKveld();
 document.addEventListener('click', (e) => {
   const c = e.target.closest('.copy'); if (c) return copy(c);
-  const s = e.target.closest('.shot'); if (s) return openSheet(s.dataset.slide);
 });
 $('#share').addEventListener('click', share);
 // the language switch: everything is drawn again in the other language, at the same place on the page
